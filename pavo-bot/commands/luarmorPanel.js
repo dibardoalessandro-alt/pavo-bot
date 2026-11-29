@@ -29,6 +29,7 @@ const DEFAULT_HWID_RESET_CHANNEL_ID = '1576729204727226671';
 async function getLuarmorSettings(config) {
   const saved = (await db.getServerConfig(LUARMOR_SETTINGS_KEY, {})) || {};
   return {
+    projectId: saved.projectId || '',
     projectName: saved.projectName || config?.luarmor?.projectName || 'Pavo HUB',
     controlPanelChannelId: saved.controlPanelChannelId || config?.luarmor?.controlPanelChannelId || '',
     hwidResetChannelId: saved.hwidResetChannelId || config?.luarmor?.hwidResetChannelId || DEFAULT_HWID_RESET_CHANNEL_ID,
@@ -445,7 +446,7 @@ async function handleButton(interaction, config) {
   if (customId === 'luarmor_btn_script') {
     await interaction.deferReply({ flags: 64 });
     try {
-      const luUser = await luarmorApi.getUserByDiscord(interaction.user.id, config);
+      const luUser = await luarmorApi.getUserByDiscord(interaction.user.id, config, settings);
       if (!luUser || !luUser.user_key) {
         return interaction.editReply({
           content: '❌ No redeemed key is linked to your Discord account. Please click **Redeem Key** first.'
@@ -469,7 +470,7 @@ async function handleButton(interaction, config) {
   if (customId === 'luarmor_btn_role') {
     await interaction.deferReply({ flags: 64 });
     try {
-      const luUser = await luarmorApi.getUserByDiscord(interaction.user.id, config);
+      const luUser = await luarmorApi.getUserByDiscord(interaction.user.id, config, settings);
       if (!luUser || !luUser.user_key) {
         return interaction.editReply({
           content: '❌ You do not have a redeemed key linked to your account. Click **Redeem Key** first.'
@@ -501,14 +502,14 @@ async function handleButton(interaction, config) {
   if (customId === 'luarmor_btn_resethwid') {
     await interaction.deferReply({ flags: 64 });
     try {
-      const luUser = await luarmorApi.getUserByDiscord(interaction.user.id, config);
+      const luUser = await luarmorApi.getUserByDiscord(interaction.user.id, config, settings);
       if (!luUser || !luUser.user_key) {
         return interaction.editReply({
           content: '❌ You do not have a key linked to your Discord account. Click **Redeem Key** first.'
         });
       }
 
-      const res = await luarmorApi.resetHwid(luUser.user_key, false, config);
+      const res = await luarmorApi.resetHwid(luUser.user_key, false, config, settings);
       if (!res.success) {
         return interaction.editReply({
           content: `❌ HWID Reset failed: ${res.message || 'Cooldown active or HWID already reset.'}`
@@ -536,7 +537,7 @@ async function handleButton(interaction, config) {
   if (customId === 'luarmor_btn_stats') {
     await interaction.deferReply({ flags: 64 });
     try {
-      const luUser = await luarmorApi.getUserByDiscord(interaction.user.id, config);
+      const luUser = await luarmorApi.getUserByDiscord(interaction.user.id, config, settings);
       if (!luUser || !luUser.user_key) {
         return interaction.editReply({
           content: '❌ No redeemed key found for your Discord account. Click **Redeem Key** first.'
@@ -671,7 +672,7 @@ async function handleModal(interaction, config) {
     await interaction.deferReply({ flags: 64 });
     try {
       const keyInput = interaction.fields.getTextInputValue('user_key').trim();
-      const keyData = await luarmorApi.getUserByKey(keyInput, config);
+      const keyData = await luarmorApi.getUserByKey(keyInput, config, settings);
       if (!keyData) {
         return interaction.editReply({ content: '❌ Invalid license key. Please check your key and try again.' });
       }
@@ -683,7 +684,7 @@ async function handleModal(interaction, config) {
       }
 
       if (!keyData.discord_id) {
-        const linkRes = await luarmorApi.linkDiscord(keyInput, interaction.user.id, false, config);
+        const linkRes = await luarmorApi.linkDiscord(keyInput, interaction.user.id, false, config, settings);
         if (!linkRes.success) {
           return interaction.editReply({ content: `❌ Could not redeem key: ${linkRes.message || 'Unknown error'}` });
         }
@@ -720,8 +721,8 @@ async function handleModal(interaction, config) {
       const targetKey = interaction.fields.getTextInputValue('target_key').trim();
       const reason = (interaction.fields.getTextInputValue('reset_reason') || '').trim();
 
-      const beforeInfo = await luarmorApi.getUserByKey(targetKey, config).catch(() => null);
-      const res = await luarmorApi.resetHwid(targetKey, true, config);
+      const beforeInfo = await luarmorApi.getUserByKey(targetKey, config, settings).catch(() => null);
+      const res = await luarmorApi.resetHwid(targetKey, true, config, settings);
       if (!res.success) {
         return interaction.editReply({ content: `❌ Luarmor rejected HWID reset: **${res.message || 'Invalid key'}**` });
       }
@@ -759,12 +760,12 @@ async function handleModal(interaction, config) {
         return interaction.editReply({ content: '❌ Please enter a valid Discord User ID (e.g. `123456789012345678`).' });
       }
 
-      const beforeInfo = await luarmorApi.getUserByDiscord(rawDiscord, config);
+      const beforeInfo = await luarmorApi.getUserByDiscord(rawDiscord, config, settings);
       if (!beforeInfo || !beforeInfo.user_key) {
         return interaction.editReply({ content: `❌ No Luarmor key is linked to <@${rawDiscord}> (\`${rawDiscord}\`).` });
       }
 
-      const res = await luarmorApi.resetHwid(beforeInfo.user_key, true, config);
+      const res = await luarmorApi.resetHwid(beforeInfo.user_key, true, config, settings);
       if (!res.success) {
         return interaction.editReply({ content: `❌ Luarmor rejected HWID reset: **${res.message || 'Unknown error'}**` });
       }
@@ -798,8 +799,8 @@ async function handleModal(interaction, config) {
       const rawQuery = interaction.fields.getTextInputValue('query_input').replace(/[<@!>]/g, '').trim();
       const isDiscordId = /^\d{15,22}$/.test(rawQuery);
       const info = isDiscordId
-        ? await luarmorApi.getUserByDiscord(rawQuery, config)
-        : await luarmorApi.getUserByKey(rawQuery, config);
+        ? await luarmorApi.getUserByDiscord(rawQuery, config, settings)
+        : await luarmorApi.getUserByKey(rawQuery, config, settings);
 
       if (!info) {
         return interaction.editReply({ content: `❌ No Luarmor record found for \`${rawQuery}\`.` });
@@ -886,8 +887,19 @@ const data = new SlashCommandBuilder()
   )
   .addSubcommand(sub =>
     sub
+      .setName('set-project')
+      .setDescription('Override the Luarmor Project ID manually (otherwise auto-detected from API key)')
+      .addStringOption(opt =>
+        opt
+          .setName('project_id')
+          .setDescription('32-char Luarmor Project ID')
+          .setRequired(true)
+      )
+  )
+  .addSubcommand(sub =>
+    sub
       .setName('check-status')
-      .setDescription('Verify Luarmor API connection, outbound server IP & detected script_id')
+      .setDescription('Verify Luarmor API connection, auto-detected Project ID, Script ID & server IP')
   );
 
 async function execute(interaction, config) {
@@ -937,19 +949,31 @@ async function execute(interaction, config) {
     return interaction.editReply({ content: `✅ **Pavo HUB HWID Control Panel** posted & pinned in <#${targetId}>!` });
   }
 
+  if (sub === 'set-project') {
+    const pid = interaction.options.getString('project_id').trim();
+    await saveLuarmorSettings({ projectId: pid });
+    const ctx = await luarmorApi.resolveProjectContext(config, { projectId: pid }, true);
+    return interaction.editReply({
+      content: `✅ Saved Luarmor Project ID: \`${ctx.projectId}\` (**${ctx.projectName}**).`
+    });
+  }
+
   if (sub === 'check-status') {
     const ip = await luarmorApi.getOutboundIp();
     const settings = await getLuarmorSettings(config);
     try {
-      const details = await luarmorApi.getKeyDetails(config, true);
-      const scriptId = await luarmorApi.resolveProjectScriptId(config, settings);
+      const ctx = await luarmorApi.resolveProjectContext(config, settings, true);
+      const projList = (ctx.allProjects || [])
+        .map(p => `• **${p.name}** — Project ID: \`${p.id}\` | Scripts: ${(p.scripts || []).map(s => `\`${s.script_id}\` (${s.script_name})`).join(', ') || 'None'}`)
+        .join('\n') || 'None found on this API key';
+
       return interaction.editReply({
         content:
-          `🟢 **Luarmor API Connected!**\n` +
+          `🟢 **Luarmor API Connected & Auto-Configured!**\n` +
           `• **Server Outbound IP:** \`${ip}\`\n` +
-          `• **Project ID:** \`${luarmorApi.getCredentials(config).projectId}\`\n` +
-          `• **Detected Script ID:** \`${scriptId || 'None'}\`\n` +
-          `• **Account Plan:** \`${details?.plan || 'Active'}\``
+          `• **Active Project:** **${ctx.projectName}** (\`${ctx.projectId}\`)\n` +
+          `• **Active Script ID:** \`${ctx.scriptId || 'None'}\`\n\n` +
+          `**Projects on this API Key:**\n${projList}`
       });
     } catch (err) {
       return interaction.editReply({

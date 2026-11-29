@@ -1,15 +1,26 @@
 const https = require('https');
 
-const DEFAULT_PROJECT_ID = '96b2b4b9fff356ef6c6405f8feed0f6d';
+const DEFAULT_PROJECT_OR_SCRIPT_ID = '96b2b4b9fff356ef6c6405f8feed0f6d';
 const DEFAULT_API_KEY = 'd0b0ddc3211ed0cccb1164ed5b55ca204080ed50593e4b677040';
 
 let cachedDetails = null;
 let cachedDetailsAt = 0;
+let cachedResolvedProject = null;
 
-function getCredentials(config = {}) {
-  const apiKey = (process.env.LUARMOR_API_KEY || config?.luarmor?.apiKey || DEFAULT_API_KEY).trim();
-  const projectId = (process.env.LUARMOR_PROJECT_ID || config?.luarmor?.projectId || DEFAULT_PROJECT_ID).trim();
-  return { apiKey, projectId };
+function getCredentials(config = {}, savedSettings = {}) {
+  const apiKey = (
+    savedSettings?.apiKey ||
+    process.env.LUARMOR_API_KEY ||
+    config?.luarmor?.apiKey ||
+    DEFAULT_API_KEY
+  ).trim();
+  const configuredId = (
+    savedSettings?.projectId ||
+    process.env.LUARMOR_PROJECT_ID ||
+    config?.luarmor?.projectId ||
+    DEFAULT_PROJECT_OR_SCRIPT_ID
+  ).trim();
+  return { apiKey, projectId: configuredId };
 }
 
 function requestJson(method, url, apiKey, body = null) {
@@ -21,7 +32,7 @@ function requestJson(method, url, apiKey, body = null) {
       'Authorization': apiKey,
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      'User-Agent': 'PavoBot-LuarmorClient/1.0'
+      'User-Agent': 'PavoBot-LuarmorClient/1.1'
     };
     if (payload) {
       headers['Content-Length'] = Buffer.byteLength(payload);
@@ -103,14 +114,86 @@ async function getKeyDetails(config = {}, forceRefresh = false) {
   return data;
 }
 
+/**
+ * Automatically resolves the real Luarmor project_id & script_id from GET /v3/keys/:api_key/details!
+ * Handles the common case where the user pasted a 32-char script_id instead of project_id,
+ * or matches the "pavo HUB" project by name automatically.
+ */
+async function resolveProjectContext(config = {}, savedSettings = {}, forceRefresh = false) {
+  const { apiKey, projectId: hintId } = getCredentials(config, savedSettings);
+
+  if (!forceRefresh && cachedResolvedProject && cachedResolvedProject.hintId === hintId && Date.now() - cachedResolvedProject.ts < 5 * 60 * 1000) {
+    return { apiKey, ...cachedResolvedProject };
+  }
+
+  try {
+    const details = await getKeyDetails(config, forceRefresh);
+    const projects = Array.isArray(details?.projects) ? details.projects : [];
+
+    if (projects.length > 0) {
+      // 1. Exact project.id match
+      let matchedProject = projects.find(p => p.id === hintId);
+      let matchedScript = null;
+
+      // 2. Match if hintId is actually a script_id inside one of the projects!
+      if (!matchedProject) {
+        for (const p of projects) {
+          const s = (p.scripts || []).find(sc => sc.script_id === hintId);
+          if (s) {
+            matchedProject = p;
+            matchedScript = s;
+            break;
+          }
+        }
+      }
+
+      // 3. Match by "pavo" project name
+      if (!matchedProject) {
+        matchedProject = projects.find(p => String(p.name || '').toLowerCase().includes('pavo'));
+      }
+
+      // 4. Fallback to first project on the account
+      if (!matchedProject) {
+        matchedProject = projects[0];
+      }
+
+      if (matchedProject) {
+        if (!matchedScript && Array.isArray(matchedProject.scripts) && matchedProject.scripts.length > 0) {
+          matchedScript = matchedProject.scripts.find(s => !s.ffa) || matchedProject.scripts[0];
+        }
+
+        cachedResolvedProject = {
+          hintId,
+          projectId: matchedProject.id,
+          projectName: matchedProject.name || 'Pavo HUB',
+          scriptId: matchedScript?.script_id || null,
+          allProjects: projects,
+          ts: Date.now()
+        };
+        return { apiKey, ...cachedResolvedProject };
+      }
+    }
+  } catch (_) {
+    // Fall back to hintId if /details fails
+  }
+
+  return {
+    apiKey,
+    projectId: hintId,
+    projectName: 'Pavo HUB',
+    scriptId: null,
+    allProjects: []
+  };
+}
+
 async function getApiStats(config = {}) {
   const { apiKey } = getCredentials(config);
   const { data } = await requestJson('GET', `https://api.luarmor.net/v3/keys/${encodeURIComponent(apiKey)}/stats?noUsers=false`, apiKey);
   return data;
 }
 
-async function getUserByDiscord(discordId, config = {}) {
-  const { apiKey, projectId } = getCredentials(config);
+async function getUserByDiscord(discordId, config = {}, savedSettings = {}) {
+  const { apiKey, projectId } = await resolveProjectContext(config, savedSettings);
   const url = `https://api.luarmor.net/v3/projects/${encodeURIComponent(projectId)}/users?discord_id=${encodeURIComponent(discordId)}`;
   const { data } = await requestJson('GET', url, apiKey);
   if (!data.success) {
@@ -120,8 +203,8 @@ async function getUserByDiscord(discordId, config = {}) {
   return users[0] || null;
 }
 
-async function getUserByKey(userKey, config = {}) {
-  const { apiKey, projectId } = getCredentials(config);
+async function getUserByKey(userKey, config = {}, savedSettings = {}) {
+  const { apiKey, projectId } = await resolveProjectContext(config, savedSettings);
   const cleanKey = String(userKey || '').trim();
   const url = `https://api.luarmor.net/v3/projects/${encodeURIComponent(projectId)}/users?user_key=${encodeURIComponent(cleanKey)}`;
   const { data } = await requestJson('GET', url, apiKey);
@@ -132,8 +215,8 @@ async function getUserByKey(userKey, config = {}) {
   return users[0] || null;
 }
 
-async function linkDiscord(userKey, discordId, force = false, config = {}) {
-  const { apiKey, projectId } = getCredentials(config);
+async function linkDiscord(userKey, discordId, force = false, config = {}, savedSettings = {}) {
+  const { apiKey, projectId } = await resolveProjectContext(config, savedSettings);
   const url = `https://api.luarmor.net/v3/projects/${encodeURIComponent(projectId)}/users/linkdiscord`;
   const { data } = await requestJson('POST', url, apiKey, {
     user_key: String(userKey || '').trim(),
@@ -143,8 +226,8 @@ async function linkDiscord(userKey, discordId, force = false, config = {}) {
   return data;
 }
 
-async function resetHwid(userKey, force = true, config = {}) {
-  const { apiKey, projectId } = getCredentials(config);
+async function resetHwid(userKey, force = true, config = {}, savedSettings = {}) {
+  const { apiKey, projectId } = await resolveProjectContext(config, savedSettings);
   const url = `https://api.luarmor.net/v3/projects/${encodeURIComponent(projectId)}/users/resethwid`;
   const { data } = await requestJson('POST', url, apiKey, {
     user_key: String(userKey || '').trim(),
@@ -158,15 +241,12 @@ async function resolveProjectScriptId(config = {}, savedSettings = {}) {
   if (process.env.LUARMOR_SCRIPT_ID) return process.env.LUARMOR_SCRIPT_ID.trim();
   if (config?.luarmor?.scriptId) return String(config.luarmor.scriptId).trim();
 
-  const { projectId } = getCredentials(config);
-  const details = await getKeyDetails(config);
-  if (details?.projects && Array.isArray(details.projects)) {
-    const proj = details.projects.find(p => p.id === projectId) || details.projects[0];
-    if (proj?.scripts && proj.scripts.length > 0) {
-      // Prefer non-FFA (paid buyer) script if multiple exist, otherwise first script
-      const paidScript = proj.scripts.find(s => !s.ffa) || proj.scripts[0];
-      if (paidScript?.script_id) return paidScript.script_id;
-    }
+  const ctx = await resolveProjectContext(config, savedSettings);
+  if (ctx.scriptId) return ctx.scriptId;
+
+  // If the configured ID was actually a script_id, use it as fallback
+  if (/^[a-f0-9]{32}$/i.test(DEFAULT_PROJECT_OR_SCRIPT_ID)) {
+    return DEFAULT_PROJECT_OR_SCRIPT_ID;
   }
   return null;
 }
@@ -176,12 +256,10 @@ async function buildPureBuyerScript(userKey, config = {}, savedSettings = {}) {
 
   let loaderLine = '';
   if (customLoader) {
-    // Strip markdown codeblocks if staff pasted ```lua ... ```
     loaderLine = customLoader
       .replace(/^```(?:lua)?\s*/i, '')
       .replace(/\s*```$/, '')
       .trim();
-    // If someone passed just a 32-hex script_id, expand to full Luarmor loader
     if (/^[a-f0-9]{24,40}$/i.test(loaderLine)) {
       loaderLine = `loadstring(game:HttpGet("https://api.luarmor.net/files/v3/loaders/${loaderLine}.lua"))()`;
     }
@@ -203,6 +281,7 @@ module.exports = {
   getCredentials,
   getOutboundIp,
   getKeyDetails,
+  resolveProjectContext,
   getApiStats,
   getUserByDiscord,
   getUserByKey,

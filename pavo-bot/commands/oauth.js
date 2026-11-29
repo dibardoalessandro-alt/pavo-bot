@@ -108,19 +108,19 @@ module.exports = {
         .addFields(
           { name: '👤 User', value: `<@${targetUser.id}> (\`${targetUser.id}\`)`, inline: true },
           { name: '🛡️ Status', value: isVerified ? '✅ **Verified / Authorized**' : '❌ **Not Authorized**', inline: true },
-          { 
-            name: '📅 Authorized At', 
-            value: isVerified && oauthData.authorizedAt 
-              ? `<t:${Math.floor(new Date(oauthData.authorizedAt).getTime() / 1000)}:f>` 
-              : '*N/A*', 
-            inline: false 
+          {
+            name: '📅 Authorized At',
+            value: isVerified && oauthData.authorizedAt
+              ? `<t:${Math.floor(new Date(oauthData.authorizedAt).getTime() / 1000)}:f>`
+              : '*N/A*',
+            inline: false
           },
-          { 
-            name: '⏱️ Last Verified', 
-            value: isVerified && oauthData.lastVerifiedAt 
-              ? `<t:${Math.floor(new Date(oauthData.lastVerifiedAt).getTime() / 1000)}:R>` 
-              : '*N/A*', 
-            inline: true 
+          {
+            name: '⏱️ Last Verified',
+            value: isVerified && oauthData.lastVerifiedAt
+              ? `<t:${Math.floor(new Date(oauthData.lastVerifiedAt).getTime() / 1000)}:R>`
+              : '*N/A*',
+            inline: true
           }
         )
         .setFooter({ text: `${config.embedFooterText || 'Pavo Tweak'} • OAuth Audit` })

@@ -1,15 +1,17 @@
 const zlib = require('zlib');
 const https = require('https');
 const http = require('http');
-const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
+const { AttachmentBuilder, EmbedBuilder, ChannelType, PermissionFlagsBits } = require('discord.js');
 
 const SNAPSHOT_MARKER = '🗄️ **[PAVO-PERSISTENT-DB-SNAPSHOT]**';
 const ATTACHMENT_NAME = 'pavo_db_snapshot.json.gz';
+const AUTO_BACKUP_CHANNEL_NAME = 'pavo-db-backup';
 
 let discordClient = null;
 let botConfig = null;
 let getSnapshotFn = null;
 let cachedSnapshotMsg = null;
+let cachedBackupChannel = null;
 let syncTimer = null;
 let syncInFlight = null;
 let pendingSync = false;
@@ -32,23 +34,117 @@ function downloadBuffer(url) {
   });
 }
 
+function getActiveGuild(client, config) {
+  return (
+    client.guilds.cache.get('1532173407158800464') ||
+    (config?.guildId ? client.guilds.cache.get(config.guildId) : null) ||
+    client.guilds.cache.first() ||
+    null
+  );
+}
+
 async function resolveBackupChannel(client, config) {
+  if (cachedBackupChannel) {
+    const stillValid = client.channels.cache.get(cachedBackupChannel.id) ||
+      await client.channels.fetch(cachedBackupChannel.id).catch(() => null);
+    if (stillValid && stillValid.isTextBased()) {
+      cachedBackupChannel = stillValid;
+      return stillValid;
+    }
+    cachedBackupChannel = null;
+  }
+
+  const guild = getActiveGuild(client, config);
+  if (guild) {
+    await guild.channels.fetch().catch(() => null);
+  }
+
+  // 1. Prefer an existing dedicated #pavo-db-backup channel in the active guild first
+  if (guild) {
+    const existingDedicated = guild.channels.cache.find(
+      ch => ch.type === ChannelType.GuildText && ch.name.toLowerCase() === AUTO_BACKUP_CHANNEL_NAME
+    );
+    if (existingDedicated) {
+      cachedBackupChannel = existingDedicated;
+      return existingDedicated;
+    }
+  }
+
+  // 2. Check configured log/backup channel IDs
   const candidates = [
     process.env.DB_BACKUP_CHANNEL_ID,
+    config?.dbBackupChannelId,
     config?.botLogChannelId,
+    config?.staffLogChannelId,
     config?.ticketLogChannelId,
     config?.transcriptChannelId
   ].filter(id => id && /^\d+$/.test(String(id)));
 
   for (const id of candidates) {
     const ch = client.channels.cache.get(id) || await client.channels.fetch(id).catch(() => null);
-    if (ch && ch.isTextBased()) return ch;
+    if (ch && ch.isTextBased()) {
+      cachedBackupChannel = ch;
+      return ch;
+    }
   }
+
+  // 3. Auto-create a private hidden #pavo-db-backup channel in the active guild so cloud snapshots NEVER fail
+  if (guild) {
+    try {
+      const overwrites = [
+        {
+          id: guild.roles.everyone.id,
+          deny: [PermissionFlagsBits.ViewChannel]
+        },
+        {
+          id: client.user.id,
+          allow: [
+            PermissionFlagsBits.ViewChannel,
+            PermissionFlagsBits.SendMessages,
+            PermissionFlagsBits.AttachFiles,
+            PermissionFlagsBits.EmbedLinks,
+            PermissionFlagsBits.ReadMessageHistory,
+            PermissionFlagsBits.ManageMessages
+          ]
+        }
+      ];
+
+      const staffIds = Object.values(config?.staffRoles || {}).filter(id => id && /^\d+$/.test(String(id)) && guild.roles.cache.has(String(id)));
+      for (const rid of staffIds.slice(0, 5)) {
+        overwrites.push({
+          id: String(rid),
+          allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory]
+        });
+      }
+
+      const created = await guild.channels.create({
+        name: AUTO_BACKUP_CHANNEL_NAME,
+        type: ChannelType.GuildText,
+        topic: 'Automatic Pavo Bot Persistent Database Cloud Snapshot — DO NOT DELETE',
+        permissionOverwrites: overwrites
+      });
+      console.log(`☁️ [CLOUD-SYNC] Created private backup channel #${created.name} (${created.id}) in ${guild.name}.`);
+      cachedBackupChannel = created;
+      return created;
+    } catch (err) {
+      console.warn('⚠️ [CLOUD-SYNC] Could not auto-create #pavo-db-backup, checking fallback channels:', err.message);
+      const fallback = guild.channels.cache.find(
+        ch => ch.type === ChannelType.GuildText &&
+          /backup|bot-log|staff-log|logs/i.test(ch.name) &&
+          ch.permissionsFor(client.user)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles])
+      );
+      if (fallback) {
+        cachedBackupChannel = fallback;
+        return fallback;
+      }
+    }
+  }
+
   return null;
 }
 
 async function findSnapshotMessage(channel, botUserId) {
-  if (cachedSnapshotMsg) return cachedSnapshotMsg;
+  if (cachedSnapshotMsg && cachedSnapshotMsg.channelId === channel.id) return cachedSnapshotMsg;
 
   // 1. Check pinned messages first
   const pinned = await channel.messages.fetchPinned().catch(() => null);
@@ -78,36 +174,64 @@ async function restoreFromCloud(client, config, applySnapshotFn, exportSnapshotF
   botConfig = config;
   getSnapshotFn = exportSnapshotFn;
 
-  const channel = await resolveBackupChannel(client, config);
-  if (!channel) {
+  // Search BOTH dedicated backup channel and any configured log channels for an existing snapshot first
+  const guild = getActiveGuild(client, config);
+  if (guild) await guild.channels.fetch().catch(() => null);
+
+  const searchChannels = [];
+  if (guild) {
+    const dedicated = guild.channels.cache.find(
+      ch => ch.type === ChannelType.GuildText && ch.name.toLowerCase() === AUTO_BACKUP_CHANNEL_NAME
+    );
+    if (dedicated) searchChannels.push(dedicated);
+  }
+  const extraIds = [
+    process.env.DB_BACKUP_CHANNEL_ID,
+    config?.dbBackupChannelId,
+    config?.botLogChannelId,
+    config?.staffLogChannelId,
+    config?.ticketLogChannelId,
+    config?.transcriptChannelId,
+    config?.confirmPurchasePanelChannelId
+  ].filter(id => id && /^\d+$/.test(String(id)));
+
+  for (const id of extraIds) {
+    const ch = client.channels.cache.get(id) || await client.channels.fetch(id).catch(() => null);
+    if (ch && ch.isTextBased() && !searchChannels.some(x => x.id === ch.id)) {
+      searchChannels.push(ch);
+    }
+  }
+
+  for (const ch of searchChannels) {
+    try {
+      const msg = await findSnapshotMessage(ch, client.user.id);
+      if (!msg) continue;
+      const attachment = msg.attachments.find(a => a.name === ATTACHMENT_NAME) || msg.attachments.first();
+      if (!attachment || !attachment.url) continue;
+
+      const rawBuf = await downloadBuffer(attachment.url);
+      const jsonStr = zlib.gunzipSync(rawBuf).toString('utf8');
+      const parsed = JSON.parse(jsonStr);
+
+      await applySnapshotFn(parsed);
+      cachedBackupChannel = ch;
+      cachedSnapshotMsg = msg;
+      console.log(`☁️ [CLOUD-SYNC] Successfully restored persistent snapshot from #${ch.name} (msg ${msg.id}).`);
+      return true;
+    } catch (err) {
+      console.warn(`⚠️ [CLOUD-SYNC] Snapshot check failed in #${ch.name}:`, err.message);
+    }
+  }
+
+  const targetChannel = await resolveBackupChannel(client, config);
+  if (!targetChannel) {
     console.warn('⚠️ [CLOUD-SYNC] No backup log channel found for snapshot recovery.');
     return false;
   }
 
-  try {
-    const msg = await findSnapshotMessage(channel, client.user.id);
-    if (!msg) {
-      console.log('☁️ [CLOUD-SYNC] No existing cloud snapshot found yet. Creating initial snapshot...');
-      await flushCloudSync();
-      return false;
-    }
-
-    const attachment = msg.attachments.find(a => a.name === ATTACHMENT_NAME) || msg.attachments.first();
-    if (!attachment || !attachment.url) {
-      return false;
-    }
-
-    const rawBuf = await downloadBuffer(attachment.url);
-    const jsonStr = zlib.gunzipSync(rawBuf).toString('utf8');
-    const parsed = JSON.parse(jsonStr);
-
-    await applySnapshotFn(parsed);
-    console.log(`☁️ [CLOUD-SYNC] Successfully restored persistent snapshot from #${channel.name} (msg ${msg.id}).`);
-    return true;
-  } catch (err) {
-    console.error('⚠️ [CLOUD-SYNC] Failed to restore snapshot from Discord channel:', err.message);
-    return false;
-  }
+  console.log(`☁️ [CLOUD-SYNC] Creating initial persistent snapshot in #${targetChannel.name}...`);
+  await flushCloudSync();
+  return false;
 }
 
 async function performSyncNow() {
@@ -118,7 +242,7 @@ async function performSyncNow() {
   try {
     const snapshot = getSnapshotFn();
     const payloadJson = JSON.stringify({
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       data: snapshot
     });
@@ -130,12 +254,13 @@ async function performSyncNow() {
     const gwCount = Object.keys(snapshot.giveaways || {}).length;
     const voteCount = Object.keys(snapshot.legit_check_poll?.votes || {}).length;
     const saleCount = (snapshot.sales || []).length;
+    const voiceCount = Object.keys(snapshot.voice_stats || {}).length;
 
     const embed = new EmbedBuilder()
       .setTitle('🗄️ Pavo Bot — Persistent Database Cloud Snapshot')
       .setColor('#22c55e')
       .setDescription(
-        'Automatic encrypted/compressed database snapshot used to restore all records across Render deployments & restarts.\n' +
+        'Automatic compressed database snapshot used to restore all records across Render deployments & restarts.\n' +
         '**Do not delete this message.**'
       )
       .addFields(
@@ -144,6 +269,7 @@ async function performSyncNow() {
         { name: '🎉 Giveaways', value: `\`${gwCount}\``, inline: true },
         { name: '✅ Legit Votes', value: `\`${voteCount}\``, inline: true },
         { name: '💰 Sales', value: `\`${saleCount}\``, inline: true },
+        { name: '🎙️ Voice XP Users', value: `\`${voiceCount}\``, inline: true },
         { name: '🕒 Updated', value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true }
       )
       .setTimestamp();
@@ -180,7 +306,7 @@ function scheduleCloudSync() {
   syncTimer = setTimeout(() => {
     syncTimer = null;
     flushCloudSync();
-  }, 2500);
+  }, 2000);
 }
 
 async function flushCloudSync() {

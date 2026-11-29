@@ -27,6 +27,7 @@ const db = require('../database');
 const { btnEmoji } = require('../utils/buttonEmoji');
 const { createChannelWithOverflow } = require('../utils/channelCategory');
 const dmNotifier = require('../utils/dmNotifier');
+const staffPanels = require('./staffPanels');
 
 // Helper to sanitize channel names to be valid Discord syntax
 function sanitizeChannelName(name) {
@@ -153,7 +154,7 @@ async function createTicketChannel(interaction, config, productName, channelSuff
     .setFooter({ text: footerText, iconURL: guild.iconURL() || null })
     .setTimestamp();
 
-  // Buttons inside the active ticket (single row, max 5 buttons)
+  // Buttons inside the active ticket (Row 1: core actions, Row 2: Confirm Purchase with server emoji)
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId('ticket_claim')
@@ -182,12 +183,16 @@ async function createTicketChannel(interaction, config, productName, channelSuff
       .setStyle(ButtonStyle.Secondary)
   );
 
+  const row2 = new ActionRowBuilder().addComponents(
+    staffPanels.buildTicketConfirmPurchaseButton()
+  );
+
   // Send greeting tagging the user and the first staff role
   const pingRoleId = Object.values(config.staffRoles).filter(id => id.match(/^\d+$/))[0];
   const welcomeMsg = await channel.send({
     content: `<@${user.id}>${pingRoleId ? ` | <@&${pingRoleId}>` : ''}`,
     embeds: [welcomeEmbed],
-    components: [row]
+    components: [row, row2]
   });
 
   // Track staff-opened tickets if creator is a staff member
@@ -250,22 +255,22 @@ const TICKET_MENU_ORDER = [
 // Resolve the target Discord category ID for each ticket type
 function resolveTicketCategoryId(typeValue, config) {
   const cats = config.ticketCategories || {};
+  const supportCatId = cats.supportCategoryId || '1571944513335857283';
   switch (typeValue) {
     case 'orbs_pc':
     case 'custom_bot':
       return cats.orbsPcCategoryId || '1571585376815030272';
     case 'pavo_hub_script':
-    case 'key_license':
       return cats.pavoHubCategoryId || '1571585519270498429';
-    case 'report_issue':
-    case 'general_support':
-      return cats.supportCategoryId || '1571944513335857283';
     case 'mm_service':
       return process.env.MM_SERVICE_CATEGORY_ID || cats.mmServiceCategoryId || '1571597907537297499';
-    case '1v1_issue':
+    case 'key_license':
+    case 'report_issue':
     case 'other_support':
+    case 'general_support':
+    case '1v1_issue':
     default:
-      return config.ticketCategoryId;
+      return supportCatId;
   }
 }
 
@@ -733,8 +738,10 @@ module.exports = {
           for (const r of rows) {
             r.setComponents(r.components.filter(c => c.data?.custom_id !== 'ticket_purchase'));
             for (const c of r.components) {
-              const spec = emojiByButton[c.data?.custom_id];
+              const cid = c.data?.custom_id;
+              const spec = emojiByButton[cid];
               if (spec) c.setEmoji(btnEmoji(spec[0], spec[1]));
+              if (cid === 'ticket_confirm_purchase') c.setEmoji(staffPanels.getPurchaseButtonEmoji());
             }
           }
           rows = rows.filter(r => r.components.length > 0);
@@ -753,10 +760,14 @@ module.exports = {
             }
           }
 
-          // Merge a lone Vouch row into the first row when there is space (single clean row)
-          if (rows.length === 2 && rows[1].components.length === 1 && rows[0].components.length < 5) {
-            rows[0].addComponents(rows[1].components[0]);
-            rows.pop();
+          const hasConfirmPurchaseBtn = rows.some(r => r.components.some(c => c.data?.custom_id === 'ticket_confirm_purchase'));
+          if (!hasConfirmPurchaseBtn) {
+            const cpBtn = staffPanels.buildTicketConfirmPurchaseButton();
+            if (rows.length > 0 && rows[rows.length - 1].components.length < 5) {
+              rows[rows.length - 1].addComponents(cpBtn);
+            } else if (rows.length < 5) {
+              rows.push(new ActionRowBuilder().addComponents(cpBtn));
+            }
           }
 
           const after = JSON.stringify(rows.map(r => r.toJSON()));
@@ -1025,6 +1036,11 @@ module.exports = {
       await vouchCommand.execute(interaction, config);
     }
 
+    // BUTTON: Confirm Purchase inside any ticket
+    else if (customId === 'ticket_confirm_purchase') {
+      await staffPanels.openConfirmPurchaseStep1(interaction, config);
+    }
+
     // BUTTON: Reopen Ticket
     else if (customId === 'ticket_reopen') {
       await this.handleReopenTicketAction(interaction, config, channel, member);
@@ -1056,8 +1072,9 @@ module.exports = {
     }
 
     try {
-      // Reopen, Vouch & Delete buttons row (always present)
+      // Reopen, Confirm Purchase, Vouch & Delete buttons row (always present)
       const closedRow = new ActionRowBuilder().addComponents(
+        staffPanels.buildTicketConfirmPurchaseButton(),
         new ButtonBuilder()
           .setCustomId('ticket_vouch')
           .setLabel('Vouch')
@@ -1250,6 +1267,7 @@ module.exports = {
             .setEmoji(btnEmoji('pavo_claim', '📥'))
             .setStyle(ButtonStyle.Primary)
             .setDisabled(claimedBy !== null),
+          staffPanels.buildTicketConfirmPurchaseButton(),
           new ButtonBuilder()
             .setCustomId('ticket_close')
             .setLabel('Close Ticket')

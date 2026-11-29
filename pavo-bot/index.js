@@ -1,4 +1,4 @@
-const { Client, GatewayIntentBits, REST, Routes } = require('discord.js');
+const { Client, GatewayIntentBits, REST, Routes, EmbedBuilder } = require('discord.js');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -31,6 +31,9 @@ const moderationCmd = require('./commands/moderation');
 const profileCmd = require('./commands/profile');
 const setupCmd = require('./commands/setup');
 const rulesCmd = require('./commands/rules');
+const luarmorPanel = require('./commands/luarmorPanel');
+const voiceCmd = require('./commands/voice');
+const pavoVoice = require('./services/pavoVoice');
 const { handleGameInteraction, handleGuessModalSubmit } = require('./services/gameInteractions');
 
 // Clean and validate DISCORD_TOKEN from environment
@@ -51,8 +54,9 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,      // Required to fetch members for staff directory & welcome
     GatewayIntentBits.GuildEmojisAndStickers, // Detect newly uploaded animated emojis for ticket buttons
+    GatewayIntentBits.GuildVoiceStates,  // Required for Pavo Voice 24/7, Temp VC, Voice XP & Listeners
     GatewayIntentBits.GuildMessages,     // Required to fetch ticket messages
-    GatewayIntentBits.MessageContent     // Required to read message content for transcripts
+    GatewayIntentBits.MessageContent     // Required to read message content for transcripts & voice commands
   ]
 });
 
@@ -91,6 +95,8 @@ registerCommand(moderationCmd);
 registerCommand(profileCmd);
 registerCommand(setupCmd);
 registerCommand(rulesCmd);
+registerCommand(luarmorPanel);
+registerCommand(voiceCmd);
 
 if (pavoBoosterCmd.commands) {
   for (const cmd of pavoBoosterCmd.commands) {
@@ -169,7 +175,15 @@ client.once('ready', async () => {
     console.error('❌ Failed to register slash commands:', error);
   }
 
-  // Send support ticket panel if configured & backfill Vouch button on any existing open tickets
+  // Warm guild emoji cache first so custom server emojis resolve on all ticket & purchase buttons
+  try {
+    const mainGuild = client.guilds.cache.get('1532173407158800464') || client.guilds.cache.get(config.guildId) || client.guilds.cache.first();
+    if (mainGuild?.emojis?.fetch) {
+      await mainGuild.emojis.fetch().catch(() => {});
+    }
+  } catch (_) {}
+
+  // Send support ticket panel if configured & backfill Vouch + Confirm Purchase buttons on existing open tickets
   try {
     await ticketCmd.sendTicketPanel(client, config);
     await ticketCmd.ensureVouchButtonInExistingTickets(client, config);
@@ -190,6 +204,21 @@ client.once('ready', async () => {
     await staffPanels.sendOrUpdateConfirmPurchasePanel(client, config);
   } catch (staffPanelErr) {
     console.error('❌ Failed to initialize staff panels:', staffPanelErr);
+  }
+
+  // Send or update Luarmor Control Panel & HWID Reset Keys Panel (channel 1576729204727226671)
+  try {
+    await luarmorPanel.sendOrUpdateHwidResetPanel(client, config);
+    await luarmorPanel.sendOrUpdateControlPanel(client, config);
+  } catch (luErr) {
+    console.error('❌ Failed to initialize Luarmor panels:', luErr);
+  }
+
+  // Initialize Pavo Voice (24/7 connection, Voice XP ticker, Temp VC & Voice Control Panel)
+  try {
+    await pavoVoice.initPavoVoice(client, config);
+  } catch (voiceErr) {
+    console.error('❌ Failed to initialize Pavo Voice:', voiceErr);
   }
 
   // Send or update Pavo Hub legit check panel if configured
@@ -220,32 +249,32 @@ client.once('ready', async () => {
     if (!backgroundTasksStarted) {
       backgroundTasksStarted = true;
       setInterval(async () => {
-      try {
-        const targetGuild = client.guilds.cache.get(config.guildId) || client.guilds.cache.first();
-        if (!targetGuild) return;
+        try {
+          const targetGuild = client.guilds.cache.get(config.guildId) || client.guilds.cache.first();
+          if (!targetGuild) return;
 
-        const boosterRole = targetGuild.roles.cache.find(r => r.name === 'Pavo Booster');
-        if (!boosterRole) return;
+          const boosterRole = targetGuild.roles.cache.find(r => r.name === 'Pavo Booster');
+          if (!boosterRole) return;
 
-        // Check if any active sessions belong to users who left the server
-        const sessionsRes = await boosterApi.listSessions('active', 50).catch(() => null);
-        const sessions = sessionsRes?.data || [];
+          // Check if any active sessions belong to users who left the server
+          const sessionsRes = await boosterApi.listSessions('active', 50).catch(() => null);
+          const sessions = sessionsRes?.data || [];
 
-        for (const s of sessions) {
-          const m = await targetGuild.members.fetch(s.discord_user_id).catch(() => null);
-          if (!m) {
-            console.log(`[AUTO-REVOKE] Member ${s.discord_user_id} left guild. Revoking sessions...`);
-            await boosterApi.revokeUser({
-              discordUserId: s.discord_user_id,
-              revokedBy: 'Periodic Guild Sync',
-              reason: 'Member is no longer in Discord server'
-            }).catch(() => {});
+          for (const s of sessions) {
+            const m = await targetGuild.members.fetch(s.discord_user_id).catch(() => null);
+            if (!m) {
+              console.log(`[AUTO-REVOKE] Member ${s.discord_user_id} left guild. Revoking sessions...`);
+              await boosterApi.revokeUser({
+                discordUserId: s.discord_user_id,
+                revokedBy: 'Periodic Guild Sync',
+                reason: 'Member is no longer in Discord server'
+              }).catch(() => { });
+            }
           }
+        } catch (scanErr) {
+          console.error('[BOOSTER SCAN ERROR]', scanErr.message);
         }
-      } catch (scanErr) {
-        console.error('[BOOSTER SCAN ERROR]', scanErr.message);
-      }
-    }, 5 * 60 * 1000);
+      }, 5 * 60 * 1000);
     }
   } catch (boosterInitErr) {
     console.error('❌ Failed to initialize booster role/scheduler:', boosterInitErr);
@@ -285,21 +314,34 @@ client.on('messageCreate', async message => {
     const cmdChannelId = config.pavoCommandChannelId;
     if (cmdChannelId && message.channel.id === cmdChannelId) {
       // Delete any non-slash chat messages / spam
-      await message.delete().catch(() => {});
+      await message.delete().catch(() => { });
 
       // Send self-destructing warning
       const warnMsg = await message.channel.send({
-        content: `⚠️ <@${message.author.id}>, questo canale è riservato **esclusivamente ai comandi slash** (es. \`/pavo-access\`, \`/pavo-status\`). La chat normale non è consentita.`
+        content: `⚠️ <@${message.author.id}>, this channel is reserved **exclusively for slash commands** (e.g. \`/pavo-access\`, \`/pavo-status\`). Normal chat is disabled here.`
       }).catch(() => null);
 
       if (warnMsg) {
         setTimeout(() => {
-          warnMsg.delete().catch(() => {});
+          warnMsg.delete().catch(() => { });
         }, 4000);
       }
+      return;
     }
+
+    // Handle Pavo Voice prefix commands (!join, !leave, !play, !skip, !stop, !vol, !queue, !dj, !afk, !vxp)
+    await pavoVoice.handleVoiceChatCommand(message, baseConfig);
   } catch (cleanErr) {
     console.error('[AUTO-CLEANUP ERROR]', cleanErr.message);
+  }
+});
+
+// Pavo Voice State Listener (24/7 reconnect, Join-to-Create Temp VC, AFK tracking, Listener count sync)
+client.on('voiceStateUpdate', async (oldState, newState) => {
+  try {
+    await pavoVoice.handleVoiceStateUpdate(oldState, newState, baseConfig);
+  } catch (err) {
+    console.error('[VOICE_STATE_UPDATE ERROR]', err.message);
   }
 });
 
@@ -321,7 +363,7 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
         discordUserId: newMember.id,
         revokedBy: 'Discord Event Listener',
         reason: 'Event trigger: member stopped boosting server'
-      }).catch(() => {});
+      }).catch(() => { });
     }
   } catch (err) {
     console.error('[GUILD_MEMBER_UPDATE ERROR]', err);
@@ -336,7 +378,7 @@ client.on('guildMemberRemove', async member => {
       discordUserId: member.id,
       revokedBy: 'Server Leave Event',
       reason: 'Member left Discord server'
-    }).catch(() => {});
+    }).catch(() => { });
   } catch (err) {
     console.error('[GUILD_MEMBER_REMOVE ERROR]', err);
   }
@@ -411,12 +453,12 @@ client.on('interactionCreate', async interaction => {
       await command.execute(interaction, config);
     } catch (err) {
       console.error(`Error executing command ${interaction.commandName}:`, err);
-      const errMsg = { content: `❌ Si è verificato un errore eseguendo questo comando: ${err.message}`, ephemeral: true };
-      
+      const errMsg = { content: `❌ An error occurred while executing this command: ${err.message}`, ephemeral: true };
+
       if (interaction.deferred || interaction.replied) {
-        await interaction.followUp(errMsg).catch(() => {});
+        await interaction.followUp(errMsg).catch(() => { });
       } else {
-        await interaction.reply(errMsg).catch(() => {});
+        await interaction.reply(errMsg).catch(() => { });
       }
     }
   }
@@ -457,8 +499,8 @@ client.on('interactionCreate', async interaction => {
       } catch (err) {
         console.error('Error in game interaction:', err);
         const errMsg = { content: `❌ Errore durante l'azione di gioco: ${err.message}`, ephemeral: true };
-        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => {});
-        else await interaction.reply(errMsg).catch(() => {});
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
       }
     }
 
@@ -470,9 +512,9 @@ client.on('interactionCreate', async interaction => {
         console.error(`Error handling ticket button interaction:`, err);
         const errMsg = { content: `❌ Error handling action: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(errMsg).catch(() => {});
+          await interaction.followUp(errMsg).catch(() => { });
         } else {
-          await interaction.reply(errMsg).catch(() => {});
+          await interaction.reply(errMsg).catch(() => { });
         }
       }
     } else if (customId.startsWith('giveaway_')) {
@@ -482,9 +524,9 @@ client.on('interactionCreate', async interaction => {
         console.error(`Error handling giveaway button interaction:`, err);
         const errMsg = { content: `❌ Error entering giveaway: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(errMsg).catch(() => {});
+          await interaction.followUp(errMsg).catch(() => { });
         } else {
-          await interaction.reply(errMsg).catch(() => {});
+          await interaction.reply(errMsg).catch(() => { });
         }
       }
     } else if (customId.startsWith('legit_vote_')) {
@@ -494,9 +536,9 @@ client.on('interactionCreate', async interaction => {
         console.error(`Error handling legit check vote interaction:`, err);
         const errMsg = { content: `❌ Error handling vote: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(errMsg).catch(() => {});
+          await interaction.followUp(errMsg).catch(() => { });
         } else {
-          await interaction.reply(errMsg).catch(() => {});
+          await interaction.reply(errMsg).catch(() => { });
         }
       }
     } else if (customId.startsWith('app_')) {
@@ -506,9 +548,9 @@ client.on('interactionCreate', async interaction => {
         console.error(`Error handling application button interaction:`, err);
         const errMsg = { content: `❌ Error handling application action: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(errMsg).catch(() => {});
+          await interaction.followUp(errMsg).catch(() => { });
         } else {
-          await interaction.reply(errMsg).catch(() => {});
+          await interaction.reply(errMsg).catch(() => { });
         }
       }
     } else if (customId.startsWith('staffpanel_')) {
@@ -518,9 +560,33 @@ client.on('interactionCreate', async interaction => {
         console.error(`Error handling staff panel button interaction:`, err);
         const errMsg = { content: `❌ Error handling action: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(errMsg).catch(() => {});
+          await interaction.followUp(errMsg).catch(() => { });
         } else {
-          await interaction.reply(errMsg).catch(() => {});
+          await interaction.reply(errMsg).catch(() => { });
+        }
+      }
+    } else if (customId.startsWith('luarmor_')) {
+      try {
+        await luarmorPanel.handleButton(interaction, config);
+      } catch (err) {
+        console.error(`Error handling Luarmor button interaction:`, err);
+        const errMsg = { content: `❌ Error handling Luarmor action: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) {
+          await interaction.followUp(errMsg).catch(() => { });
+        } else {
+          await interaction.reply(errMsg).catch(() => { });
+        }
+      }
+    } else if (customId.startsWith('voice_')) {
+      try {
+        await voiceCmd.handleButton(interaction, config);
+      } catch (err) {
+        console.error(`Error handling Pavo Voice button interaction:`, err);
+        const errMsg = { content: `❌ Error handling voice action: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) {
+          await interaction.followUp(errMsg).catch(() => { });
+        } else {
+          await interaction.reply(errMsg).catch(() => { });
         }
       }
     }
@@ -535,9 +601,9 @@ client.on('interactionCreate', async interaction => {
         await handleGuessModalSubmit(interaction);
       } catch (err) {
         console.error('Error submitting guess modal:', err);
-        const errMsg = { content: `❌ Errore durante l'invio del numero: ${err.message}`, ephemeral: true };
-        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => {});
-        else await interaction.reply(errMsg).catch(() => {});
+        const errMsg = { content: `❌ Error submitting guess: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
       }
     }
     else if (customId.startsWith('app_modal:')) {
@@ -546,22 +612,42 @@ client.on('interactionCreate', async interaction => {
       } catch (err) {
         console.error('Error submitting application modal:', err);
         const errMsg = { content: `❌ Error submitting application: ${err.message}`, ephemeral: true };
-        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => {});
-        else await interaction.reply(errMsg).catch(() => {});
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
       }
     }
-    else if (customId.startsWith('staffpanel_purchase_modal:')) {
+    else if (customId.startsWith('staffpanel_')) {
       try {
         await staffPanels.handleModal(interaction, config);
       } catch (err) {
         console.error('Error submitting staff purchase modal:', err);
         const errMsg = { content: `❌ Error recording purchase: ${err.message}`, ephemeral: true };
-        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => {});
-        else await interaction.reply(errMsg).catch(() => {});
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
+      }
+    }
+    else if (customId.startsWith('luarmor_modal_')) {
+      try {
+        await luarmorPanel.handleModal(interaction, config);
+      } catch (err) {
+        console.error('Error submitting Luarmor modal:', err);
+        const errMsg = { content: `❌ Error processing Luarmor request: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
+      }
+    }
+    else if (customId.startsWith('voice_modal_')) {
+      try {
+        await voiceCmd.handleModal(interaction, config);
+      } catch (err) {
+        console.error('Error submitting Pavo Voice modal:', err);
+        const errMsg = { content: `❌ Error processing voice request: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
       }
     }
     else if (
-      customId === 'ticket_purchase_modal' || 
+      customId === 'ticket_purchase_modal' ||
       customId.startsWith('tweak_specs_modal') ||
       customId === 'ticket_add_user_modal' ||
       customId === 'ticket_remove_user_modal'
@@ -572,9 +658,9 @@ client.on('interactionCreate', async interaction => {
         console.error(`Error handling modal submit:`, err);
         const errMsg = { content: `❌ Error logging action: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(errMsg).catch(() => {});
+          await interaction.followUp(errMsg).catch(() => { });
         } else {
-          await interaction.reply(errMsg).catch(() => {});
+          await interaction.reply(errMsg).catch(() => { });
         }
       }
     }
@@ -589,9 +675,9 @@ client.on('interactionCreate', async interaction => {
         console.error(`Error handling string select interaction:`, err);
         const errMsg = { content: `❌ Error handling selection: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(errMsg).catch(() => {});
+          await interaction.followUp(errMsg).catch(() => { });
         } else {
-          await interaction.reply(errMsg).catch(() => {});
+          await interaction.reply(errMsg).catch(() => { });
         }
       }
     } else if (interaction.customId.startsWith('staffpanel_select_')) {
@@ -601,9 +687,21 @@ client.on('interactionCreate', async interaction => {
         console.error(`Error handling staff panel select interaction:`, err);
         const errMsg = { content: `❌ Error handling selection: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(errMsg).catch(() => {});
+          await interaction.followUp(errMsg).catch(() => { });
         } else {
-          await interaction.reply(errMsg).catch(() => {});
+          await interaction.reply(errMsg).catch(() => { });
+        }
+      }
+    } else if (interaction.customId.startsWith('voice_select_')) {
+      try {
+        await voiceCmd.handleSelectMenu(interaction, config);
+      } catch (err) {
+        console.error(`Error handling Pavo Voice select interaction:`, err);
+        const errMsg = { content: `❌ Error handling station selection: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) {
+          await interaction.followUp(errMsg).catch(() => { });
+        } else {
+          await interaction.reply(errMsg).catch(() => { });
         }
       }
     }
@@ -618,9 +716,9 @@ client.on('interactionCreate', async interaction => {
         console.error(`Error handling giveaway user select interaction:`, err);
         const errMsg = { content: `❌ Error updating giveaway winner: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(errMsg).catch(() => {});
+          await interaction.followUp(errMsg).catch(() => { });
         } else {
-          await interaction.reply(errMsg).catch(() => {});
+          await interaction.reply(errMsg).catch(() => { });
         }
       }
     }
@@ -703,7 +801,7 @@ function keepAlivePing() {
       }).on('error', (err) => {
         // Silent catch for network blips
       });
-    } catch (_) {}
+    } catch (_) { }
   });
 }
 

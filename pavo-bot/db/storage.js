@@ -252,6 +252,11 @@ function initSqliteSchema() {
       config_key TEXT PRIMARY KEY,
       value_json TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS voice_stats (
+      user_id TEXT PRIMARY KEY,
+      data_json TEXT NOT NULL
+    );
   `);
 
   const applied = sqlite.prepare('SELECT MAX(version) AS v FROM schema_migrations').get()?.v || 0;
@@ -447,6 +452,11 @@ async function initPostgresSchema() {
       CREATE TABLE IF NOT EXISTS server_config (
         config_key TEXT PRIMARY KEY,
         value_json TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS voice_stats (
+        user_id TEXT PRIMARY KEY,
+        data_json TEXT NOT NULL
       );
     `);
 
@@ -1070,6 +1080,13 @@ async function loadAllInto(dbData) {
   const serverCfg = await queryAll('SELECT * FROM server_config');
   for (const r of serverCfg) {
     dbData.server_config[r.config_key] = safeParseJson(r.value_json, null);
+  }
+
+  const voiceRows = await queryAll('SELECT * FROM voice_stats');
+  if (!dbData.voice_stats) dbData.voice_stats = {};
+  for (const r of voiceRows) {
+    const parsed = safeParseJson(r.data_json, null);
+    if (parsed) dbData.voice_stats[r.user_id] = parsed;
   }
 }
 

@@ -44,6 +44,7 @@ const { btnEmoji, textEmoji } = require('../utils/buttonEmoji');
 const { positions, PARAGRAPH } = require('../applications.config');
 const { createChannelWithOverflow } = require('../utils/channelCategory');
 const dmNotifier = require('../utils/dmNotifier');
+const staffPanels = require('./staffPanels');
 
 const PANEL_KEY = 'applications';
 const PANEL_TITLE = 'Pavo Team Applications';
@@ -166,6 +167,7 @@ function buildControlsRow(ticketInfo) {
   }
 
   row.addComponents(
+    staffPanels.buildTicketConfirmPurchaseButton(),
     new ButtonBuilder()
       .setCustomId('ticket_vouch')
       .setLabel('Vouch')
@@ -256,7 +258,7 @@ const APP_EMOJI_NAMES = {
 async function buildApplicationPanelPayload(config, guild) {
   try {
     if (guild?.emojis?.fetch) await guild.emojis.fetch();
-  } catch (_) {}
+  } catch (_) { }
 
   const bannerPath = path.join(__dirname, '..', 'assets', 'apply-banner.gif');
   const hasBanner = fs.existsSync(bannerPath);
@@ -352,7 +354,7 @@ async function sendOrUpdateApplicationPanel(client, config) {
     if (recent) {
       const botMessages = recent.filter(m => m.author.id === client.user.id);
       for (const m of botMessages.values()) {
-        await m.delete().catch(() => {});
+        await m.delete().catch(() => { });
       }
     }
 
@@ -508,8 +510,8 @@ async function openApplicationTicket(interaction, config, type) {
     return interaction.editReply({ content: `✅ Your **${position.name}** application ticket has been created: <#${channel.id}>` });
   } catch (err) {
     console.error(`[APPLICATIONS] Failed to create ${type} application ticket:`, err);
-    if (channel) await channel.delete('Application ticket setup failed').catch(() => {});
-    return interaction.editReply({ content: '❌ Could not create your application ticket. Please try again later or contact a staff member.' }).catch(() => {});
+    if (channel) await channel.delete('Application ticket setup failed').catch(() => { });
+    return interaction.editReply({ content: '❌ Could not create your application ticket. Please try again later or contact a staff member.' }).catch(() => { });
   } finally {
     creationLocks.delete(lockKey);
   }

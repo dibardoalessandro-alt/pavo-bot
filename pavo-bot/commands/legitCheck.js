@@ -1,13 +1,34 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, PermissionFlagsBits } = require('discord.js');
 const db = require('../database');
 
+const OFFSET_CONFIG_KEY = 'legit_check_offset';
+
 // Baseline visual placeholder / example counts (configurable in config.json under legitCheck)
 function getBaseCounts(config) {
   const cfg = config?.legitCheck || {};
   return {
-    baseYes: typeof cfg.baseYes === 'number' ? cfg.baseYes : 523,
+    baseYes: typeof cfg.baseYes === 'number' ? cfg.baseYes : 1233,
     baseNo: typeof cfg.baseNo === 'number' ? cfg.baseNo : 2
   };
+}
+
+function parseExistingButtonCounts(msg) {
+  let msgYes = null;
+  let msgNo = null;
+  try {
+    for (const row of (msg?.components || [])) {
+      for (const comp of (row.components || [])) {
+        const cid = comp.customId || comp.data?.custom_id || '';
+        const label = comp.label || comp.data?.label || '';
+        const m = String(label).match(/(\d+)/);
+        if (!m) continue;
+        const val = parseInt(m[1], 10);
+        if (cid === 'legit_vote_yes') msgYes = val;
+        if (cid === 'legit_vote_no') msgNo = val;
+      }
+    }
+  } catch (_) {}
+  return { msgYes, msgNo };
 }
 
 function buildLegitCheckEmbed(config, guild) {
@@ -56,37 +77,44 @@ function buildLegitCheckButtons(yesCount, noCount) {
 
 async function sendOrUpdateLegitCheck(client, config) {
   try {
-    const guild = client.guilds.cache.get(config.guildId) || client.guilds.cache.first();
+    const guild =
+      client.guilds.cache.get('1532173407158800464') ||
+      client.guilds.cache.get(config.guildId) ||
+      client.guilds.cache.first();
     if (!guild) return null;
 
     const channelId = config.legitCheckChannelId || '1546615108325736558';
-    let targetChannel = null;
-    try {
-      targetChannel = await guild.channels.fetch(channelId).catch(() => null);
-    } catch (_) {}
+    const targetChannel = guild.channels.cache.get(channelId) ||
+      await guild.channels.fetch(channelId).catch(() => null) ||
+      await client.channels.fetch(channelId).catch(() => null);
 
     if (!targetChannel) {
       console.warn(`[LEGIT-CHECK] Channel ${channelId} not found in guild.`);
       return null;
     }
 
-    // Get current votes from database + baseline placeholder numbers
     const { baseYes, baseNo } = getBaseCounts(config);
     const pollData = await db.getLegitCheckData();
-    const yesCount = baseYes + (pollData.yesVotes || 0);
-    const noCount = baseNo + (pollData.noVotes || 0);
+    const savedOffset = (await db.getServerConfig(OFFSET_CONFIG_KEY, { offsetYes: 0, offsetNo: 0 })) || { offsetYes: 0, offsetNo: 0 };
 
-    const embed = buildLegitCheckEmbed(config, guild);
-    const row = buildLegitCheckButtons(yesCount, noCount);
-
-    // Check if message already exists (by stored messageId or search)
+    // Locate existing message FIRST so we never overwrite a higher live count on Discord
     let existingMsg = null;
     if (pollData.messageId) {
       existingMsg = await targetChannel.messages.fetch(pollData.messageId).catch(() => null);
     }
 
     if (!existingMsg) {
-      const messages = await targetChannel.messages.fetch({ limit: 25 }).catch(() => null);
+      const pinned = await targetChannel.messages.fetchPinned().catch(() => null);
+      if (pinned) {
+        existingMsg = pinned.find(m =>
+          m.author?.id === client.user.id &&
+          m.embeds?.some(e => e.title?.toLowerCase().includes('legit check'))
+        );
+      }
+    }
+
+    if (!existingMsg) {
+      const messages = await targetChannel.messages.fetch({ limit: 35 }).catch(() => null);
       if (messages) {
         existingMsg = messages.find(m =>
           m.author.id === client.user.id &&
@@ -95,16 +123,44 @@ async function sendOrUpdateLegitCheck(client, config) {
       }
     }
 
+    let offsetYes = Number(savedOffset.offsetYes || 0);
+    let offsetNo = Number(savedOffset.offsetNo || 0);
+
+    if (existingMsg) {
+      const { msgYes, msgNo } = parseExistingButtonCounts(existingMsg);
+      const computedYes = baseYes + offsetYes + (pollData.yesVotes || 0);
+      const computedNo = baseNo + offsetNo + (pollData.noVotes || 0);
+      let changedOffset = false;
+
+      if (typeof msgYes === 'number' && msgYes > computedYes) {
+        offsetYes += (msgYes - computedYes);
+        changedOffset = true;
+      }
+      if (typeof msgNo === 'number' && msgNo > computedNo) {
+        offsetNo += (msgNo - computedNo);
+        changedOffset = true;
+      }
+      if (changedOffset) {
+        await db.setServerConfig(OFFSET_CONFIG_KEY, { offsetYes, offsetNo });
+      }
+    }
+
+    const yesCount = baseYes + offsetYes + (pollData.yesVotes || 0);
+    const noCount = baseNo + offsetNo + (pollData.noVotes || 0);
+
+    const embed = buildLegitCheckEmbed(config, targetChannel.guild || guild);
+    const row = buildLegitCheckButtons(yesCount, noCount);
+
     if (existingMsg) {
       await existingMsg.edit({ embeds: [embed], components: [row] });
       await db.setLegitCheckMessage(targetChannel.id, existingMsg.id);
-      console.log('[LEGIT-CHECK] Updated Pavo Hub legit check in channel:', targetChannel.name);
+      console.log(`[LEGIT-CHECK] Synced Pavo Hub legit check in #${targetChannel.name} (YES=${yesCount}, NO=${noCount})`);
       return existingMsg;
     } else {
       const sentMsg = await targetChannel.send({ embeds: [embed], components: [row] });
       await sentMsg.pin().catch(() => {});
       await db.setLegitCheckMessage(targetChannel.id, sentMsg.id);
-      console.log('[LEGIT-CHECK] Sent and pinned new Pavo Hub legit check in channel:', targetChannel.name);
+      console.log(`[LEGIT-CHECK] Sent and pinned new Pavo Hub legit check in #${targetChannel.name}`);
       return sentMsg;
     }
   } catch (err) {
@@ -131,8 +187,9 @@ async function handleButton(interaction, config) {
     }
 
     const { baseYes, baseNo } = getBaseCounts(config);
-    const yesCount = baseYes + (result.yesVotes || 0);
-    const noCount = baseNo + (result.noVotes || 0);
+    const savedOffset = (await db.getServerConfig(OFFSET_CONFIG_KEY, { offsetYes: 0, offsetNo: 0 })) || { offsetYes: 0, offsetNo: 0 };
+    const yesCount = baseYes + Number(savedOffset.offsetYes || 0) + (result.yesVotes || 0);
+    const noCount = baseNo + Number(savedOffset.offsetNo || 0) + (result.noVotes || 0);
 
     // Update the message components with latest counts
     const updatedRow = buildLegitCheckButtons(yesCount, noCount);

@@ -72,7 +72,18 @@ class OAuthServer {
 
       // 1. Health check endpoint
       if (pathname === '/health') {
-        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+        const buildTag = 'pavo-voice-luarmor-20261130';
+        if (query.json === '1') {
+          res.writeHead(200, { 'Content-Type': 'application/json', 'X-Pavo-Build': buildTag });
+          return res.end(JSON.stringify({
+            ok: true,
+            build: buildTag,
+            ready: Boolean(this.client?.isReady?.()),
+            botTag: this.client?.user?.tag || null,
+            uptimeSec: Math.round(process.uptime())
+          }));
+        }
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Pavo-Build': buildTag });
         return res.end('Pavo Bot is alive');
       }
 

@@ -1,6 +1,6 @@
 {
-  "guildId": "1535328210005401721",
-  "ticketCategoryId": "1554856591239544913",
+  "guildId": "1532173407158800464",
+  "ticketCategoryId": "1571944513335857283",
   "ticketLogChannelId": "1554856607488155768",
   "transcriptChannelId": "1543205266290507816",
   "staffRoles": {
@@ -56,7 +56,9 @@
   "welcomeChannelId": "1554856579478593537",
   "memberRoleId": "1554853604584853596",
   "vouchRoleId": "1532384602205851749",
-  "vouchOnlyRoleIds": ["1538244553637634118"],
+  "vouchOnlyRoleIds": [
+    "1538244553637634118"
+  ],
   "vouchChannelUrl": "https://discord.com/channels/1532173407158800464/1532484367090323467",
   "ticketCategories": {
     "orbsPcCategoryId": "1571585376815030272",
@@ -110,18 +112,76 @@
       "staff": true
     },
     "pingRoles": {
-      "content_creator": ["1574896226258919524", "1538244553637634118"],
-      "beta_tester": ["1574896226258919524", "1538244553637634118"],
-      "staff": ["1574896226258919524", "1538244553637634118"]
+      "content_creator": [
+        "1574896226258919524",
+        "1538244553637634118"
+      ],
+      "beta_tester": [
+        "1574896226258919524",
+        "1538244553637634118"
+      ],
+      "staff": [
+        "1574896226258919524",
+        "1538244553637634118"
+      ]
     },
     "reviewerRoles": {
-      "content_creator": ["1574896226258919524", "1538244553637634118", "Pavo", "Founder", "Management", "COO", "Developer", "Support Trainer", "Senior Supporter"],
-      "beta_tester": ["1574896226258919524", "1538244553637634118", "Pavo", "Founder", "Management", "COO", "Developer", "Support Trainer", "Senior Supporter"],
-      "staff": ["1574896226258919524", "1538244553637634118", "Pavo", "Founder", "Management", "COO"]
+      "content_creator": [
+        "1574896226258919524",
+        "1538244553637634118",
+        "Pavo",
+        "Founder",
+        "Management",
+        "COO",
+        "Developer",
+        "Support Trainer",
+        "Senior Supporter"
+      ],
+      "beta_tester": [
+        "1574896226258919524",
+        "1538244553637634118",
+        "Pavo",
+        "Founder",
+        "Management",
+        "COO",
+        "Developer",
+        "Support Trainer",
+        "Senior Supporter"
+      ],
+      "staff": [
+        "1574896226258919524",
+        "1538244553637634118",
+        "Pavo",
+        "Founder",
+        "Management",
+        "COO"
+      ]
     }
   },
   "legitCheck": {
     "baseYes": 1233,
     "baseNo": 2
+  },
+  "luarmor": {
+    "projectId": "96b2b4b9fff356ef6c6405f8feed0f6d",
+    "projectName": "pavo HUB",
+    "apiKey": "d0b0ddc3211ed0cccb1164ed5b55ca204080ed50593e4b677040",
+    "hwidResetChannelId": "1576729204727226671",
+    "controlPanelChannelId": "",
+    "buyerRoleId": "",
+    "scriptId": "",
+    "scriptLoader": ""
+  },
+  "pavoVoice": {
+    "enabled247": true,
+    "voiceChannel247Id": "",
+    "controlPanelChannelId": "",
+    "joinToCreateChannelId": "",
+    "tempCategoryId": "",
+    "afkChannelId": "",
+    "afkTimeoutMinutes": 15,
+    "djRoleId": "",
+    "defaultVolume": 80,
+    "defaultStation": "lofi"
   }
 }

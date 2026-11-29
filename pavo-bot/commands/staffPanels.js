@@ -3,14 +3,38 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  StringSelectMenuBuilder,
-  StringSelectMenuOptionBuilder,
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
   PermissionFlagsBits
 } = require('discord.js');
 const db = require('../database');
+const { btnEmojiKeywords } = require('../utils/buttonEmoji');
+
+// Temporary in-memory session store for multi-step Confirm Purchase (30 min TTL)
+const pendingPurchases = new Map();
+
+function cleanExpiredPending() {
+  const cutoff = Date.now() - 30 * 60 * 1000;
+  for (const [k, v] of pendingPurchases.entries()) {
+    if (v.createdAt < cutoff) pendingPurchases.delete(k);
+  }
+}
+
+function getPurchaseButtonEmoji() {
+  return btnEmojiKeywords(
+    ['pavo_purchase', 'pavo_buy', 'purchase', 'money', 'cash', 'dollar', 'coin', 'cart', 'buy', 'verify', 'check'],
+    '💸'
+  );
+}
+
+function buildTicketConfirmPurchaseButton() {
+  return new ButtonBuilder()
+    .setCustomId('ticket_confirm_purchase')
+    .setLabel('Confirm Purchase')
+    .setEmoji(getPurchaseButtonEmoji())
+    .setStyle(ButtonStyle.Success);
+}
 
 // Staff role resolver (uses allStaffRoles so even vouch-only staff roles are recognized as staff here)
 function getStaffRoleName(member, config) {
@@ -32,22 +56,6 @@ function isAnyStaff(member, config) {
   return getStaffRoleName(member, config) !== null;
 }
 
-// Product options for Confirm Purchase
-const PRODUCT_OPTIONS = [
-  { value: 'pavo_hub_key', label: "Pavo's Hub Key", emoji: '🔑', description: "Pavo's Hub license key (asks duration in days)" },
-  { value: 'orbs_pc', label: 'Orbs PC', emoji: '🖥️', description: 'Orbs for PC' },
-  { value: 'custom_bot', label: 'Custom Discord Bot', emoji: '🤖', description: 'Custom Discord bot development & hosting' },
-  { value: 'mm_service', label: 'MM Service', emoji: '🤝', description: 'Official Middleman service' },
-  { value: 'other', label: 'Other Product', emoji: '📦', description: 'Specify the product in the next step' }
-];
-
-const PAYMENT_OPTIONS = [
-  { value: 'money', label: 'Money ($ / €)', emoji: '💵', description: 'Cash / money payment (PayPal, LTC, etc.)' },
-  { value: 'rpg', label: 'RPG', emoji: '🚀', description: 'Paid in RPG (specify how many)' },
-  { value: 'anaconda', label: 'Anaconda', emoji: '🐍', description: 'Paid in Anaconda (specify how many)' },
-  { value: 'other_pay', label: 'Other Method', emoji: '💳', description: 'Another payment method or item' }
-];
-
 // ==========================================
 // 1. SEND / ENSURE STAFF INFO PANEL (Channel 1575291641411932300)
 // ==========================================
@@ -67,7 +75,7 @@ async function sendOrUpdateStaffInfoPanel(client, config) {
       `• 💬 **Messages Sent** across the server\n` +
       `• ✋ **Tickets Claimed** & 🔒 **Tickets Closed**\n` +
       `• 🎟️ **Total Tickets Handled**\n` +
-      `• 💰 **Confirmed Sales** (Money, RPG, Anaconda & recent history)`
+      `• 💰 **Confirmed Sales** (Money, Guns & recent history)`
     )
     .setColor(config.embedColor || '#4f46e5')
     .setThumbnail(channel.guild?.iconURL({ dynamic: true }) || null)
@@ -113,15 +121,19 @@ async function sendOrUpdateConfirmPurchasePanel(client, config) {
     return;
   }
 
+  if (channel.guild?.emojis?.fetch) {
+    await channel.guild.emojis.fetch().catch(() => {});
+  }
+
   const embed = new EmbedBuilder()
     .setTitle('💰 Pavo Staff — Confirm Purchase')
     .setDescription(
-      `Use this panel to log every completed customer purchase.\n\n` +
-      `Click **Confirm Purchase** below and select:\n` +
-      `1️⃣ **What you sold** *(for Pavo's Hub Key you will enter how many days)*\n` +
-      `2️⃣ **How the customer paid** *(Money, RPG, Anaconda, or Other)*\n` +
-      `3️⃣ **Amount / Quantity** and customer name or ID\n\n` +
-      `Every confirmed sale is permanently saved to the database and automatically added to your **Check Info** profile.`
+      `Use this panel (or the **Confirm Purchase** button inside any ticket) to log completed customer purchases.\n\n` +
+      `**How it works:**\n` +
+      `1️⃣ Enter **which product** you sold and the **customer's name**\n` +
+      `2️⃣ Choose **Money** or **Guns**\n` +
+      `3️⃣ Enter **how much** (and **which gun** if paid with guns)\n\n` +
+      `Every confirmed sale is logged right here and saved permanently to your **Check Info** profile.`
     )
     .setColor('#22c55e')
     .setThumbnail(channel.guild?.iconURL({ dynamic: true }) || null)
@@ -132,7 +144,7 @@ async function sendOrUpdateConfirmPurchasePanel(client, config) {
     new ButtonBuilder()
       .setCustomId('staffpanel_confirm_purchase')
       .setLabel('Confirm Purchase')
-      .setEmoji('✅')
+      .setEmoji(getPurchaseButtonEmoji())
       .setStyle(ButtonStyle.Success)
   );
 
@@ -157,7 +169,75 @@ async function sendOrUpdateConfirmPurchasePanel(client, config) {
 }
 
 // ==========================================
-// 3. BUTTON HANDLER (staffpanel_*)
+// OPEN STEP 1 MODAL (From any Ticket OR Confirm Purchase Panel)
+// ==========================================
+async function openConfirmPurchaseStep1(interaction, config) {
+  if (!isAnyStaff(interaction.member, config)) {
+    return interaction.reply({
+      content: '❌ Only staff members can confirm purchases.',
+      ephemeral: true
+    });
+  }
+
+  let prefillCustomer = '';
+  let prefillProduct = '';
+  try {
+    const ticket = await db.getTicket(interaction.channelId);
+    if (ticket) {
+      if (ticket.creator_username && ticket.creator_username !== 'Unknown') {
+        prefillCustomer = `${ticket.creator_username} (${ticket.creator_id})`;
+      } else if (ticket.creator_id && /^\d+$/.test(String(ticket.creator_id))) {
+        prefillCustomer = String(ticket.creator_id);
+      }
+      if (ticket.product && !ticket.product.toLowerCase().includes('support') && !ticket.product.toLowerCase().includes('application')) {
+        prefillProduct = ticket.product;
+      }
+    } else if (interaction.channel?.topic) {
+      const m = interaction.channel.topic.match(/(?:Creator|Applicant):\s*([^\n(|]+?)\s*\((\d{15,22})\)/i);
+      if (m) {
+        prefillCustomer = `${m[1].trim()} (${m[2]})`;
+      }
+    }
+  } catch (_) {}
+
+  const modal = new ModalBuilder()
+    .setCustomId('staffpanel_cp_step1')
+    .setTitle('Confirm Purchase — Product & Buyer');
+
+  const productInput = new TextInputBuilder()
+    .setCustomId('product_sold')
+    .setLabel('Which product did you sell?')
+    .setStyle(TextInputStyle.Short)
+    .setPlaceholder("e.g. Pavo's Hub Key 30d, Orbs PC, Custom Bot")
+    .setRequired(true)
+    .setMaxLength(100);
+
+  if (prefillProduct) {
+    productInput.setValue(prefillProduct.slice(0, 100));
+  }
+
+  const customerInput = new TextInputBuilder()
+    .setCustomId('customer_name')
+    .setLabel('Customer Name (Required)')
+    .setStyle(TextInputStyle.Short)
+    .setPlaceholder('Enter buyer username or Discord ID')
+    .setRequired(true)
+    .setMaxLength(100);
+
+  if (prefillCustomer) {
+    customerInput.setValue(prefillCustomer.slice(0, 100));
+  }
+
+  modal.addComponents(
+    new ActionRowBuilder().addComponents(productInput),
+    new ActionRowBuilder().addComponents(customerInput)
+  );
+
+  return interaction.showModal(modal);
+}
+
+// ==========================================
+// 3. BUTTON HANDLER (staffpanel_* & ticket_confirm_purchase)
 // ==========================================
 async function handleButton(interaction, config) {
   const customId = interaction.customId;
@@ -165,7 +245,7 @@ async function handleButton(interaction, config) {
 
   if (!isAnyStaff(member, config)) {
     return interaction.reply({
-      content: '❌ Only staff members can use this panel.',
+      content: '❌ Only staff members can use this action.',
       ephemeral: true
     });
   }
@@ -181,19 +261,14 @@ async function handleButton(interaction, config) {
     const dbInfo = await db.getStaffInfo(user.id);
     const allSales = await getAllUserSales(user.id);
 
-    // Summarize payment totals across Money, RPG, Anaconda
     let totalMoney = 0;
-    let totalRpg = 0;
-    let totalAnaconda = 0;
+    let totalGunsCount = 0;
     for (const s of allSales) {
       const pm = String(s.payment_method || '');
       const upper = pm.toUpperCase();
-      if (upper.startsWith('RPG')) {
+      if (upper.startsWith('GUNS') || upper.startsWith('RPG') || upper.startsWith('ANACONDA')) {
         const m = pm.match(/(\d+(?:[.,]\d+)?)/);
-        totalRpg += m ? parseFloat(m[1].replace(',', '.')) : Number(s.price || 0);
-      } else if (upper.startsWith('ANACONDA')) {
-        const m = pm.match(/(\d+(?:[.,]\d+)?)/);
-        totalAnaconda += m ? parseFloat(m[1].replace(',', '.')) : Number(s.price || 0);
+        totalGunsCount += m ? parseFloat(m[1].replace(',', '.')) : 1;
       } else {
         totalMoney += Number(s.price || 0);
       }
@@ -222,8 +297,7 @@ async function handleButton(interaction, config) {
         { name: '🎟️ Tickets Handled', value: `\`${dbInfo?.tickets_handled || 0}\``, inline: true },
         { name: '💰 Total Sales', value: `\`${Math.max(dbInfo?.sales_count || 0, allSales.length)}\``, inline: true },
         { name: '💵 Total Money', value: `**$${totalMoney.toFixed(2)}**`, inline: true },
-        { name: '🚀 Total RPG', value: `\`${totalRpg}\``, inline: true },
-        { name: '🐍 Total Anaconda', value: `\`${totalAnaconda}\``, inline: true }
+        { name: '🔫 Total Guns Received', value: `\`${totalGunsCount}\``, inline: true }
       )
       .setFooter({ text: 'Pavo Staff Registry • Persistent DB' })
       .setTimestamp();
@@ -235,274 +309,255 @@ async function handleButton(interaction, config) {
     return interaction.editReply({ embeds: [infoEmbed] });
   }
 
-  // CONFIRM PURCHASE BUTTON -> Step 1: Select Product
-  if (customId === 'staffpanel_confirm_purchase') {
-    const productSelect = new StringSelectMenuBuilder()
-      .setCustomId('staffpanel_select_product')
-      .setPlaceholder('1️⃣ Select what you sold...')
-      .addOptions(
-        PRODUCT_OPTIONS.map(p =>
-          new StringSelectMenuOptionBuilder()
-            .setLabel(p.label)
-            .setValue(p.value)
-            .setDescription(p.description)
-            .setEmoji(p.emoji)
+  // CONFIRM PURCHASE ENTRY -> Step 1 Modal
+  if (customId === 'staffpanel_confirm_purchase' || customId === 'ticket_confirm_purchase') {
+    return openConfirmPurchaseStep1(interaction, config);
+  }
+
+  // STEP 2 BUTTONS -> Money or Guns
+  if (customId.startsWith('staffpanel_paytype:')) {
+    const [, payType, token] = customId.split(':');
+    cleanExpiredPending();
+    const state = pendingPurchases.get(token);
+    if (!state || state.staffId !== interaction.user.id) {
+      return interaction.reply({
+        content: '⏳ This purchase session expired. Please click **Confirm Purchase** again.',
+        ephemeral: true
+      });
+    }
+
+    if (payType === 'money') {
+      const modal = new ModalBuilder()
+        .setCustomId(`staffpanel_cp_step2:money:${token}`)
+        .setTitle('Confirm Purchase — Money');
+
+      modal.addComponents(
+        new ActionRowBuilder().addComponents(
+          new TextInputBuilder()
+            .setCustomId('money_amount')
+            .setLabel('How much money did they pay?')
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder('e.g. 15 or 15.00')
+            .setRequired(true)
+            .setMaxLength(40)
         )
       );
+      return interaction.showModal(modal);
+    }
 
-    return interaction.reply({
-      content: '🛒 **Confirm Purchase (Step 1/3)**\nSelect the product you sold:',
-      components: [new ActionRowBuilder().addComponents(productSelect)],
-      ephemeral: true
-    });
+    if (payType === 'guns') {
+      const modal = new ModalBuilder()
+        .setCustomId(`staffpanel_cp_step2:guns:${token}`)
+        .setTitle('Confirm Purchase — Guns');
+
+      modal.addComponents(
+        new ActionRowBuilder().addComponents(
+          new TextInputBuilder()
+            .setCustomId('gun_name')
+            .setLabel('Which gun(s)?')
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder('e.g. RPG, Anaconda, Draco')
+            .setRequired(true)
+            .setMaxLength(80)
+        ),
+        new ActionRowBuilder().addComponents(
+          new TextInputBuilder()
+            .setCustomId('gun_quantity')
+            .setLabel('How many guns?')
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder('e.g. 3')
+            .setRequired(true)
+            .setMaxLength(30)
+        )
+      );
+      return interaction.showModal(modal);
+    }
   }
 }
 
 // ==========================================
-// 4. SELECT MENU HANDLER (staffpanel_select_*)
+// 4. SELECT MENU HANDLER (legacy guard)
 // ==========================================
 async function handleSelectMenu(interaction, config) {
-  const customId = interaction.customId;
-  if (!isAnyStaff(interaction.member, config)) {
-    return interaction.reply({ content: '❌ Only staff members can log sales.', ephemeral: true });
-  }
-
-  // Step 1 -> Step 2: Product chosen, now choose payment method
-  if (customId === 'staffpanel_select_product') {
-    const productKey = interaction.values[0];
-    const prodObj = PRODUCT_OPTIONS.find(p => p.value === productKey);
-
-    const paymentSelect = new StringSelectMenuBuilder()
-      .setCustomId(`staffpanel_select_payment:${productKey}`)
-      .setPlaceholder('2️⃣ Select how the customer paid...')
-      .addOptions(
-        PAYMENT_OPTIONS.map(pm =>
-          new StringSelectMenuOptionBuilder()
-            .setLabel(pm.label)
-            .setValue(pm.value)
-            .setDescription(pm.description)
-            .setEmoji(pm.emoji)
-        )
-      );
-
-    return interaction.update({
-      content: `🛒 **Confirm Purchase (Step 2/3)**\nSelected product: **${prodObj?.label || productKey}**\nNow select **how the customer paid**:`,
-      components: [new ActionRowBuilder().addComponents(paymentSelect)]
-    });
-  }
-
-  // Step 2 -> Step 3: Payment method chosen, open tailored Modal
-  if (customId.startsWith('staffpanel_select_payment:')) {
-    const productKey = customId.split(':')[1];
-    const paymentKey = interaction.values[0];
-
-    const modal = new ModalBuilder()
-      .setCustomId(`staffpanel_purchase_modal:${productKey}:${paymentKey}`)
-      .setTitle('Confirm Purchase — Details');
-
-    const rows = [];
-
-    // If "other" product, ask product name
-    if (productKey === 'other') {
-      rows.push(
-        new ActionRowBuilder().addComponents(
-          new TextInputBuilder()
-            .setCustomId('custom_product')
-            .setLabel('What did you sell?')
-            .setStyle(TextInputStyle.Short)
-            .setPlaceholder('e.g. Pavo Tweak, Boosts, etc.')
-            .setRequired(true)
-        )
-      );
-    }
-
-    // If Pavo's Hub Key, ask duration in days
-    if (productKey === 'pavo_hub_key') {
-      rows.push(
-        new ActionRowBuilder().addComponents(
-          new TextInputBuilder()
-            .setCustomId('key_days')
-            .setLabel("How many days is the Pavo's Hub Key?")
-            .setStyle(TextInputStyle.Short)
-            .setPlaceholder('e.g. 7 days, 30 days, Lifetime')
-            .setRequired(true)
-        )
-      );
-    }
-
-    // Payment amount / quantity field tailored to chosen method
-    let amountLabel = 'Amount / Quantity';
-    let amountPlaceholder = 'e.g. 10';
-    if (paymentKey === 'money') {
-      amountLabel = 'How much money did they pay? (e.g. 15.00)';
-      amountPlaceholder = 'e.g. 15.00';
-    } else if (paymentKey === 'rpg') {
-      amountLabel = 'How many RPGs did they pay?';
-      amountPlaceholder = 'e.g. 3';
-    } else if (paymentKey === 'anaconda') {
-      amountLabel = 'How many Anacondas did they pay?';
-      amountPlaceholder = 'e.g. 2';
-    } else {
-      amountLabel = 'Payment method & quantity';
-      amountPlaceholder = 'e.g. 5 Boosts';
-    }
-
-    rows.push(
-      new ActionRowBuilder().addComponents(
-        new TextInputBuilder()
-          .setCustomId('payment_amount')
-          .setLabel(amountLabel)
-          .setStyle(TextInputStyle.Short)
-          .setPlaceholder(amountPlaceholder)
-          .setRequired(true)
-      )
-    );
-
-    // Optional customer field
-    rows.push(
-      new ActionRowBuilder().addComponents(
-        new TextInputBuilder()
-          .setCustomId('customer_info')
-          .setLabel('Customer (Username or Discord ID - optional)')
-          .setStyle(TextInputStyle.Short)
-          .setPlaceholder('e.g. username or 123456789012345678')
-          .setRequired(false)
-      )
-    );
-
-    modal.addComponents(...rows.slice(0, 5));
-    return interaction.showModal(modal);
-  }
+  return interaction.reply({
+    content: 'ℹ️ Please click **Confirm Purchase** again to use the updated quick flow.',
+    ephemeral: true
+  });
 }
 
 // ==========================================
-// 5. MODAL SUBMIT HANDLER (staffpanel_purchase_modal:*)
+// 5. MODAL SUBMIT HANDLER
 // ==========================================
 async function handleModal(interaction, config) {
   const customId = interaction.customId;
-  if (!customId.startsWith('staffpanel_purchase_modal:')) return;
 
   if (!isAnyStaff(interaction.member, config)) {
     return interaction.reply({ content: '❌ Only staff members can log sales.', ephemeral: true });
   }
 
-  await interaction.deferReply({ ephemeral: true });
+  // STEP 1 MODAL SUBMITTED -> Show Money or Guns buttons
+  if (customId === 'staffpanel_cp_step1') {
+    const product = interaction.fields.getTextInputValue('product_sold').trim();
+    const customerRaw = interaction.fields.getTextInputValue('customer_name').trim();
 
-  try {
-    const [, productKey, paymentKey] = customId.split(':');
-    const prodObj = PRODUCT_OPTIONS.find(p => p.value === productKey);
-
-    let productName = prodObj ? prodObj.label : productKey;
-    if (productKey === 'other') {
-      productName = interaction.fields.getTextInputValue('custom_product').trim();
-    }
-    if (productKey === 'pavo_hub_key') {
-      const rawDays = interaction.fields.getTextInputValue('key_days').trim();
-      const daysLabel = /^\d+$/.test(rawDays) ? `${rawDays} days` : rawDays;
-      productName = `Pavo's Hub Key (${daysLabel})`;
+    if (!product || !customerRaw) {
+      return interaction.reply({
+        content: '❌ Both **Product** and **Customer Name** are required.',
+        ephemeral: true
+      });
     }
 
-    const rawAmount = interaction.fields.getTextInputValue('payment_amount').trim();
-    const numericMatch = rawAmount.replace(',', '.').match(/\d+(?:\.\d+)?/);
-    const numericVal = numericMatch ? parseFloat(numericMatch[0]) : 0;
+    cleanExpiredPending();
+    const token = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    pendingPurchases.set(token, {
+      staffId: interaction.user.id,
+      product,
+      customerRaw,
+      channelId: interaction.channelId,
+      createdAt: Date.now()
+    });
 
-    let paymentDisplay = rawAmount;
-    let recordedPrice = 0;
-
-    if (paymentKey === 'money') {
-      if (!numericMatch || isNaN(numericVal) || numericVal < 0) {
-        return interaction.editReply({ content: '❌ Please enter a valid money amount (e.g. `15` or `15.50`).' });
-      }
-      recordedPrice = numericVal;
-      paymentDisplay = `Money ($${numericVal.toFixed(2)})`;
-    } else if (paymentKey === 'rpg') {
-      if (!numericMatch || isNaN(numericVal) || numericVal <= 0) {
-        return interaction.editReply({ content: '❌ Please enter a valid number of **RPGs** (e.g. `2`).' });
-      }
-      recordedPrice = 0;
-      paymentDisplay = `RPG x${numericVal}`;
-    } else if (paymentKey === 'anaconda') {
-      if (!numericMatch || isNaN(numericVal) || numericVal <= 0) {
-        return interaction.editReply({ content: '❌ Please enter a valid number of **Anacondas** (e.g. `2`).' });
-      }
-      recordedPrice = 0;
-      paymentDisplay = `Anaconda x${numericVal}`;
-    } else {
-      recordedPrice = 0;
-      paymentDisplay = rawAmount;
-    }
-
-    let customerId = 'Unknown';
-    let customerUsername = 'N/A';
-    const rawCustomer = (interaction.fields.getTextInputValue('customer_info') || '').trim();
-    if (rawCustomer) {
-      const cleanedId = rawCustomer.replace(/[<@!>]/g, '').trim();
-      if (/^\d{15,22}$/.test(cleanedId)) {
-        const fetchedUser = await interaction.client.users.fetch(cleanedId).catch(() => null);
-        customerId = cleanedId;
-        customerUsername = fetchedUser ? fetchedUser.username : cleanedId;
-      } else {
-        customerUsername = rawCustomer;
-      }
-    }
-
-    const staffRole = getStaffRoleName(interaction.member, config) || 'Senior Supporter';
-    const percentage = await db.getRoleCommissionPercentage(staffRole, config.defaultCommissionPercentages || {});
-    const commission = recordedPrice > 0 ? parseFloat(((recordedPrice * percentage) / 100).toFixed(2)) : 0;
-
-    const sale = await db.recordSale(
-      customerId,
-      customerUsername,
-      interaction.user.id,
-      interaction.user.username,
-      productName,
-      recordedPrice,
-      paymentDisplay,
-      interaction.channelId,
-      commission
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`staffpanel_paytype:money:${token}`)
+        .setLabel('Money')
+        .setEmoji('💵')
+        .setStyle(ButtonStyle.Success),
+      new ButtonBuilder()
+        .setCustomId(`staffpanel_paytype:guns:${token}`)
+        .setLabel('Guns')
+        .setEmoji('🔫')
+        .setStyle(ButtonStyle.Primary)
     );
 
-    const confirmEmbed = new EmbedBuilder()
-      .setTitle('✅ Purchase Confirmed')
-      .setColor('#22c55e')
-      .addFields(
-        { name: '🛡️ Staff', value: `<@${interaction.user.id}> (${interaction.user.username})`, inline: true },
-        { name: '📦 Product', value: `**${productName}**`, inline: true },
-        { name: '💳 Payment', value: `**${paymentDisplay}**`, inline: true },
-        { name: '👤 Customer', value: customerId !== 'Unknown' ? `<@${customerId}> (${customerUsername})` : customerUsername, inline: true },
-        { name: '🆔 Sale ID', value: `\`#${sale.sale_id}\``, inline: true }
-      )
-      .setFooter({ text: 'Pavo Sales Registry • Persistent DB' })
-      .setTimestamp();
-
-    // Post public receipt in the Confirm Purchase channel (and staff log channel if different)
-    const confirmChannelId = config.confirmPurchasePanelChannelId || '1575292386085441556';
-    const confirmChannel = interaction.guild?.channels.cache.get(confirmChannelId) ||
-      await interaction.client.channels.fetch(confirmChannelId).catch(() => null);
-    if (confirmChannel && confirmChannel.isTextBased()) {
-      await confirmChannel.send({ embeds: [confirmEmbed] }).catch(() => {});
-    }
-
-    const logChannelId = config.staffLogChannelId || config.ticketLogChannelId;
-    if (logChannelId && logChannelId !== confirmChannelId) {
-      const logChannel = interaction.guild?.channels.cache.get(logChannelId) ||
-        await interaction.client.channels.fetch(logChannelId).catch(() => null);
-      if (logChannel && logChannel.isTextBased()) {
-        await logChannel.send({ embeds: [confirmEmbed] }).catch(() => {});
-      }
-    }
-
-    return interaction.editReply({
-      content: `✅ Sale **#${sale.sale_id}** logged successfully! (**${productName}** — **${paymentDisplay}**)`,
-      embeds: [confirmEmbed]
+    return interaction.reply({
+      content:
+        `🛒 **Confirm Purchase — Select Payment Type**\n` +
+        `• **Product:** ${product}\n` +
+        `• **Customer:** ${customerRaw}\n\n` +
+        `Did the customer pay with **Money** or **Guns**?`,
+      components: [row],
+      ephemeral: true
     });
-  } catch (err) {
-    console.error('❌ [STAFF PANELS] Error recording purchase:', err);
-    return interaction.editReply({ content: `❌ Failed to save purchase: ${err.message}` });
+  }
+
+  // STEP 2 MODAL SUBMITTED -> Finalize & Log to Confirm Purchase channel
+  if (customId.startsWith('staffpanel_cp_step2:')) {
+    await interaction.deferReply({ ephemeral: true });
+
+    try {
+      const [, payType, token] = customId.split(':');
+      const state = pendingPurchases.get(token);
+      if (!state || state.staffId !== interaction.user.id) {
+        return interaction.editReply({ content: '⏳ This purchase session expired. Please click **Confirm Purchase** again.' });
+      }
+      pendingPurchases.delete(token);
+
+      let recordedPrice = 0;
+      let paymentDisplay = '';
+
+      if (payType === 'money') {
+        const rawMoney = interaction.fields.getTextInputValue('money_amount').trim();
+        const numMatch = rawMoney.replace(',', '.').match(/\d+(?:\.\d+)?/);
+        const val = numMatch ? parseFloat(numMatch[0]) : NaN;
+        if (!numMatch || isNaN(val) || val <= 0) {
+          return interaction.editReply({ content: '❌ Please enter a valid money amount (e.g. `15` or `15.50`).' });
+        }
+        recordedPrice = val;
+        paymentDisplay = `Money ($${val.toFixed(2)})`;
+      } else {
+        const gunName = interaction.fields.getTextInputValue('gun_name').trim();
+        const rawQty = interaction.fields.getTextInputValue('gun_quantity').trim();
+        const qtyMatch = rawQty.replace(',', '.').match(/\d+(?:\.\d+)?/);
+        const qty = qtyMatch ? parseFloat(qtyMatch[0]) : NaN;
+        if (!gunName || !qtyMatch || isNaN(qty) || qty <= 0) {
+          return interaction.editReply({ content: '❌ Please enter both **which gun** and a valid **quantity** (e.g. `3`).' });
+        }
+        recordedPrice = 0;
+        paymentDisplay = `Guns (${qty}x ${gunName})`;
+      }
+
+      // Resolve Customer Name + optional Discord ID
+      let customerId = 'Unknown';
+      let customerUsername = state.customerRaw;
+      const idMatch = state.customerRaw.match(/(\d{15,22})/);
+      if (idMatch) {
+        customerId = idMatch[1];
+        const fetchedUser = await interaction.client.users.fetch(customerId).catch(() => null);
+        const strippedName = state.customerRaw
+          .replace(/<@!?\d+>/g, '')
+          .replace(/\(\d{15,22}\)/g, '')
+          .replace(/\b\d{15,22}\b/g, '')
+          .trim();
+        customerUsername = strippedName || (fetchedUser ? fetchedUser.username : customerId);
+      }
+
+      const staffRole = getStaffRoleName(interaction.member, config) || 'Senior Supporter';
+      const percentage = await db.getRoleCommissionPercentage(staffRole, config.defaultCommissionPercentages || {});
+      const commission = recordedPrice > 0 ? parseFloat(((recordedPrice * percentage) / 100).toFixed(2)) : 0;
+
+      const sale = await db.recordSale(
+        customerId,
+        customerUsername,
+        interaction.user.id,
+        interaction.user.username,
+        state.product,
+        recordedPrice,
+        paymentDisplay,
+        state.channelId,
+        commission
+      );
+
+      const customerDisplay = customerId !== 'Unknown'
+        ? `<@${customerId}> (**${customerUsername}**)`
+        : `**${customerUsername}**`;
+
+      const confirmChannelId = config.confirmPurchasePanelChannelId || '1575292386085441556';
+      const fields = [
+        { name: '🛡️ Staff', value: `<@${interaction.user.id}> (${interaction.user.username})`, inline: true },
+        { name: '👤 Customer', value: customerDisplay, inline: true },
+        { name: '📦 Product', value: `**${state.product}**`, inline: true },
+        { name: '💳 Payment', value: `**${paymentDisplay}**`, inline: true },
+        { name: '🆔 Sale ID', value: `\`#${sale.sale_id}\``, inline: true }
+      ];
+
+      if (state.channelId && state.channelId !== confirmChannelId) {
+        fields.push({ name: '🎟️ Ticket', value: `<#${state.channelId}>`, inline: true });
+      }
+
+      const confirmEmbed = new EmbedBuilder()
+        .setTitle('✅ Purchase Confirmed')
+        .setColor('#22c55e')
+        .addFields(...fields)
+        .setFooter({ text: 'Pavo Sales Registry • Persistent DB' })
+        .setTimestamp();
+
+      const confirmChannel = interaction.guild?.channels.cache.get(confirmChannelId) ||
+        await interaction.client.channels.fetch(confirmChannelId).catch(() => null);
+      if (confirmChannel && confirmChannel.isTextBased()) {
+        await confirmChannel.send({ embeds: [confirmEmbed] }).catch(() => {});
+      }
+
+      const logChannelId = config.staffLogChannelId || config.ticketLogChannelId;
+      if (logChannelId && logChannelId !== confirmChannelId) {
+        const logChannel = interaction.guild?.channels.cache.get(logChannelId) ||
+          await interaction.client.channels.fetch(logChannelId).catch(() => null);
+        if (logChannel && logChannel.isTextBased()) {
+          await logChannel.send({ embeds: [confirmEmbed] }).catch(() => {});
+        }
+      }
+
+      return interaction.editReply({
+        content: `✅ Sale **#${sale.sale_id}** confirmed and logged in <#${confirmChannelId}>! (**${state.product}** — **${paymentDisplay}**)`,
+        embeds: [confirmEmbed]
+      });
+    } catch (err) {
+      console.error('❌ [STAFF PANELS] Error recording purchase:', err);
+      return interaction.editReply({ content: `❌ Failed to save purchase: ${err.message}` });
+    }
   }
 }
 
-// Helper to get full sales list for a staff member (not limited to 10)
 async function getAllUserSales(staffId) {
   if (typeof db.getAllSalesByUser === 'function') {
     return db.getAllSalesByUser(staffId);
@@ -514,6 +569,9 @@ async function getAllUserSales(staffId) {
 module.exports = {
   sendOrUpdateStaffInfoPanel,
   sendOrUpdateConfirmPurchasePanel,
+  openConfirmPurchaseStep1,
+  buildTicketConfirmPurchaseButton,
+  getPurchaseButtonEmoji,
   handleButton,
   handleSelectMenu,
   handleModal,

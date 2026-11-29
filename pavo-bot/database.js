@@ -20,6 +20,7 @@ let dbData = {
   profiles: {},
   server_config: {},
   panels: {},
+  voice_stats: {},
   legit_check_poll: null
 };
 
@@ -41,6 +42,7 @@ function resetMemoryCache() {
     profiles: {},
     server_config: {},
     panels: {},
+    voice_stats: {},
     legit_check_poll: null
   };
 }
@@ -182,6 +184,38 @@ async function mergeCloudSnapshot(wrapper) {
     mergeKeyedTable('rule_acceptances', 'rule_acceptances', 'user_id');
     mergeKeyedTable('profiles', 'profiles', 'user_id');
     mergeKeyedTable('panels', 'panels', 'panel_key');
+
+    for (const [ck, cv] of Object.entries(snap.server_config || {})) {
+      if (dbData.server_config[ck] === undefined || dbData.server_config[ck] === null) {
+        dbData.server_config[ck] = cv;
+        storage.upsertServerConfig(ck, cv);
+      } else if (cv && typeof cv === 'object' && typeof dbData.server_config[ck] === 'object') {
+        const curTs = new Date(dbData.server_config[ck].updatedAt || 0).getTime();
+        const snapTs = new Date(cv.updatedAt || 0).getTime();
+        if (snapTs > curTs) {
+          dbData.server_config[ck] = { ...dbData.server_config[ck], ...cv };
+          storage.upsertServerConfig(ck, dbData.server_config[ck]);
+        }
+      }
+    }
+
+    if (!dbData.voice_stats) dbData.voice_stats = {};
+    for (const [uid, vs] of Object.entries(snap.voice_stats || {})) {
+      const cur = dbData.voice_stats[uid] || {};
+      const mergedVs = {
+        userId: uid,
+        username: vs.username || cur.username || 'Unknown',
+        xp: Math.max(Number(cur.xp || 0), Number(vs.xp || 0)),
+        level: Math.max(Number(cur.level || 1), Number(vs.level || 1)),
+        totalMinutes: Math.max(Number(cur.totalMinutes || 0), Number(vs.totalMinutes || 0)),
+        sessions: Math.max(Number(cur.sessions || 0), Number(vs.sessions || 0)),
+        gamesPlayed: Math.max(Number(cur.gamesPlayed || 0), Number(vs.gamesPlayed || 0)),
+        gamesWon: Math.max(Number(cur.gamesWon || 0), Number(vs.gamesWon || 0)),
+        lastSeenAt: vs.lastSeenAt || cur.lastSeenAt || null
+      };
+      dbData.voice_stats[uid] = mergedVs;
+      storage.upsertJsonRow('voice_stats', 'user_id', uid, mergedVs);
+    }
 
     const existingTxIds = new Set(dbData.transactions.map(t => t.id));
     for (const tx of (snap.transactions || [])) {
@@ -1299,6 +1333,88 @@ async function getUserProfile(userId) {
   };
 }
 
+// ============================================
+// SERVER CONFIG & VOICE XP PERSISTENCE
+// ============================================
+
+async function getServerConfig(key, fallback = null) {
+  if (!dbData.server_config) dbData.server_config = {};
+  const val = dbData.server_config[key];
+  return val !== undefined && val !== null ? val : fallback;
+}
+
+async function setServerConfig(key, value) {
+  if (!dbData.server_config) dbData.server_config = {};
+  const payload = value && typeof value === 'object' && !Array.isArray(value)
+    ? { ...value, updatedAt: new Date().toISOString() }
+    : value;
+  dbData.server_config[key] = payload;
+  storage.upsertServerConfig(key, payload);
+  return payload;
+}
+
+function computeVoiceLevel(xp) {
+  return Math.floor(Math.sqrt(Math.max(0, Number(xp || 0)) / 120)) + 1;
+}
+
+async function getVoiceStats(userId, username = null) {
+  if (!dbData.voice_stats) dbData.voice_stats = {};
+  if (!dbData.voice_stats[userId]) {
+    dbData.voice_stats[userId] = {
+      userId,
+      username: username || 'Unknown',
+      xp: 0,
+      level: 1,
+      totalMinutes: 0,
+      sessions: 0,
+      gamesPlayed: 0,
+      gamesWon: 0,
+      lastSeenAt: new Date().toISOString()
+    };
+    storage.upsertJsonRow('voice_stats', 'user_id', userId, dbData.voice_stats[userId]);
+  } else if (username && dbData.voice_stats[userId].username !== username) {
+    dbData.voice_stats[userId].username = username;
+    storage.upsertJsonRow('voice_stats', 'user_id', userId, dbData.voice_stats[userId]);
+  }
+  return dbData.voice_stats[userId];
+}
+
+async function addVoiceActivity(userId, username, minutes = 1, xpGain = 15, incrementSession = false) {
+  const rec = await getVoiceStats(userId, username);
+  rec.totalMinutes = Number(rec.totalMinutes || 0) + Number(minutes || 0);
+  rec.xp = Number(rec.xp || 0) + Number(xpGain || 0);
+  const nextLevel = computeVoiceLevel(rec.xp);
+  const leveledUp = nextLevel > (rec.level || 1);
+  rec.level = nextLevel;
+  if (incrementSession) rec.sessions = Number(rec.sessions || 0) + 1;
+  rec.lastSeenAt = new Date().toISOString();
+  storage.upsertJsonRow('voice_stats', 'user_id', userId, rec);
+  return { ...rec, leveledUp };
+}
+
+async function recordVoiceGameResult(userId, username, won = false, xpBonus = 25) {
+  const rec = await getVoiceStats(userId, username);
+  rec.gamesPlayed = Number(rec.gamesPlayed || 0) + 1;
+  if (won) rec.gamesWon = Number(rec.gamesWon || 0) + 1;
+  rec.xp = Number(rec.xp || 0) + Number(xpBonus || 0);
+  rec.level = computeVoiceLevel(rec.xp);
+  rec.lastSeenAt = new Date().toISOString();
+  storage.upsertJsonRow('voice_stats', 'user_id', userId, rec);
+  return rec;
+}
+
+async function getVoiceLeaderboard(sortBy = 'xp', limit = 10) {
+  const list = Object.values(dbData.voice_stats || {});
+  if (sortBy === 'minutes') {
+    list.sort((a, b) => (b.totalMinutes || 0) - (a.totalMinutes || 0));
+  } else if (sortBy === 'games') {
+    list.sort((a, b) => (b.gamesWon || 0) - (a.gamesWon || 0));
+  } else {
+    list.sort((a, b) => (b.xp || 0) - (a.xp || 0));
+  }
+  return list.slice(0, limit);
+}
+
 module.exports = {
   initDatabase,
   initCloudSync,
@@ -1371,5 +1487,11 @@ module.exports = {
   recordRuleAcceptance,
   hasAcceptedRules,
   addXp,
-  getUserProfile
+  getUserProfile,
+  getServerConfig,
+  setServerConfig,
+  getVoiceStats,
+  addVoiceActivity,
+  recordVoiceGameResult,
+  getVoiceLeaderboard
 };

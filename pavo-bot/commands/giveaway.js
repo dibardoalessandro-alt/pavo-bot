@@ -1,11 +1,11 @@
-const { 
-  SlashCommandBuilder, 
-  EmbedBuilder, 
-  ActionRowBuilder, 
-  ButtonBuilder, 
+const {
+  SlashCommandBuilder,
+  EmbedBuilder,
+  ActionRowBuilder,
+  ButtonBuilder,
   ButtonStyle,
   UserSelectMenuBuilder,
-  PermissionFlagsBits 
+  PermissionFlagsBits
 } = require('discord.js');
 const crypto = require('crypto');
 const db = require('../database');
@@ -17,7 +17,7 @@ const activeTimers = new Map();
 function parseDuration(durationStr) {
   if (!durationStr) return null;
   const str = durationStr.trim().toLowerCase();
-  
+
   // Format: 10m, 30m, 1h, 6h, 12h, 24h, 3d, 7d
   const regex = /^(\d+)\s*(s|sec|m|min|h|hr|d|day|w|week)s?$/;
   const match = str.match(regex);
@@ -139,8 +139,8 @@ function buildGiveawayEmbed(giveaway, config) {
       `> ${giveaway.requireOAuth ? '🔐 **Verified Entry Required**' : '🔓 **Open Entry**'}\n\n` +
       `Good luck everyone! 🍀`
     )
-    .setFooter({ 
-      text: `${config.embedFooterText || 'Pavo Tweak · Premium Giveaways'} • ID: ${giveaway.id}` 
+    .setFooter({
+      text: `${config.embedFooterText || 'Pavo Tweak · Premium Giveaways'} • ID: ${giveaway.id}`
     })
     .setTimestamp(new Date(giveaway.startedAt || Date.now()));
 
@@ -167,8 +167,8 @@ function buildEndedEmbed(giveaway, config) {
       `Congratulations! 🎊\n\n` +
       `Please contact Pavo Staff to claim your prize.`
     )
-    .setFooter({ 
-      text: `${config.embedFooterText || 'Pavo Tweak · Premium Giveaways'} • ID: ${giveaway.id}` 
+    .setFooter({
+      text: `${config.embedFooterText || 'Pavo Tweak · Premium Giveaways'} • ID: ${giveaway.id}`
     })
     .setTimestamp(new Date(giveaway.endedAt || Date.now()));
 
@@ -187,8 +187,8 @@ function buildCancelledEmbed(giveaway, config) {
       `> **${giveaway.participants ? giveaway.participants.length : 0}**\n\n` +
       `This giveaway was cancelled by staff.`
     )
-    .setFooter({ 
-      text: `${config.embedFooterText || 'Pavo Tweak · Premium Giveaways'} • ID: ${giveaway.id}` 
+    .setFooter({
+      text: `${config.embedFooterText || 'Pavo Tweak · Premium Giveaways'} • ID: ${giveaway.id}`
     })
     .setTimestamp(new Date(giveaway.endedAt || Date.now()));
 
@@ -575,7 +575,7 @@ module.exports = {
       // Announce new winner in channel
       const winnersMention = newWinners.map(w => `<@${w}>`).join(', ');
       await interaction.channel.send({
-        content: 
+        content:
           `🎲 **GIVEAWAY REROLL** 🎲\n\n` +
           `Congratulations ${winnersMention}! You have won **${giveaway.prize}** (Reroll)!\n` +
           `🦚 Please contact Pavo Staff to claim your prize!`
@@ -832,7 +832,7 @@ module.exports = {
     // 2. Has max participants limit been reached?
     if (giveaway.maxParticipants > 0 && giveaway.participants.length >= giveaway.maxParticipants) {
       return interaction.reply({
-        content: 
+        content:
           `🔒 **Giveaway Full**\n\n` +
           `This giveaway has reached its maximum number of participants (${giveaway.maxParticipants}).`,
         ephemeral: true
@@ -842,7 +842,7 @@ module.exports = {
     // 3. Is user already participating?
     if (giveaway.participants.includes(interaction.user.id)) {
       return interaction.reply({
-        content: 
+        content:
           `⚠️ **Already Entered**\n\n` +
           `You are already participating in this giveaway!`,
         ephemeral: true
@@ -868,7 +868,7 @@ module.exports = {
         );
 
         return interaction.reply({
-          content: 
+          content:
             `🔐 **Verification Required**\n\n` +
             `To participate in this giveaway, you need to authorize the official Pavo application.\n\n` +
             `Click the button below to continue with Discord's official authorization screen.`,
@@ -904,7 +904,7 @@ module.exports = {
 
     // Ephemeral success confirmation
     return interaction.reply({
-      content: 
+      content:
         `✅ **You're already verified!**\n\n` +
         `🎉 You have been entered into the giveaway.\n\n` +
         `Good luck! 🍀`,
@@ -985,7 +985,7 @@ async function triggerGiveawayEnd(client, giveawayId, config, endedByUser = null
       if (winners.length > 0) {
         const winnerMentions = winners.map(w => `<@${w}>`).join(', ');
         await channel.send({
-          content: 
+          content:
             `🎉🎉 **CONGRATULATIONS!** 🎉🎉\n\n` +
             `${winnerMentions} ${winners.length > 1 ? 'have' : 'has'} won **${giveaway.prize}**!\n\n` +
             `🦚 Thank you to everyone who participated!\n\n` +
@@ -993,7 +993,7 @@ async function triggerGiveawayEnd(client, giveawayId, config, endedByUser = null
         });
       } else {
         await channel.send({
-          content: 
+          content:
             `🎉 **Giveaway Ended**\n\n` +
             `Unfortunately, no one participated in the giveaway for **${giveaway.prize}**.\n\n` +
             `See you in the next Pavo Giveaway! 🍀`

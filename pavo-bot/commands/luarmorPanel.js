@@ -8,7 +8,14 @@ const {
   TextInputBuilder,
   TextInputStyle,
   ChannelType,
-  PermissionFlagsBits
+  PermissionFlagsBits,
+  ContainerBuilder,
+  SectionBuilder,
+  TextDisplayBuilder,
+  ThumbnailBuilder,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  MessageFlags
 } = require('discord.js');
 const db = require('../database');
 const luarmorApi = require('../services/luarmorApi');
@@ -22,10 +29,11 @@ const DEFAULT_HWID_RESET_CHANNEL_ID = '1576729204727226671';
 async function getLuarmorSettings(config) {
   const saved = (await db.getServerConfig(LUARMOR_SETTINGS_KEY, {})) || {};
   return {
-    projectName: saved.projectName || config?.luarmor?.projectName || 'pavo HUB',
+    projectName: saved.projectName || config?.luarmor?.projectName || 'Pavo HUB',
     controlPanelChannelId: saved.controlPanelChannelId || config?.luarmor?.controlPanelChannelId || '',
     hwidResetChannelId: saved.hwidResetChannelId || config?.luarmor?.hwidResetChannelId || DEFAULT_HWID_RESET_CHANNEL_ID,
     buyerRoleId: saved.buyerRoleId || config?.luarmor?.buyerRoleId || '',
+    thumbnailUrl: saved.thumbnailUrl || config?.luarmor?.thumbnailUrl || '',
     scriptId: saved.scriptId || config?.luarmor?.scriptId || '',
     scriptLoader: saved.scriptLoader || config?.luarmor?.scriptLoader || ''
   };
@@ -45,6 +53,18 @@ function getActiveGuild(client, config) {
     client.guilds.cache.first() ||
     null
   );
+}
+
+function resolveDisplayProjectName(rawName) {
+  if (!rawName || rawName.toLowerCase() === 'pavo hub') return 'Pavo HUB';
+  return rawName;
+}
+
+function resolveThumbnailUrl(guild, settings) {
+  if (settings?.thumbnailUrl && /^https?:\/\//i.test(settings.thumbnailUrl)) {
+    return settings.thumbnailUrl;
+  }
+  return guild?.iconURL({ extension: 'png', size: 256 }) || guild?.iconURL({ size: 256 }) || null;
 }
 
 // Resolve buyer role in the guild (configured ID or matching role name)
@@ -67,53 +87,78 @@ async function resolveBuyerRole(guild, settings) {
 }
 
 // ==========================================
-// 1. CUSTOM PAVO HUB CONTROL PANEL (Buyer Facing)
+// 1. CUSTOM PAVO HUB CONTROL PANEL (Components V2 Card Style)
 // ==========================================
 function buildControlPanelPayload(guild, config, settings) {
-  const projName = settings.projectName || 'pavo HUB';
-  const embed = new EmbedBuilder()
-    .setTitle(`${projName} Control Panel`)
-    .setColor('#f59e0b')
-    .setDescription(
-      `This control panel is for the project: **${projName}**\n` +
-      `If you're a buyer, click on the buttons below to redeem your key, get the script or get your role`
-    )
-    .setThumbnail(guild?.iconURL({ dynamic: true }) || null)
-    .setFooter({
-      text: `${projName} • Official Control Panel`,
-      iconURL: guild?.iconURL() || undefined
-    })
-    .setTimestamp();
+  const projName = resolveDisplayProjectName(settings.projectName);
+  const thumbUrl = resolveThumbnailUrl(guild, settings);
+
+  const container = new ContainerBuilder();
+
+  const headerText = new TextDisplayBuilder().setContent(
+    `## ${projName} Control Panel\n` +
+    `Control your license and script access for the **${projName}** project.\n\n` +
+    `Purchased a key? Use the buttons below to activate your key, copy the script, or claim your role.`
+  );
+
+  if (thumbUrl) {
+    const section = new SectionBuilder()
+      .addTextDisplayComponents(headerText)
+      .setThumbnailAccessory(
+        new ThumbnailBuilder()
+          .setURL(thumbUrl)
+          .setDescription(`${projName} Logo`)
+      );
+    container.addSectionComponents(section);
+  } else {
+    container.addTextDisplayComponents(headerText);
+  }
+
+  container.addSeparatorComponents(
+    new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)
+  );
+
+  container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent(`-# ${projName} • Powered by Luarmor`)
+  );
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId('luarmor_btn_redeem')
       .setLabel('Redeem Key')
-      .setEmoji('🔑')
       .setStyle(ButtonStyle.Success),
     new ButtonBuilder()
       .setCustomId('luarmor_btn_script')
       .setLabel('Get Script')
-      .setEmoji('📜')
       .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
       .setCustomId('luarmor_btn_role')
       .setLabel('Get Role')
-      .setEmoji('👤')
-      .setStyle(ButtonStyle.Primary),
+      .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId('luarmor_btn_resethwid')
       .setLabel('Reset HWID')
-      .setEmoji('⚙️')
       .setStyle(ButtonStyle.Secondary),
     new ButtonBuilder()
       .setCustomId('luarmor_btn_stats')
       .setLabel('Get Stats')
-      .setEmoji('📊')
       .setStyle(ButtonStyle.Secondary)
   );
 
-  return { embeds: [embed], components: [row] };
+  container.addActionRowComponents(row);
+
+  return {
+    components: [container],
+    flags: MessageFlags.IsComponentsV2
+  };
+}
+
+function messageHasCustomId(msg, customIdSubstr) {
+  try {
+    return JSON.stringify((msg.components || []).map(c => (c.toJSON ? c.toJSON() : c))).includes(customIdSubstr);
+  } catch (_) {
+    return false;
+  }
 }
 
 async function sendOrUpdateControlPanel(client, config, explicitChannelId = null) {
@@ -142,7 +187,8 @@ async function sendOrUpdateControlPanel(client, config, explicitChannelId = null
       const msgs = await ch.messages.fetch({ limit: 20 }).catch(() => null);
       if (!msgs) continue;
       const hasLuarmorPanel = msgs.some(m =>
-        m.embeds?.some(e => /control panel/i.test(e.title || '') && /pavo hub/i.test(`${e.title || ''} ${e.description || ''}`))
+        m.embeds?.some(e => /control panel/i.test(e.title || '') && /pavo hub/i.test(`${e.title || ''} ${e.description || ''}`)) ||
+        messageHasCustomId(m, 'luarmor_btn_script')
       );
       if (hasLuarmorPanel) {
         targetChannel = ch;
@@ -160,19 +206,23 @@ async function sendOrUpdateControlPanel(client, config, explicitChannelId = null
 
   try {
     const recent = await targetChannel.messages.fetch({ limit: 30 }).catch(() => null);
-    let existingOurPanel = null;
+    let existingV2 = null;
     if (recent) {
-      existingOurPanel = recent.find(
-        m => m.author?.id === client.user.id &&
-          (m.components || []).some(r => JSON.stringify(r.toJSON()).includes('luarmor_btn_script'))
-      );
+      const ours = recent.filter(m => m.author?.id === client.user.id && messageHasCustomId(m, 'luarmor_btn_script'));
+      for (const m of ours.values()) {
+        if (m.flags?.has(MessageFlags.IsComponentsV2) && !existingV2) {
+          existingV2 = m;
+        } else {
+          await m.delete().catch(() => {});
+        }
+      }
     }
 
-    if (existingOurPanel) {
-      await existingOurPanel.edit(payload);
-      await db.setPanelMessage(CONTROL_PANEL_DB_KEY, targetChannel.id, existingOurPanel.id);
-      console.log(`✅ [LUARMOR] Updated custom pavo HUB Control Panel in #${targetChannel.name}`);
-      return existingOurPanel;
+    if (existingV2) {
+      await existingV2.edit(payload);
+      await db.setPanelMessage(CONTROL_PANEL_DB_KEY, targetChannel.id, existingV2.id);
+      console.log(`✅ [LUARMOR] Updated V2 Pavo HUB Control Panel in #${targetChannel.name}`);
+      return existingV2;
     }
 
     const sent = await targetChannel.send(payload);
@@ -180,7 +230,7 @@ async function sendOrUpdateControlPanel(client, config, explicitChannelId = null
     if (explicitChannelId) {
       await saveLuarmorSettings({ controlPanelChannelId: targetChannel.id });
     }
-    console.log(`🆕 [LUARMOR] Posted custom pavo HUB Control Panel in #${targetChannel.name}`);
+    console.log(`🆕 [LUARMOR] Posted V2 Pavo HUB Control Panel in #${targetChannel.name}`);
     return sent;
   } catch (err) {
     console.error('[LUARMOR] Failed to send/update Control Panel:', err.message);
@@ -189,43 +239,62 @@ async function sendOrUpdateControlPanel(client, config, explicitChannelId = null
 }
 
 // ==========================================
-// 2. CHANNEL 1576729204727226671 — HWID RESET KEYS PANEL + LOGS
+// 2. CHANNEL 1576729204727226671 — HWID RESET KEYS PANEL (Components V2 Card Style)
 // ==========================================
 function buildHwidResetPanelPayload(guild, settings) {
-  const projName = settings.projectName || 'pavo HUB';
-  const embed = new EmbedBuilder()
-    .setTitle(`🔄 ${projName} — Reset HWID Keys`)
-    .setColor('#3b82f6')
-    .setDescription(
-      `Authorized members in this channel can force-reset **${projName}** Luarmor HWID bindings at any time.\n\n` +
-      `• **Reset by Key** — Reset HWID using a Luarmor license key\n` +
-      `• **Reset by Discord User** — Reset HWID using a customer's Discord ID or mention\n` +
-      `• **Lookup Key / User** — Check key status, bound HWID, linked Discord user & executions\n\n` +
-      `*Every HWID reset is logged automatically in this channel with full key and user details.*`
-    )
-    .setThumbnail(guild?.iconURL({ dynamic: true }) || null)
-    .setFooter({ text: `${projName} • Luarmor HWID Management & Logs` })
-    .setTimestamp();
+  const projName = resolveDisplayProjectName(settings.projectName);
+  const thumbUrl = resolveThumbnailUrl(guild, settings);
+
+  const container = new ContainerBuilder();
+
+  const headerText = new TextDisplayBuilder().setContent(
+    `## ${projName} HWID Control Panel\n` +
+    `Manage and reset hardware bindings for **${projName}** keys.\n\n` +
+    `Authorized here? Use the buttons below to force-reset a key HWID, reset by Discord user, or inspect key status.`
+  );
+
+  if (thumbUrl) {
+    const section = new SectionBuilder()
+      .addTextDisplayComponents(headerText)
+      .setThumbnailAccessory(
+        new ThumbnailBuilder()
+          .setURL(thumbUrl)
+          .setDescription(`${projName} Logo`)
+      );
+    container.addSectionComponents(section);
+  } else {
+    container.addTextDisplayComponents(headerText);
+  }
+
+  container.addSeparatorComponents(
+    new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small)
+  );
+
+  container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent(`-# ${projName} • Powered by Luarmor`)
+  );
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId('luarmor_staff_reset_key')
-      .setLabel('Reset HWID (By Key)')
-      .setEmoji('🔑')
-      .setStyle(ButtonStyle.Primary),
+      .setLabel('Reset HWID (Key)')
+      .setStyle(ButtonStyle.Success),
     new ButtonBuilder()
       .setCustomId('luarmor_staff_reset_user')
-      .setLabel('Reset HWID (By User)')
-      .setEmoji('👤')
-      .setStyle(ButtonStyle.Success),
+      .setLabel('Reset HWID (User)')
+      .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
       .setCustomId('luarmor_staff_lookup')
       .setLabel('Check Key / User')
-      .setEmoji('🔍')
       .setStyle(ButtonStyle.Secondary)
   );
 
-  return { embeds: [embed], components: [row] };
+  container.addActionRowComponents(row);
+
+  return {
+    components: [container],
+    flags: MessageFlags.IsComponentsV2
+  };
 }
 
 async function sendOrUpdateHwidResetPanel(client, config, explicitChannelId = null) {
@@ -241,30 +310,38 @@ async function sendOrUpdateHwidResetPanel(client, config, explicitChannelId = nu
   const payload = buildHwidResetPanelPayload(channel.guild, settings);
 
   try {
-    let existing = null;
+    let existingV2 = null;
     const pinned = await channel.messages.fetchPinned().catch(() => null);
     if (pinned) {
-      existing = pinned.find(
-        m => m.author?.id === client.user.id &&
-          (m.components || []).some(r => JSON.stringify(r.toJSON()).includes('luarmor_staff_reset_key'))
-      );
-    }
-
-    if (!existing) {
-      const recent = await channel.messages.fetch({ limit: 35 }).catch(() => null);
-      if (recent) {
-        existing = recent.find(
-          m => m.author?.id === client.user.id &&
-            (m.components || []).some(r => JSON.stringify(r.toJSON()).includes('luarmor_staff_reset_key'))
-        );
+      for (const m of pinned.values()) {
+        if (m.author?.id === client.user.id && messageHasCustomId(m, 'luarmor_staff_reset_key')) {
+          if (m.flags?.has(MessageFlags.IsComponentsV2) && !existingV2) {
+            existingV2 = m;
+          } else {
+            await m.delete().catch(() => {});
+          }
+        }
       }
     }
 
-    if (existing) {
-      await existing.edit(payload);
-      await db.setPanelMessage(HWID_PANEL_DB_KEY, channel.id, existing.id);
-      console.log(`✅ [LUARMOR] Updated HWID Reset Keys panel in #${channel.name}`);
-      return existing;
+    const recent = await channel.messages.fetch({ limit: 35 }).catch(() => null);
+    if (recent) {
+      for (const m of recent.values()) {
+        if (m.author?.id === client.user.id && messageHasCustomId(m, 'luarmor_staff_reset_key')) {
+          if (m.flags?.has(MessageFlags.IsComponentsV2) && (!existingV2 || existingV2.id === m.id)) {
+            existingV2 = m;
+          } else {
+            await m.delete().catch(() => {});
+          }
+        }
+      }
+    }
+
+    if (existingV2) {
+      await existingV2.edit(payload);
+      await db.setPanelMessage(HWID_PANEL_DB_KEY, channel.id, existingV2.id);
+      console.log(`✅ [LUARMOR] Updated V2 HWID Reset Keys panel in #${channel.name}`);
+      return existingV2;
     }
 
     const sent = await channel.send(payload);
@@ -273,7 +350,7 @@ async function sendOrUpdateHwidResetPanel(client, config, explicitChannelId = nu
     if (explicitChannelId) {
       await saveLuarmorSettings({ hwidResetChannelId: channel.id });
     }
-    console.log(`🆕 [LUARMOR] Sent & pinned HWID Reset Keys panel in #${channel.name}`);
+    console.log(`🆕 [LUARMOR] Sent & pinned V2 HWID Reset Keys panel in #${channel.name}`);
     return sent;
   } catch (err) {
     console.error('[LUARMOR] Failed to send/update HWID Reset Keys panel:', err.message);
@@ -314,7 +391,7 @@ async function logHwidResetToChannel(client, config, details) {
       { name: '📊 Total Executions', value: `\`${totalExecutions ?? 0}\``, inline: true },
       { name: '📝 Reason / Note', value: reason || note || 'Standard HWID reset', inline: true }
     )
-    .setFooter({ text: 'pavo HUB • Luarmor Audit Log' })
+    .setFooter({ text: 'Pavo HUB • Luarmor Audit Log' })
     .setTimestamp();
 
   await channel.send({ embeds: [logEmbed] }).catch(err => {
@@ -328,7 +405,6 @@ function canUseHwidResetChannel(interaction, config, resetChannelId) {
   if (member.permissions?.has(PermissionFlagsBits.Administrator)) return true;
   if (staffPanels.isAnyStaff(member, config)) return true;
 
-  // Anyone who has permission to access the dedicated HWID reset channel is allowed
   if (interaction.channel && interaction.channel.id === resetChannelId) {
     const perms = interaction.channel.permissionsFor(member);
     if (perms && perms.has(PermissionFlagsBits.ViewChannel)) {
@@ -344,12 +420,13 @@ function canUseHwidResetChannel(interaction, config, resetChannelId) {
 async function handleButton(interaction, config) {
   const customId = interaction.customId;
   const settings = await getLuarmorSettings(config);
+  const projName = resolveDisplayProjectName(settings.projectName);
 
   // --- BUYER CONTROL PANEL BUTTONS ---
   if (customId === 'luarmor_btn_redeem') {
     const modal = new ModalBuilder()
       .setCustomId('luarmor_modal_redeem')
-      .setTitle('Redeem pavo HUB Key');
+      .setTitle(`Redeem ${projName} Key`);
 
     modal.addComponents(
       new ActionRowBuilder().addComponents(
@@ -381,7 +458,6 @@ async function handleButton(interaction, config) {
       }
 
       const pureScript = await luarmorApi.buildPureBuyerScript(luUser.user_key, config, settings);
-      // Output ONLY the script with zero extra text or embeds, as requested
       return interaction.editReply({
         content: `\`\`\`lua\n${pureScript}\n\`\`\``
       });
@@ -472,8 +548,8 @@ async function handleButton(interaction, config) {
         : '♾️ Lifetime (Never Expires)';
 
       const embed = new EmbedBuilder()
-        .setTitle(`📊 ${settings.projectName} — Buyer Statistics`)
-        .setColor('#f59e0b')
+        .setTitle(`📊 ${projName} — Buyer Statistics`)
+        .setColor('#4f46e5')
         .addFields(
           { name: '🔑 Your Key', value: `||\`${luUser.user_key}\`||`, inline: false },
           { name: '🛡️ Status', value: luUser.is_banned ? '🔴 Blacklisted' : '🟢 Active', inline: true },
@@ -481,7 +557,7 @@ async function handleButton(interaction, config) {
           { name: '⚡ Total Executions', value: `\`${luUser.total_executions ?? 0}\``, inline: true },
           { name: '⏳ Expiration', value: expireText, inline: false }
         )
-        .setFooter({ text: `${settings.projectName} • Luarmor Live Stats` })
+        .setFooter({ text: `${projName} • Powered by Luarmor` })
         .setTimestamp();
 
       if (luUser.note) {
@@ -587,6 +663,7 @@ async function handleButton(interaction, config) {
 async function handleModal(interaction, config) {
   const customId = interaction.customId;
   const settings = await getLuarmorSettings(config);
+  const projName = resolveDisplayProjectName(settings.projectName);
   const resetChannelId = settings.hwidResetChannelId || DEFAULT_HWID_RESET_CHANNEL_ID;
 
   // Buyer Redeem Key Modal
@@ -625,7 +702,7 @@ async function handleModal(interaction, config) {
       }
 
       return interaction.editReply({
-        content: `✅ **Key redeemed successfully!** Your Discord account is now linked to **${settings.projectName}**.${roleMsg}\nClick **Get Script** to copy your loader.`
+        content: `✅ **Key redeemed successfully!** Your Discord account is now linked to **${projName}**.${roleMsg}\nClick **Get Script** to copy your loader.`
       });
     } catch (err) {
       return interaction.editReply({ content: `❌ ${err.message}` });
@@ -758,12 +835,12 @@ async function handleModal(interaction, config) {
 // ==========================================
 const data = new SlashCommandBuilder()
   .setName('luarmor-panel')
-  .setDescription('Manage the pavo HUB Luarmor Control Panel & HWID Reset Panel')
+  .setDescription('Manage the Pavo HUB Luarmor Control Panel & HWID Reset Panel')
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
   .addSubcommand(sub =>
     sub
       .setName('send')
-      .setDescription('Post or move the custom pavo HUB Control Panel in a channel')
+      .setDescription('Post or move the custom Pavo HUB Control Panel in a channel')
       .addChannelOption(opt =>
         opt
           .setName('channel')
@@ -775,6 +852,12 @@ const data = new SlashCommandBuilder()
         opt
           .setName('buyer_role')
           .setDescription('Buyer role granted when clicking Get Role / Redeem Key')
+          .setRequired(false)
+      )
+      .addStringOption(opt =>
+        opt
+          .setName('thumbnail_url')
+          .setDescription('Optional custom right-side mascot/logo image URL (defaults to server icon)')
           .setRequired(false)
       )
   )
@@ -792,7 +875,7 @@ const data = new SlashCommandBuilder()
   .addSubcommand(sub =>
     sub
       .setName('reset-panel')
-      .setDescription('Post or refresh the Staff HWID Reset Keys panel (default: 1576729204727226671)')
+      .setDescription('Post or refresh the Staff HWID Control Panel (default: 1576729204727226671)')
       .addChannelOption(opt =>
         opt
           .setName('channel')
@@ -814,9 +897,11 @@ async function execute(interaction, config) {
   if (sub === 'send') {
     const channel = interaction.options.getChannel('channel') || interaction.channel;
     const role = interaction.options.getRole('buyer_role');
+    const thumb = interaction.options.getString('thumbnail_url');
 
     const patch = { controlPanelChannelId: channel.id };
     if (role) patch.buyerRoleId = role.id;
+    if (thumb) patch.thumbnailUrl = thumb.trim();
     await saveLuarmorSettings(patch);
 
     const msg = await sendOrUpdateControlPanel(interaction.client, config, channel.id);
@@ -824,7 +909,7 @@ async function execute(interaction, config) {
       return interaction.editReply({ content: `❌ Failed to post the control panel in <#${channel.id}>.` });
     }
     return interaction.editReply({
-      content: `✅ **pavo HUB Control Panel** posted in <#${channel.id}>!${role ? ` Buyer role set to <@&${role.id}>.` : ''}`
+      content: `✅ **Pavo HUB Control Panel** posted in <#${channel.id}>!${role ? ` Buyer role set to <@&${role.id}>.` : ''}`
     });
   }
 
@@ -847,9 +932,9 @@ async function execute(interaction, config) {
     const targetId = channel ? channel.id : DEFAULT_HWID_RESET_CHANNEL_ID;
     const msg = await sendOrUpdateHwidResetPanel(interaction.client, config, targetId);
     if (!msg) {
-      return interaction.editReply({ content: `❌ Could not post HWID Reset panel in <#${targetId}>.` });
+      return interaction.editReply({ content: `❌ Could not post HWID Control Panel in <#${targetId}>.` });
     }
-    return interaction.editReply({ content: `✅ **Reset HWID Keys** panel posted & pinned in <#${targetId}>!` });
+    return interaction.editReply({ content: `✅ **Pavo HUB HWID Control Panel** posted & pinned in <#${targetId}>!` });
   }
 
   if (sub === 'check-status') {
@@ -879,6 +964,8 @@ async function execute(interaction, config) {
 module.exports = {
   data,
   execute,
+  buildControlPanelPayload,
+  buildHwidResetPanelPayload,
   sendOrUpdateControlPanel,
   sendOrUpdateHwidResetPanel,
   handleButton,

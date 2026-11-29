@@ -45,9 +45,12 @@ function requestJson(method, url, apiKey, body = null) {
           } catch (_) {}
 
           if (res.statusCode === 403 && !json) {
-            return reject(new Error(
-              'Luarmor API returned HTTP 403 (IP not whitelisted). Whitelist the bot server IP in Luarmor Dashboard → Account → API Settings (run /luarmor-panel check-status to see the bot IP).'
-            ));
+            getOutboundIp().then(ip => {
+              reject(new Error(
+                `Luarmor API returned HTTP 403 (IP not whitelisted). Add IP \`${ip}\` in Luarmor Dashboard → Account → API Settings.`
+              ));
+            });
+            return;
           }
           if (res.statusCode === 429) {
             return reject(new Error('Luarmor API rate limit reached. Please wait a few seconds and try again.'));

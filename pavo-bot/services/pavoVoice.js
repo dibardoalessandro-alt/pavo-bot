@@ -121,7 +121,23 @@ const activeTriviaGames = new Map();
 let discordClient = null;
 let baseBotConfig = null;
 let xpTickerStarted = false;
+let isShuttingDown = false;
 let panelUpdateTimers = new Map();
+
+function markShuttingDown() {
+  isShuttingDown = true;
+  for (const state of guildStates.values()) {
+    state.stay247 = false;
+    if (state.player) {
+      try {
+        state.player.stop(true);
+      } catch (_) {}
+    }
+    if (state.connection) {
+      state.connection.removeAllListeners();
+    }
+  }
+}
 
 function getGuildState(guildId, config = {}) {
   if (!guildStates.has(guildId)) {
@@ -356,7 +372,7 @@ async function connectToVoice(guild, voiceChannel, config, options = {}) {
 
   connection.removeAllListeners(VoiceConnectionStatus.Disconnected);
   connection.on(VoiceConnectionStatus.Disconnected, async () => {
-    if (state.reconnecting) return;
+    if (isShuttingDown || state.reconnecting) return;
     state.reconnecting = true;
     try {
       await Promise.race([
@@ -364,8 +380,10 @@ async function connectToVoice(guild, voiceChannel, config, options = {}) {
         entersState(connection, VoiceConnectionStatus.Connecting, 5000)
       ]);
     } catch (_) {
+      if (isShuttingDown) return;
       if (state.stay247 && state.voiceChannelId) {
         setTimeout(async () => {
+          if (isShuttingDown) return;
           try {
             const ch = guild.channels.cache.get(state.voiceChannelId) ||
               await guild.channels.fetch(state.voiceChannelId).catch(() => null);
@@ -376,7 +394,7 @@ async function connectToVoice(guild, voiceChannel, config, options = {}) {
           } catch (reErr) {
             console.warn('[PAVO VOICE] 24/7 reconnect failed:', reErr.message);
           }
-        }, 4000);
+        }, 3000);
       } else {
         try {
           connection.destroy();
@@ -389,6 +407,9 @@ async function connectToVoice(guild, voiceChannel, config, options = {}) {
       schedulePanelRefresh(guild.id);
     }
   });
+
+  // Wait up to 6s for Ready so rolling Render deploys take over the voice state BEFORE old instance receives SIGTERM
+  await entersState(connection, VoiceConnectionStatus.Ready, 6000).catch(() => {});
 
   schedulePanelRefresh(guild.id);
   return state;
@@ -768,7 +789,7 @@ async function handleVoiceStateUpdate(oldState, newState, config) {
   }
 
   // If bot itself was disconnected unexpectedly while stay247 is active, rejoin 24/7 channel
-  if (member?.id === guild.client.user.id && !newState.channelId && state.stay247) {
+  if (!isShuttingDown && member?.id === guild.client.user.id && !newState.channelId && state.stay247) {
     const target247 = state.voiceChannelId || settings.voiceChannel247Id;
     if (target247) {
       setTimeout(async () => {
@@ -1107,5 +1128,6 @@ module.exports = {
   schedulePanelRefresh,
   handleVoiceStateUpdate,
   handleVoiceChatCommand,
-  createTriviaRound
+  createTriviaRound,
+  markShuttingDown
 };

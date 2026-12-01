@@ -25,6 +25,8 @@ const LUARMOR_SETTINGS_KEY = 'luarmor_settings';
 const CONTROL_PANEL_DB_KEY = 'luarmor_control_panel';
 const HWID_PANEL_DB_KEY = 'luarmor_hwid_reset_panel';
 const DEFAULT_HWID_RESET_CHANNEL_ID = '1576729204727226671';
+const DEFAULT_REDEEM_LOG_CHANNEL_ID = '1560754413981671567';
+const DEFAULT_BUYER_ROLE_ID = '1532476206975553608';
 
 async function getLuarmorSettings(config) {
   const saved = (await db.getServerConfig(LUARMOR_SETTINGS_KEY, {})) || {};
@@ -33,7 +35,8 @@ async function getLuarmorSettings(config) {
     projectName: saved.projectName || config?.luarmor?.projectName || 'Pavo HUB',
     controlPanelChannelId: saved.controlPanelChannelId || config?.luarmor?.controlPanelChannelId || '',
     hwidResetChannelId: saved.hwidResetChannelId || config?.luarmor?.hwidResetChannelId || DEFAULT_HWID_RESET_CHANNEL_ID,
-    buyerRoleId: saved.buyerRoleId || config?.luarmor?.buyerRoleId || '',
+    redeemLogChannelId: saved.redeemLogChannelId || config?.luarmor?.redeemLogChannelId || DEFAULT_REDEEM_LOG_CHANNEL_ID,
+    buyerRoleId: saved.buyerRoleId || config?.luarmor?.buyerRoleId || DEFAULT_BUYER_ROLE_ID,
     thumbnailUrl: saved.thumbnailUrl || config?.luarmor?.thumbnailUrl || '',
     scriptId: saved.scriptId || config?.luarmor?.scriptId || '',
     scriptLoader: saved.scriptLoader || config?.luarmor?.scriptLoader || ''
@@ -68,12 +71,15 @@ function resolveThumbnailUrl(guild, settings) {
   return guild?.iconURL({ extension: 'png', size: 256 }) || guild?.iconURL({ size: 256 }) || null;
 }
 
-// Resolve buyer role in the guild (configured ID or matching role name)
+// Resolve buyer role in the guild (configured ID or DEFAULT_BUYER_ROLE_ID first)
 async function resolveBuyerRole(guild, settings) {
   if (!guild) return null;
   await guild.roles.fetch().catch(() => null);
-  if (settings.buyerRoleId && guild.roles.cache.has(settings.buyerRoleId)) {
-    return guild.roles.cache.get(settings.buyerRoleId);
+  const preferredIds = [settings?.buyerRoleId, DEFAULT_BUYER_ROLE_ID].filter(Boolean);
+  for (const rid of preferredIds) {
+    if (guild.roles.cache.has(String(rid))) {
+      return guild.roles.cache.get(String(rid));
+    }
   }
   const candidates = ['pavo hub', 'buyer', 'buyers', 'customer', 'customers', 'script buyer', 'whitelisted'];
   for (const kw of candidates) {
@@ -85,6 +91,29 @@ async function resolveBuyerRole(guild, settings) {
     if (partial) return partial;
   }
   return null;
+}
+
+function formatKeyDuration(keyData) {
+  if (!keyData) return 'Unknown';
+  const exp = Number(keyData.auth_expire || 0);
+  const keyDays = Number(keyData.key_days || 0);
+  const createdAt = Number(keyData.created_at || 0);
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  if (exp > 0) {
+    const remainingDays = Math.max(0, Math.ceil((exp - nowSec) / 86400));
+    const totalDays = keyDays > 0
+      ? keyDays
+      : (createdAt > 0 && exp > createdAt ? Math.max(1, Math.round((exp - createdAt) / 86400)) : null);
+    const daysLabel = totalDays ? `${totalDays} days (${remainingDays}d left)` : `${remainingDays} day(s) left`;
+    return `${daysLabel} • Expires <t:${exp}:F> (<t:${exp}:R>)`;
+  }
+
+  if (keyDays > 0) {
+    return `${keyDays} day(s) *(starts on first script execution)*`;
+  }
+
+  return '♾️ Lifetime (Never Expires)';
 }
 
 // ==========================================
@@ -400,6 +429,59 @@ async function logHwidResetToChannel(client, config, details) {
   });
 }
 
+async function logKeyRedeemToChannel(client, config, details) {
+  const settings = await getLuarmorSettings(config);
+  const channelId = settings.redeemLogChannelId || DEFAULT_REDEEM_LOG_CHANNEL_ID;
+  const channel = client.channels.cache.get(channelId) || await client.channels.fetch(channelId).catch(() => null);
+  if (!channel || !channel.isTextBased()) {
+    console.warn(`⚠️ [LUARMOR] Redeem log channel ${channelId} not found.`);
+    return;
+  }
+
+  const {
+    user,
+    keyData,
+    userKey,
+    roleAssigned,
+    roleStatusText,
+    projName,
+    projectId
+  } = details;
+
+  const durationText = formatKeyDuration(keyData);
+  const noteText = keyData?.note && String(keyData.note).trim()
+    ? String(keyData.note).slice(0, 512)
+    : '*None*';
+  const createdText = keyData?.created_at && Number(keyData.created_at) > 0
+    ? `<t:${Number(keyData.created_at)}:F> (<t:${Number(keyData.created_at)}:R>)`
+    : '*N/A*';
+  const hwidText = keyData?.identifier
+    ? `🔒 Bound (\`${String(keyData.identifier).slice(0, 24)}\`)`
+    : '🔓 Unbound (Ready)';
+
+  const logEmbed = new EmbedBuilder()
+    .setTitle(`🔑 ${projName} — Key Redeemed`)
+    .setColor('#22c55e')
+    .setThumbnail(user.displayAvatarURL({ dynamic: true }) || null)
+    .addFields(
+      { name: '👤 Redeemed By', value: `<@${user.id}> (${user.tag || user.username})\n\`${user.id}\``, inline: true },
+      { name: '🎭 Buyer Role', value: roleAssigned ? `<@&${roleAssigned.id}> (${roleStatusText})` : roleStatusText || '*None*', inline: true },
+      { name: '📦 Project', value: `**${projName}**\n\`${projectId || 'N/A'}\``, inline: true },
+      { name: '🔑 Key', value: `\`${userKey}\``, inline: false },
+      { name: '⏳ Duration / Days', value: durationText, inline: false },
+      { name: '📝 Note', value: noteText, inline: false },
+      { name: '💻 HWID', value: hwidText, inline: true },
+      { name: '⚡ Executions', value: `\`${keyData?.total_executions ?? 0}\``, inline: true },
+      { name: '📅 Key Created', value: createdText, inline: true }
+    )
+    .setFooter({ text: `${projName} • Custom Key Redemption Log` })
+    .setTimestamp();
+
+  await channel.send({ embeds: [logEmbed] }).catch(err => {
+    console.warn('[LUARMOR] Failed to post key redeem log:', err.message);
+  });
+}
+
 function canUseHwidResetChannel(interaction, config, resetChannelId) {
   const member = interaction.member;
   if (!member) return false;
@@ -544,9 +626,7 @@ async function handleButton(interaction, config) {
         });
       }
 
-      const expireText = luUser.auth_expire && Number(luUser.auth_expire) > 0
-        ? `<t:${Number(luUser.auth_expire)}:F> (<t:${Number(luUser.auth_expire)}:R>)`
-        : '♾️ Lifetime (Never Expires)';
+      const expireText = formatKeyDuration(luUser);
 
       const embed = new EmbedBuilder()
         .setTitle(`📊 ${projName} — Buyer Statistics`)
@@ -556,7 +636,7 @@ async function handleButton(interaction, config) {
           { name: '🛡️ Status', value: luUser.is_banned ? '🔴 Blacklisted' : '🟢 Active', inline: true },
           { name: '💻 HWID Status', value: luUser.identifier ? '🔒 Bound' : '🔓 Unbound (Ready)', inline: true },
           { name: '⚡ Total Executions', value: `\`${luUser.total_executions ?? 0}\``, inline: true },
-          { name: '⏳ Expiration', value: expireText, inline: false }
+          { name: '⏳ Duration / Expiration', value: expireText, inline: false }
         )
         .setFooter({ text: `${projName} • Powered by Luarmor` })
         .setTimestamp();
@@ -683,27 +763,61 @@ async function handleModal(interaction, config) {
         return interaction.editReply({ content: '⚠️ This license key is already redeemed by another Discord account.' });
       }
 
-      if (!keyData.discord_id) {
+      const wasNewlyLinked = !keyData.discord_id;
+      if (wasNewlyLinked) {
         const linkRes = await luarmorApi.linkDiscord(keyInput, interaction.user.id, false, config, settings);
         if (!linkRes.success) {
           return interaction.editReply({ content: `❌ Could not redeem key: ${linkRes.message || 'Unknown error'}` });
         }
       }
 
+      // Refresh key record from Luarmor so auth_expire / key_days / note are up to date
+      const freshKeyData = await luarmorApi.getUserByKey(keyInput, config, settings).catch(() => null) || keyData;
+      const ctx = await luarmorApi.resolveProjectContext(config, settings).catch(() => null);
+
+      let buyerRole = null;
       let roleMsg = '';
+      let roleStatusText = 'Not configured';
       if (interaction.guild) {
-        const buyerRole = await resolveBuyerRole(interaction.guild, settings);
+        buyerRole = await resolveBuyerRole(interaction.guild, settings);
         if (buyerRole) {
           const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-          if (member && !member.roles.cache.has(buyerRole.id)) {
-            await member.roles.add(buyerRole, 'Redeemed Luarmor Key').catch(() => {});
-            roleMsg = `\n👤 Assigned buyer role: <@&${buyerRole.id}>`;
+          if (member) {
+            if (member.roles.cache.has(buyerRole.id)) {
+              roleStatusText = 'Already had role';
+              roleMsg = `\n👤 Buyer role verified: <@&${buyerRole.id}>`;
+            } else {
+              try {
+                await member.roles.add(buyerRole, 'Redeemed Luarmor Key');
+                roleStatusText = 'Assigned';
+                roleMsg = `\n👤 Assigned buyer role: <@&${buyerRole.id}>`;
+              } catch (roleErr) {
+                roleStatusText = `Failed (${roleErr.message})`;
+                roleMsg = `\n⚠️ Could not assign <@&${buyerRole.id}> (${roleErr.message}). Check bot role hierarchy!`;
+              }
+            }
           }
         }
       }
 
+      if (wasNewlyLinked) {
+        await logKeyRedeemToChannel(interaction.client, config, {
+          user: interaction.user,
+          keyData: freshKeyData,
+          userKey: freshKeyData.user_key || keyInput,
+          roleAssigned: buyerRole,
+          roleStatusText,
+          projName,
+          projectId: ctx?.projectId || settings.projectId
+        });
+
+        return interaction.editReply({
+          content: `✅ **Key redeemed successfully!** Your Discord account is now linked to **${projName}**.${roleMsg}\nClick **Get Script** to copy your loader.`
+        });
+      }
+
       return interaction.editReply({
-        content: `✅ **Key redeemed successfully!** Your Discord account is now linked to **${projName}**.${roleMsg}\nClick **Get Script** to copy your loader.`
+        content: `ℹ️ **This key is already linked to your Discord account!**${roleMsg}\nClick **Get Script** to copy your loader.`
       });
     } catch (err) {
       return interaction.editReply({ content: `❌ ${err.message}` });
@@ -898,6 +1012,29 @@ const data = new SlashCommandBuilder()
   )
   .addSubcommand(sub =>
     sub
+      .setName('set-role')
+      .setDescription('Set the Buyer role given when redeeming a key (default: 1532476206975553608)')
+      .addRoleOption(opt =>
+        opt
+          .setName('buyer_role')
+          .setDescription('Role to assign to verified buyers')
+          .setRequired(true)
+      )
+  )
+  .addSubcommand(sub =>
+    sub
+      .setName('set-redeem-log')
+      .setDescription('Set the channel where key redemptions are logged (default: 1560754413981671567)')
+      .addChannelOption(opt =>
+        opt
+          .setName('channel')
+          .setDescription('Log channel for redeemed keys')
+          .addChannelTypes(ChannelType.GuildText)
+          .setRequired(true)
+      )
+  )
+  .addSubcommand(sub =>
+    sub
       .setName('check-status')
       .setDescription('Verify Luarmor API connection, auto-detected Project ID, Script ID & server IP')
   );
@@ -955,6 +1092,22 @@ async function execute(interaction, config) {
     const ctx = await luarmorApi.resolveProjectContext(config, { projectId: pid }, true);
     return interaction.editReply({
       content: `✅ Saved Luarmor Project ID: \`${ctx.projectId}\` (**${ctx.projectName}**).`
+    });
+  }
+
+  if (sub === 'set-role') {
+    const role = interaction.options.getRole('buyer_role');
+    await saveLuarmorSettings({ buyerRoleId: role.id });
+    return interaction.editReply({
+      content: `✅ Buyer role updated to <@&${role.id}> (\`${role.id}\`).`
+    });
+  }
+
+  if (sub === 'set-redeem-log') {
+    const channel = interaction.options.getChannel('channel');
+    await saveLuarmorSettings({ redeemLogChannelId: channel.id });
+    return interaction.editReply({
+      content: `✅ Key redemption log channel updated to <#${channel.id}>.`
     });
   }
 

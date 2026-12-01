@@ -221,6 +221,9 @@ client.once('ready', async () => {
     console.error('❌ Failed to initialize Pavo Voice:', voiceErr);
   }
 
+  // Open Render HTTP health port ONLY AFTER 24/7 voice handoff has joined, so rolling deploys never drop the voice streak!
+  ensureHttpStarted();
+
   // Send or update Pavo Hub legit check panel if configured
   try {
     await legitCheckCmd.sendOrUpdateLegitCheck(client, config);
@@ -758,14 +761,19 @@ process.on('uncaughtException', error => {
 });
 
 // Graceful shutdown for cloud environments (Render sends SIGTERM on redeploy)
+// NOTE: We intentionally do NOT call client.destroy() on SIGTERM so the old container never sends
+// OP 4 (channel_id: null) after the new container has already taken over the 24/7 voice session!
 async function gracefulShutdown(signal) {
-  console.log(`[SHUTDOWN] Received ${signal} signal. Flushing database and shutting down gracefully...`);
+  console.log(`[SHUTDOWN] Received ${signal} signal. Preserving 24/7 voice handoff and flushing database...`);
   try {
+    pavoVoice.markShuttingDown();
     await db.flushDatabase();
   } catch (e) {
     console.error('[SHUTDOWN] Error flushing database:', e.message);
   }
-  client.destroy();
+  if (signal !== 'SIGTERM') {
+    client.destroy();
+  }
   process.exit(0);
 }
 
@@ -778,7 +786,14 @@ process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 const PORT = process.env.PORT || 10000;
 const oauthServer = new OAuthServer(client, config);
 oauthServer.setGiveawayHandler(giveawayCmd);
-oauthServer.start(PORT);
+let httpServerStarted = false;
+function ensureHttpStarted() {
+  if (httpServerStarted) return;
+  httpServerStarted = true;
+  oauthServer.start(PORT);
+}
+// Safety fallback: open HTTP port after 25s even if Discord Gateway is slow, so Render deploy never times out
+setTimeout(ensureHttpStarted, 25000);
 
 // ============================================
 // Auto Keep-Alive / Anti-Sleep Ping

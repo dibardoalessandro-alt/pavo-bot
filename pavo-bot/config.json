@@ -167,8 +167,9 @@
     "projectName": "pavo HUB",
     "apiKey": "d0b0ddc3211ed0cccb1164ed5b55ca204080ed50593e4b677040",
     "hwidResetChannelId": "1576729204727226671",
+    "redeemLogChannelId": "1560754413981671567",
     "controlPanelChannelId": "",
-    "buyerRoleId": "",
+    "buyerRoleId": "1532476206975553608",
     "scriptId": "",
     "scriptLoader": ""
   },

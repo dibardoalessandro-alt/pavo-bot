@@ -111,9 +111,18 @@ if (earningsCmd.commands) {
 }
 
 let backgroundTasksStarted = false;
+const botStatus = {
+  loginState: 'starting',
+  loginError: null,
+  lastError: null,
+  readyAt: null
+};
 
 // Bot Ready event
 client.once('ready', async () => {
+  botStatus.loginState = 'ready';
+  botStatus.loginError = null;
+  botStatus.readyAt = new Date().toISOString();
   require('./utils/buttonEmoji').setClient(client);
   console.log("=========================================");
   console.log(`🤖 Pavo Bot logged in as: ${client.user.tag}`);
@@ -136,7 +145,7 @@ client.once('ready', async () => {
   }
 
   // Register commands
-  const rest = new REST({ version: '10' }).setToken(process.env.DISCORD_TOKEN);
+  const rest = new REST({ version: '10' }).setToken(botToken);
   try {
     // Register commands in EVERY guild the bot is in (plus the configured guild), so new commands like /vouch always appear
     const guildIds = new Set(client.guilds.cache.map(g => g.id));
@@ -735,7 +744,18 @@ client.on('interactionCreate', async interaction => {
 // Discord.js client-level errors (network drops, API errors, etc.)
 // These do NOT crash the bot — discord.js reconnects automatically.
 client.on('error', error => {
+  botStatus.lastError = `client_error: ${error.message}`;
   console.error('[CLIENT ERROR] Discord client encountered an error:', error.message);
+});
+
+client.on('shardError', error => {
+  botStatus.lastError = `shard_error: ${error.message}`;
+  console.error('[SHARD ERROR] Discord gateway shard error:', error.message);
+});
+
+client.on('shardDisconnect', (event, id) => {
+  botStatus.lastError = `shard_disconnect(${id}): code=${event?.code} reason=${event?.reason || 'none'}`;
+  console.warn(`[SHARD DISCONNECT] Shard ${id} disconnected (code=${event?.code}):`, event?.reason || '');
 });
 
 client.on('warn', warning => {
@@ -786,14 +806,15 @@ process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 const PORT = process.env.PORT || 10000;
 const oauthServer = new OAuthServer(client, config);
 oauthServer.setGiveawayHandler(giveawayCmd);
+oauthServer.setBotStatus(botStatus);
 let httpServerStarted = false;
 function ensureHttpStarted() {
   if (httpServerStarted) return;
   httpServerStarted = true;
   oauthServer.start(PORT);
 }
-// Safety fallback: open HTTP port after 25s even if Discord Gateway is slow, so Render deploy never times out
-setTimeout(ensureHttpStarted, 25000);
+// Safety fallback: open HTTP port after 15s even if Discord Gateway is slow, so Render deploy never times out
+setTimeout(ensureHttpStarted, 15000);
 
 // ============================================
 // Auto Keep-Alive / Anti-Sleep Ping
@@ -802,10 +823,13 @@ setTimeout(ensureHttpStarted, 25000);
 const https = require('https');
 
 function keepAlivePing() {
-  const targetUrls = [
-    process.env.PUBLIC_URL || config.publicUrl || 'https://pavo-bot-1.onrender.com',
+  const targetUrls = [...new Set([
+    process.env.RENDER_EXTERNAL_URL,
+    process.env.PUBLIC_URL,
+    config.publicUrl,
+    'https://pavo-bot-xaz2.onrender.com',
     process.env.LICENSE_API_URL || 'https://pavo-tweak-suite.onrender.com'
-  ];
+  ].filter(u => u && !String(u).includes('pavo-bot-1.onrender.com')))];
 
   targetUrls.forEach(baseUrl => {
     try {
@@ -831,7 +855,11 @@ console.log('[STARTUP] Pavo Bot is starting...');
 console.log(`[STARTUP] Node.js ${process.version} | discord.js v${require('discord.js').version}`);
 console.log(`[STARTUP] Environment: ${process.env.NODE_ENV || 'development'}`);
 
+botStatus.loginState = 'logging_in';
 client.login(botToken).catch(err => {
+  botStatus.loginState = 'failed';
+  botStatus.loginError = err.message;
+  ensureHttpStarted();
   console.error("CRITICAL: Failed to login to Discord client:", err.message);
   console.error("Please ensure the DISCORD_TOKEN environment variable contains a valid Bot Token!");
   console.warn("[OAUTH & HEALTH] Keeping HTTP web server online without Discord client.");

@@ -11,6 +11,11 @@ class OAuthServer {
     this.config = config;
     this.server = null;
     this.giveawayHandler = null; // Will be attached by giveaway module
+    this.botStatus = { loginState: 'init', loginError: null, lastError: null, readyAt: null };
+  }
+
+  setBotStatus(statusObj) {
+    this.botStatus = statusObj;
   }
 
   setGiveawayHandler(handler) {
@@ -29,30 +34,30 @@ class OAuthServer {
     if (process.env.OAUTH_REDIRECT_URI && !process.env.OAUTH_REDIRECT_URI.includes('localhost')) {
       return process.env.OAUTH_REDIRECT_URI;
     }
+    if (process.env.RENDER_EXTERNAL_URL) return `${process.env.RENDER_EXTERNAL_URL}/oauth/callback`;
     if (this.config.oauthRedirectUri && !this.config.oauthRedirectUri.includes('localhost')) {
       return this.config.oauthRedirectUri;
     }
-    if (process.env.RENDER_EXTERNAL_URL) return `${process.env.RENDER_EXTERNAL_URL}/oauth/callback`;
     if (req && req.headers && req.headers.host && !req.headers.host.includes('localhost')) {
       const proto = req.headers['x-forwarded-proto'] || 'https';
       return `${proto}://${req.headers.host}/oauth/callback`;
     }
-    return `https://pavo-bot-1.onrender.com/oauth/callback`;
+    return `https://pavo-bot-xaz2.onrender.com/oauth/callback`;
   }
 
   getPublicUrl(req) {
     if (process.env.PUBLIC_URL && !process.env.PUBLIC_URL.includes('localhost')) {
       return process.env.PUBLIC_URL;
     }
+    if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL;
     if (this.config.publicUrl && !this.config.publicUrl.includes('localhost')) {
       return this.config.publicUrl;
     }
-    if (process.env.RENDER_EXTERNAL_URL) return process.env.RENDER_EXTERNAL_URL;
     if (req && req.headers && req.headers.host && !req.headers.host.includes('localhost')) {
       const proto = req.headers['x-forwarded-proto'] || 'https';
       return `${proto}://${req.headers.host}`;
     }
-    return `https://pavo-bot-1.onrender.com`;
+    return `https://pavo-bot-xaz2.onrender.com`;
   }
 
   start(port = process.env.PORT || 10000) {
@@ -72,7 +77,7 @@ class OAuthServer {
 
       // 1. Health check endpoint
       if (pathname === '/health') {
-        const buildTag = 'pavo-voice-luarmor-20261130';
+        const buildTag = 'pavo-bot-diag-20261214';
         if (query.json === '1') {
           res.writeHead(200, { 'Content-Type': 'application/json', 'X-Pavo-Build': buildTag });
           return res.end(JSON.stringify({
@@ -80,6 +85,12 @@ class OAuthServer {
             build: buildTag,
             ready: Boolean(this.client?.isReady?.()),
             botTag: this.client?.user?.tag || null,
+            wsStatus: this.client?.ws?.status ?? null,
+            pingMs: this.client?.ws?.ping ?? null,
+            loginState: this.botStatus?.loginState || 'unknown',
+            loginError: this.botStatus?.loginError || null,
+            lastError: this.botStatus?.lastError || null,
+            readyAt: this.botStatus?.readyAt || null,
             uptimeSec: Math.round(process.uptime())
           }));
         }

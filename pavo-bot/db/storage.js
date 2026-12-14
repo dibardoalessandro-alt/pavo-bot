@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const Database = require('better-sqlite3');
 const { Pool } = require('pg');
 
 const CURRENT_SCHEMA_VERSION = 4;
@@ -27,6 +26,7 @@ const SQLITE_PATH = process.env.SQLITE_PATH
   ? path.resolve(process.env.SQLITE_PATH)
   : path.join(DATA_DIR, 'pavo_database.sqlite');
 
+const JSON_DB_PATH = path.join(DATA_DIR, 'pavo_database.json');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 
 const LEGACY_JSON_PATHS = [
@@ -34,11 +34,36 @@ const LEGACY_JSON_PATHS = [
   path.join(DATA_DIR, 'pavo_database.json')
 ];
 
-let mode = 'sqlite'; // 'sqlite' | 'postgres'
+let mode = 'json'; // 'json' | 'sqlite' | 'postgres'
 let sqlite = null;
 let pgPool = null;
+let memDbRef = null;
+let jsonFlushTimer = null;
 let writeQueue = Promise.resolve();
 let onWriteCallback = null;
+
+function writeJsonDbNow() {
+  if (mode !== 'json' || !memDbRef) return;
+  try {
+    ensureDir(DATA_DIR);
+    const tmpPath = `${JSON_DB_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(memDbRef, null, 2), 'utf8');
+    fs.renameSync(tmpPath, JSON_DB_PATH);
+  } catch (err) {
+    console.warn('⚠️ [DB JSON] Failed to persist JSON database:', err.message);
+  }
+}
+
+function scheduleJsonPersist() {
+  if (mode !== 'json') return;
+  if (!jsonFlushTimer) {
+    jsonFlushTimer = setTimeout(() => {
+      jsonFlushTimer = null;
+      writeJsonDbNow();
+    }, 350);
+  }
+  notifyWrite();
+}
 
 function setOnWrite(cb) {
   onWriteCallback = typeof cb === 'function' ? cb : null;
@@ -504,6 +529,12 @@ function enqueuePg(fn) {
 async function flush() {
   if (mode === 'postgres') {
     await writeQueue;
+  } else if (mode === 'json') {
+    if (jsonFlushTimer) {
+      clearTimeout(jsonFlushTimer);
+      jsonFlushTimer = null;
+    }
+    writeJsonDbNow();
   } else if (sqlite) {
     try {
       sqlite.pragma('wal_checkpoint(PASSIVE)');
@@ -512,10 +543,11 @@ async function flush() {
 }
 
 // ============================================
-// Persistence Writers (SQLite sync / PG queued)
+// Persistence Writers (JSON / SQLite / PG)
 // ============================================
 
 function upsertStaff(s) {
+  if (mode === 'json') return scheduleJsonPersist();
   if (mode === 'sqlite') {
     sqlite.prepare(`
       INSERT INTO staff (discord_id, username, tickets_opened, tickets_claimed, tickets_closed, tickets_handled, sales_count, messages_sent, total_earnings, join_date, last_active_at)
@@ -579,6 +611,7 @@ function upsertStaff(s) {
 }
 
 function upsertTicket(t) {
+  if (mode === 'json') return scheduleJsonPersist();
   const row = {
     ticket_id: t.ticket_id,
     creator_id: t.creator_id || 'Unknown',
@@ -648,6 +681,7 @@ function upsertTicket(t) {
 }
 
 function insertSale(sale) {
+  if (mode === 'json') return scheduleJsonPersist();
   if (mode === 'sqlite') {
     sqlite.prepare(`
       INSERT OR REPLACE INTO sales (sale_id, customer_id, customer_username, staff_id, product, price, payment_method, date, ticket_id, commission)
@@ -678,6 +712,7 @@ function insertSale(sale) {
 }
 
 function upsertCommission(roleName, percentage) {
+  if (mode === 'json') return scheduleJsonPersist();
   if (mode === 'sqlite') {
     sqlite.prepare(`
       INSERT INTO commission_percentages (role_name, percentage) VALUES (?, ?)
@@ -694,6 +729,7 @@ function upsertCommission(roleName, percentage) {
 }
 
 function upsertGiveaway(g) {
+  if (mode === 'json') return scheduleJsonPersist();
   const row = {
     id: g.id,
     guild_id: g.guildId || null,
@@ -769,6 +805,7 @@ function upsertGiveaway(g) {
 }
 
 function insertGiveawayParticipant(giveawayId, userId) {
+  if (mode === 'json') return scheduleJsonPersist();
   const now = new Date().toISOString();
   if (mode === 'sqlite') {
     sqlite.prepare(`
@@ -785,6 +822,7 @@ function insertGiveawayParticipant(giveawayId, userId) {
 }
 
 function upsertLegitCheckPoll(channelId, messageId) {
+  if (mode === 'json') return scheduleJsonPersist();
   if (mode === 'sqlite') {
     sqlite.prepare(`
       INSERT INTO legit_check_poll (id, channel_id, message_id) VALUES ('default', ?, ?)
@@ -801,6 +839,7 @@ function upsertLegitCheckPoll(channelId, messageId) {
 }
 
 function upsertLegitCheckVote(userId, vote) {
+  if (mode === 'json') return scheduleJsonPersist();
   const now = new Date().toISOString();
   if (mode === 'sqlite') {
     sqlite.prepare(`
@@ -818,6 +857,7 @@ function upsertLegitCheckVote(userId, vote) {
 }
 
 function upsertJsonRow(table, keyCol, keyVal, dataObj) {
+  if (mode === 'json') return scheduleJsonPersist();
   const json = JSON.stringify(dataObj);
   if (mode === 'sqlite') {
     sqlite.prepare(`
@@ -835,6 +875,7 @@ function upsertJsonRow(table, keyCol, keyVal, dataObj) {
 }
 
 function deleteRow(table, keyCol, keyVal) {
+  if (mode === 'json') return scheduleJsonPersist();
   if (mode === 'sqlite') {
     sqlite.prepare(`DELETE FROM ${table} WHERE ${keyCol} = ?`).run(keyVal);
   } else {
@@ -844,6 +885,7 @@ function deleteRow(table, keyCol, keyVal) {
 }
 
 function upsertOAuthState(s) {
+  if (mode === 'json') return scheduleJsonPersist();
   if (mode === 'sqlite') {
     sqlite.prepare(`
       INSERT INTO oauth_states (state, user_id, giveaway_id, created_at) VALUES (?, ?, ?, ?)
@@ -860,6 +902,7 @@ function upsertOAuthState(s) {
 }
 
 function upsertWarning(w) {
+  if (mode === 'json') return scheduleJsonPersist();
   const json = JSON.stringify(w);
   if (mode === 'sqlite') {
     sqlite.prepare(`
@@ -877,6 +920,7 @@ function upsertWarning(w) {
 }
 
 function clearWarningsByUser(userId) {
+  if (mode === 'json') return scheduleJsonPersist();
   if (mode === 'sqlite') {
     sqlite.prepare('DELETE FROM warnings WHERE user_id = ?').run(userId);
   } else {
@@ -886,6 +930,7 @@ function clearWarningsByUser(userId) {
 }
 
 function upsertServerConfig(key, value) {
+  if (mode === 'json') return scheduleJsonPersist();
   const json = JSON.stringify(value);
   if (mode === 'sqlite') {
     sqlite.prepare(`
@@ -1211,6 +1256,7 @@ async function importLegacyJsonIfNeeded(dbData) {
 }
 
 async function initStorage(dbData) {
+  memDbRef = dbData;
   const databaseUrl = process.env.DATABASE_URL;
 
   if (databaseUrl && databaseUrl.trim() !== '') {
@@ -1222,22 +1268,40 @@ async function initStorage(dbData) {
     });
     await initPostgresSchema();
     console.log('🐘 [DB] Connected to persistent PostgreSQL database (DATABASE_URL).');
-  } else {
+    await loadAllInto(dbData);
+    await importLegacyJsonIfNeeded(dbData);
+  } else if (process.env.USE_NATIVE_SQLITE === '1') {
     mode = 'sqlite';
+    const Database = require('better-sqlite3');
     ensureDir(DATA_DIR);
     sqlite = new Database(SQLITE_PATH);
     sqlite.pragma('journal_mode = WAL');
     sqlite.pragma('synchronous = FULL');
     initSqliteSchema();
     console.log(`🗄️ [DB] Connected to persistent SQLite database at: ${SQLITE_PATH}`);
+    await loadAllInto(dbData);
+    await importLegacyJsonIfNeeded(dbData);
+  } else {
+    mode = 'json';
+    ensureDir(DATA_DIR);
+    if (fs.existsSync(JSON_DB_PATH)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(JSON_DB_PATH, 'utf8'));
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(dbData, parsed);
+        }
+      } catch (err) {
+        console.warn('⚠️ [DB JSON] Could not parse existing JSON DB, starting clean for cloudSync:', err.message);
+      }
+    }
+    await importLegacyJsonIfNeeded(dbData);
+    writeJsonDbNow();
+    console.log(`🗄️ [DB] Connected to crash-proof JSON persistence at: ${JSON_DB_PATH}`);
   }
-
-  await loadAllInto(dbData);
-  await importLegacyJsonIfNeeded(dbData);
 
   return {
     mode,
-    sqlitePath: mode === 'sqlite' ? SQLITE_PATH : null
+    sqlitePath: mode === 'sqlite' ? SQLITE_PATH : (mode === 'json' ? JSON_DB_PATH : null)
   };
 }
 

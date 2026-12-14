@@ -827,7 +827,7 @@ function keepAlivePing() {
     process.env.RENDER_EXTERNAL_URL,
     process.env.PUBLIC_URL,
     config.publicUrl,
-    'https://pavo-bot-xaz2.onrender.com',
+    'https://pavo-bot-tg5r.onrender.com',
     process.env.LICENSE_API_URL || 'https://pavo-tweak-suite.onrender.com'
   ].filter(u => u && !String(u).includes('pavo-bot-1.onrender.com')))];
 

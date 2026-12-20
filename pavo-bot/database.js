@@ -1133,8 +1133,136 @@ async function extendTweakKeyDays(keyStr, extraDays) {
   return { success: true, license: rec };
 }
 
+async function compensateAllTweakKeys(extraDays) {
+  const days = Number(extraDays);
+  if (!Number.isFinite(days) || days <= 0) return { success: false, message: 'Invalid number of days.' };
+  let updated = 0;
+  for (const rec of Object.values(dbData.licenses || {})) {
+    if (rec.product !== 'PavoTweak' || rec.status === 'REVOKED' || rec.status === 'EXPIRED') continue;
+    if (rec.expiresAt) {
+      const baseMs = Math.max(Date.now(), new Date(rec.expiresAt).getTime());
+      rec.expiresAt = new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
+      storage.upsertJsonRow('licenses', 'key_str', rec.key, rec);
+      updated++;
+    } else if (rec.durationDays) {
+      rec.durationDays = Number(rec.durationDays) + days;
+      storage.upsertJsonRow('licenses', 'key_str', rec.key, rec);
+      updated++;
+    }
+  }
+  return { success: true, updated };
+}
+
+async function toggleFreezeTweakKey(keyStr) {
+  const rec = await getKey(keyStr);
+  if (!rec) return { success: false, message: 'Key not found.' };
+  const now = Date.now();
+  if (!rec.frozen) {
+    rec.frozen = true;
+    rec.frozenAt = new Date(now).toISOString();
+    rec.frozenRemainingMs = rec.expiresAt ? Math.max(0, new Date(rec.expiresAt).getTime() - now) : null;
+  } else {
+    rec.frozen = false;
+    if (rec.frozenRemainingMs && rec.frozenRemainingMs > 0) {
+      rec.expiresAt = new Date(now + rec.frozenRemainingMs).toISOString();
+    }
+    rec.frozenAt = null;
+    rec.frozenRemainingMs = null;
+  }
+  storage.upsertJsonRow('licenses', 'key_str', rec.key, rec);
+  return { success: true, frozen: rec.frozen, license: rec };
+}
+
+async function resetTweakAccountPassword(username, newPassword) {
+  const clean = String(username || '').trim();
+  const userKey = `tweak_acct:${clean.toLowerCase()}`;
+  const acct = dbData.profiles[userKey];
+  if (!acct) return { success: false, message: `Account \`${clean}\` not found.` };
+  if (!newPassword || String(newPassword).length < 6) return { success: false, message: 'New password must be at least 6 characters.' };
+  acct.passwordHash = hashPasswordScrypt(newPassword);
+  storage.upsertJsonRow('profiles', 'user_id', userKey, acct);
+  return { success: true, username: acct.username };
+}
+
+async function transferTweakKey(keyStr, newDiscordId) {
+  const rec = await getKey(keyStr);
+  if (!rec) return { success: false, message: 'Key not found.' };
+  const oldDiscordId = rec.discordId || null;
+  const cleanNew = String(newDiscordId || '').trim().replace(/[<@!>]/g, '');
+  if (!/^\d{17,20}$/.test(cleanNew)) return { success: false, message: 'Invalid Discord User ID.' };
+
+  rec.discordId = cleanNew;
+  rec.redeemedBy = cleanNew;
+  rec.hwid = null; // Reset HWID on transfer
+  storage.upsertJsonRow('licenses', 'key_str', rec.key, rec);
+  return { success: true, oldDiscordId, newDiscordId: cleanNew, license: rec };
+}
+
+async function lookupTweakUser(query) {
+  const q = String(query || '').trim().replace(/[<@!>]/g, '');
+  const ql = q.toLowerCase();
+  const keys = Object.values(dbData.licenses || {}).filter(k =>
+    k.product === 'PavoTweak' && (
+      k.discordId === q ||
+      k.redeemedBy === q ||
+      (k.boundUsername && k.boundUsername.toLowerCase() === ql) ||
+      (k.discordTag && k.discordTag.toLowerCase().includes(ql)) ||
+      (k.hwid && k.hwid.toUpperCase() === q.toUpperCase())
+    )
+  );
+  const bl = await isTweakBlacklisted(q, q);
+  return { keys, blacklisted: bl };
+}
+
+async function purgeTweakKeys(mode) {
+  let removed = 0;
+  for (const rec of Object.values(dbData.licenses || {})) {
+    if (rec.product !== 'PavoTweak') continue;
+    const isUnused = !rec.hwid && !rec.discordId && rec.status === 'ACTIVE';
+    const isExpired = rec.status === 'EXPIRED';
+    if ((mode === 'unused' && isUnused) || (mode === 'expired' && isExpired) || (mode === 'both' && (isUnused || isExpired))) {
+      delete dbData.licenses[rec.key];
+      storage.deleteRow('licenses', 'key_str', rec.key);
+      removed++;
+    }
+  }
+  return { removed };
+}
+
+async function toggleTweakMaintenance(reason) {
+  const cur = await getServerConfig('tweak_maintenance', null);
+  const nextEnabled = !(cur && cur.enabled);
+  const next = { enabled: nextEnabled, reason: reason || 'Pavo Tweak is under maintenance. Try again soon.', updatedAt: new Date().toISOString() };
+  await setServerConfig('tweak_maintenance', next);
+  return next;
+}
+
+async function getTweakAnalytics() {
+  const all = Object.values(dbData.licenses || {}).filter(k => k.product === 'PavoTweak');
+  const accounts = Object.keys(dbData.profiles || {}).filter(k => k.startsWith('tweak_acct:')).length;
+  const bl = Object.keys(await getTweakBlacklist()).length;
+  const maint = await getServerConfig('tweak_maintenance', null);
+  return {
+    total: all.length,
+    active: all.filter(k => k.status === 'ACTIVE' && !k.frozen).length,
+    bound: all.filter(k => k.hwid && k.status === 'ACTIVE').length,
+    unused: all.filter(k => !k.hwid && !k.discordId && k.status === 'ACTIVE').length,
+    frozen: all.filter(k => k.frozen).length,
+    expired: all.filter(k => k.status === 'EXPIRED').length,
+    banned: all.filter(k => k.status === 'REVOKED').length,
+    accounts,
+    blacklisted: bl,
+    maintenance: Boolean(maint && maint.enabled)
+  };
+}
+
 async function verifyTweakKey(keyStr, hwid) {
   if (!keyStr || !hwid) return { valid: false, code: 'MISSING_FIELDS', message: 'Missing license key or HWID.' };
+  const maint = await getServerConfig('tweak_maintenance', null);
+  if (maint && maint.enabled) {
+    return { valid: false, code: 'MAINTENANCE', message: maint.reason || 'Pavo Tweak is under maintenance. Try again soon.' };
+  }
+
   const blHwid = await isTweakBlacklisted(null, hwid);
   if (blHwid) return { valid: false, code: 'BLACKLISTED', message: `PC blacklisted: ${blHwid.reason}` };
 
@@ -1143,6 +1271,9 @@ async function verifyTweakKey(keyStr, hwid) {
   const blUser = record.discordId ? await isTweakBlacklisted(record.discordId, hwid) : null;
   if (blUser) return { valid: false, code: 'BLACKLISTED', message: `Account blacklisted: ${blUser.reason}` };
 
+  if (record.frozen) {
+    return { valid: false, code: 'FROZEN', message: 'This license key is currently paused/frozen by Admin.' };
+  }
   if (record.status === 'REVOKED') {
     return { valid: false, code: 'REVOKED', message: record.revocationReason ? `Key banned: ${record.revocationReason}` : 'This license key has been revoked.' };
   }
@@ -1763,6 +1894,14 @@ module.exports = {
   blacklistTweakTarget,
   unblacklistTweakTarget,
   extendTweakKeyDays,
+  compensateAllTweakKeys,
+  toggleFreezeTweakKey,
+  resetTweakAccountPassword,
+  transferTweakKey,
+  lookupTweakUser,
+  purgeTweakKeys,
+  toggleTweakMaintenance,
+  getTweakAnalytics,
   getBalance,
   addBalance,
   removeBalance,

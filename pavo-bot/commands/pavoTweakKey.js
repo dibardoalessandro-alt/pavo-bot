@@ -118,8 +118,26 @@ function buildAdminPanelPayload(guild) {
     new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('tweakkey_admin_resethwid').setLabel('Reset HWID').setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId('tweakkey_admin_extend').setLabel('Extend Days').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('tweakkey_admin_compensate').setLabel('Compensate All').setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId('tweakkey_admin_freeze').setLabel('Freeze / Unfreeze').setStyle(ButtonStyle.Secondary)
+    )
+  );
+
+  container.addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('tweakkey_admin_lookup').setLabel('User Lookup').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('tweakkey_admin_resetpass').setLabel('Reset Password').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('tweakkey_admin_transfer').setLabel('Transfer Key').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('tweakkey_admin_stats').setLabel('Stats & Analytics').setStyle(ButtonStyle.Secondary)
+    )
+  );
+
+  container.addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('tweakkey_admin_purge').setLabel('Purge Unused').setStyle(ButtonStyle.Danger),
       new ButtonBuilder().setCustomId('tweakkey_admin_delete').setLabel('Delete Key').setStyle(ButtonStyle.Danger),
-      new ButtonBuilder().setCustomId('tweakkey_admin_viewbl').setLabel('View Blacklist').setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId('tweakkey_admin_viewbl').setLabel('View Blacklist').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('tweakkey_admin_maint').setLabel('Maintenance Lock').setStyle(ButtonStyle.Danger)
     )
   );
 
@@ -396,6 +414,93 @@ async function handleButton(interaction) {
         .setDescription(lines.join('\n'));
       return interaction.editReply({ embeds: [embed] });
     }
+
+    if (id === 'tweakkey_admin_compensate') {
+      const modal = new ModalBuilder().setCustomId('tweakkey_admin_compensate_modal').setTitle('Compensate All Active Keys');
+      modal.addComponents(new ActionRowBuilder().addComponents(
+        new TextInputBuilder().setCustomId('days').setLabel('Extra Days to Add to ALL Active Keys').setPlaceholder('e.g. 3').setStyle(TextInputStyle.Short).setRequired(true)
+      ));
+      return interaction.showModal(modal);
+    }
+
+    if (id === 'tweakkey_admin_freeze') {
+      const modal = new ModalBuilder().setCustomId('tweakkey_admin_freeze_modal').setTitle('Freeze / Unfreeze Key');
+      modal.addComponents(new ActionRowBuilder().addComponents(
+        new TextInputBuilder().setCustomId('key').setLabel('License Key (pauses timer & access)').setPlaceholder('PAVO-XXXX-XXXX-XXXX').setStyle(TextInputStyle.Short).setRequired(true)
+      ));
+      return interaction.showModal(modal);
+    }
+
+    if (id === 'tweakkey_admin_lookup') {
+      const modal = new ModalBuilder().setCustomId('tweakkey_admin_lookup_modal').setTitle('User / HWID Lookup');
+      modal.addComponents(new ActionRowBuilder().addComponents(
+        new TextInputBuilder().setCustomId('query').setLabel('Discord ID, Username, or HWID').setPlaceholder('123456789012345678 / username / PAVO-...').setStyle(TextInputStyle.Short).setRequired(true)
+      ));
+      return interaction.showModal(modal);
+    }
+
+    if (id === 'tweakkey_admin_resetpass') {
+      const modal = new ModalBuilder().setCustomId('tweakkey_admin_resetpass_modal').setTitle('Reset User Account Password');
+      modal.addComponents(
+        new ActionRowBuilder().addComponents(
+          new TextInputBuilder().setCustomId('username').setLabel('Account Username').setPlaceholder('customer123').setStyle(TextInputStyle.Short).setRequired(true)
+        ),
+        new ActionRowBuilder().addComponents(
+          new TextInputBuilder().setCustomId('password').setLabel('New Password (min 6 chars)').setPlaceholder('NewPass123!').setStyle(TextInputStyle.Short).setRequired(true)
+        )
+      );
+      return interaction.showModal(modal);
+    }
+
+    if (id === 'tweakkey_admin_transfer') {
+      const modal = new ModalBuilder().setCustomId('tweakkey_admin_transfer_modal').setTitle('Transfer Key to Another User');
+      modal.addComponents(
+        new ActionRowBuilder().addComponents(
+          new TextInputBuilder().setCustomId('key').setLabel('License Key').setPlaceholder('PAVO-XXXX-XXXX-XXXX').setStyle(TextInputStyle.Short).setRequired(true)
+        ),
+        new ActionRowBuilder().addComponents(
+          new TextInputBuilder().setCustomId('new_user_id').setLabel('New Discord User ID (resets HWID)').setPlaceholder('123456789012345678').setStyle(TextInputStyle.Short).setRequired(true)
+        )
+      );
+      return interaction.showModal(modal);
+    }
+
+    if (id === 'tweakkey_admin_stats') {
+      await interaction.deferReply({ flags: 64 });
+      const s = await db.getTweakAnalytics();
+      const embed = new EmbedBuilder()
+        .setTitle('Pavo Tweak — Live System Analytics')
+        .setColor(0x8B5CF6)
+        .addFields(
+          { name: 'Total Keys', value: String(s.total), inline: true },
+          { name: 'Active', value: String(s.active), inline: true },
+          { name: 'Bound PCs', value: String(s.bound), inline: true },
+          { name: 'Unused', value: String(s.unused), inline: true },
+          { name: 'Frozen', value: String(s.frozen), inline: true },
+          { name: 'Expired / Banned', value: `${s.expired} / ${s.banned}`, inline: true },
+          { name: 'Registered Accounts', value: String(s.accounts), inline: true },
+          { name: 'Blacklisted', value: String(s.blacklisted), inline: true },
+          { name: 'Maintenance Lock', value: s.maintenance ? '🔴 ON' : '🟢 OFF', inline: true }
+        )
+        .setTimestamp();
+      return interaction.editReply({ embeds: [embed] });
+    }
+
+    if (id === 'tweakkey_admin_purge') {
+      const modal = new ModalBuilder().setCustomId('tweakkey_admin_purge_modal').setTitle('Purge Unused / Expired Keys');
+      modal.addComponents(new ActionRowBuilder().addComponents(
+        new TextInputBuilder().setCustomId('mode').setLabel('Type: unused, expired, or both').setPlaceholder('expired').setValue('expired').setStyle(TextInputStyle.Short).setRequired(true)
+      ));
+      return interaction.showModal(modal);
+    }
+
+    if (id === 'tweakkey_admin_maint') {
+      const modal = new ModalBuilder().setCustomId('tweakkey_admin_maint_modal').setTitle('Toggle Global Maintenance Lock');
+      modal.addComponents(new ActionRowBuilder().addComponents(
+        new TextInputBuilder().setCustomId('reason').setLabel('Maintenance Message (toggles ON/OFF)').setPlaceholder('Pavo Tweak is updating, back in 10 minutes!').setStyle(TextInputStyle.Short).setRequired(false)
+      ));
+      return interaction.showModal(modal);
+    }
   }
 }
 
@@ -574,6 +679,77 @@ async function handleModal(interaction) {
     const key = interaction.fields.getTextInputValue('key').trim().toUpperCase();
     const ok = await db.deleteKey(key);
     return interaction.editReply({ content: ok ? `Key \`${key}\` permanently deleted.` : `Key \`${key}\` not found.` });
+  }
+
+  if (id === 'tweakkey_admin_compensate_modal') {
+    const days = parseInt(interaction.fields.getTextInputValue('days'), 10);
+    const res = await db.compensateAllTweakKeys(days);
+    return interaction.editReply({ content: res.success ? `✅ Added **+${days} day(s)** to **${res.updated}** active timed key(s)!` : res.message });
+  }
+
+  if (id === 'tweakkey_admin_freeze_modal') {
+    const key = interaction.fields.getTextInputValue('key').trim().toUpperCase();
+    const res = await db.toggleFreezeTweakKey(key);
+    if (!res.success) return interaction.editReply({ content: res.message });
+    return interaction.editReply({ content: res.frozen ? `❄️ Key \`${res.license.key}\` is now **FROZEN** (timer & access paused).` : `🔥 Key \`${res.license.key}\` has been **UNFROZEN** (timer resumed).` });
+  }
+
+  if (id === 'tweakkey_admin_lookup_modal') {
+    const q = interaction.fields.getTextInputValue('query').trim();
+    const res = await db.lookupTweakUser(q);
+    if (res.keys.length === 0 && !res.blacklisted) {
+      return interaction.editReply({ content: `No Pavo Tweak records found for \`${q}\`.` });
+    }
+    const lines = res.keys.map(k =>
+      `\`${k.key}\` · **${k.frozen ? 'FROZEN' : k.status}** · HWID: \`${k.hwid || 'Unbound'}\` · Exp: ${k.expiresAt ? `<t:${Math.floor(new Date(k.expiresAt).getTime() / 1000)}:R>` : 'Lifetime'}`
+    );
+    const embed = new EmbedBuilder()
+      .setTitle(`Lookup Results: ${q}`)
+      .setColor(res.blacklisted ? 0xEF4444 : 0x8B5CF6)
+      .setDescription((res.blacklisted ? `🚫 **BLACKLISTED**: ${res.blacklisted.reason}\n\n` : '') + (lines.join('\n') || 'No keys linked.'));
+    return interaction.editReply({ embeds: [embed] });
+  }
+
+  if (id === 'tweakkey_admin_resetpass_modal') {
+    const username = interaction.fields.getTextInputValue('username').trim();
+    const password = interaction.fields.getTextInputValue('password');
+    const res = await db.resetTweakAccountPassword(username, password);
+    return interaction.editReply({ content: res.success ? `✅ Password updated for account **${res.username}**.` : res.message });
+  }
+
+  if (id === 'tweakkey_admin_transfer_modal') {
+    const key = interaction.fields.getTextInputValue('key').trim().toUpperCase();
+    const newId = interaction.fields.getTextInputValue('new_user_id').trim();
+    const res = await db.transferTweakKey(key, newId);
+    if (!res.success) return interaction.editReply({ content: res.message });
+
+    if (interaction.guild) {
+      if (res.oldDiscordId) await removeCustomerRoleIfPresent(interaction.guild, res.oldDiscordId, 'Key transferred');
+      try {
+        const newMember = await interaction.guild.members.fetch(res.newDiscordId).catch(() => null);
+        if (newMember?.roles) await newMember.roles.add(CUSTOMER_ROLE_ID, 'Key transferred');
+      } catch { }
+    }
+    return interaction.editReply({ content: `✅ Key \`${res.license.key}\` transferred to <@${res.newDiscordId}> (HWID reset & role updated).` });
+  }
+
+  if (id === 'tweakkey_admin_purge_modal') {
+    const mode = interaction.fields.getTextInputValue('mode').trim().toLowerCase();
+    if (!['unused', 'expired', 'both'].includes(mode)) {
+      return interaction.editReply({ content: 'Invalid mode. Type `unused`, `expired`, or `both`.' });
+    }
+    const res = await db.purgeTweakKeys(mode);
+    return interaction.editReply({ content: `🗑️ Purged **${res.removed}** ${mode} key(s) from the database.` });
+  }
+
+  if (id === 'tweakkey_admin_maint_modal') {
+    const reason = (interaction.fields.getTextInputValue('reason') || '').trim();
+    const state = await db.toggleTweakMaintenance(reason);
+    return interaction.editReply({
+      content: state.enabled
+        ? `🔴 **Maintenance Lock ENABLED** — All Pavo Tweak logins are now blocked (*${state.reason}*).`
+        : `🟢 **Maintenance Lock DISABLED** — Pavo Tweak logins are back online!`
+    });
   }
 }
 

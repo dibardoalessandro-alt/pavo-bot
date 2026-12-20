@@ -256,6 +256,63 @@
         .discord-btn:active {
             transform: translateY(0);
         }
+
+        /* Modern 2026 Bento & Pricing surfaces with mouse-tracking specular spotlight */
+        .modern-surface {
+            position: relative;
+            background: linear-gradient(180deg, rgba(16, 19, 29, 0.82) 0%, rgba(9, 11, 17, 0.9) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.085);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+        .spotlight-card {
+            position: relative;
+            background: linear-gradient(180deg, rgba(17, 20, 31, 0.78) 0%, rgba(10, 12, 19, 0.88) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+            overflow: hidden;
+            transition: border-color 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .spotlight-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 0%), rgba(77, 148, 255, 0.13), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        .spotlight-card:hover {
+            border-color: rgba(255, 255, 255, 0.17);
+            transform: translateY(-2px);
+        }
+        .spotlight-card:hover::before {
+            opacity: 1;
+        }
+        .pricing-highlight {
+            position: relative;
+            background: radial-gradient(120% 80% at 50% 0%, rgba(0, 102, 255, 0.16) 0%, rgba(12, 16, 30, 0.85) 65%);
+        }
+        .pricing-highlight::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 10%;
+            right: 10%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.9), transparent);
+            pointer-events: none;
+        }
+        .price-metallic {
+            background: linear-gradient(180deg, #ffffff 20%, rgba(255, 255, 255, 0.74) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
     </style>
 </head>
 
@@ -342,10 +399,12 @@
                         Download Tweak
                     </span>
                     <span class="h-3.5 w-px bg-white/15"></span>
-                    <span class="inline-flex items-center gap-1.5 text-xs text-[#8b93a7] group-hover:text-white/90 transition-colors">
+                    <span
+                        class="inline-flex items-center gap-1.5 text-xs text-[#8b93a7] group-hover:text-white/90 transition-colors">
                         <i data-lucide="lock" class="w-3 h-3"></i>
                         Loader
-                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-60 group-hover:translate-x-0.5 transition-transform"></i>
+                        <i data-lucide="chevron-right"
+                            class="w-3.5 h-3.5 opacity-60 group-hover:translate-x-0.5 transition-transform"></i>
                     </span>
                 </button>
 
@@ -358,7 +417,8 @@
 
                 <!-- Subtitle -->
                 <p class="mt-6 text-base sm:text-lg text-[#8f98ad] max-w-xl leading-relaxed">
-                    Cut useless background processes, tune your system and network for gaming, and roll back any change in a single click.
+                    Cut useless background processes, tune your system and network for gaming, and roll back any change
+                    in a single click.
                 </p>
 
                 <!-- Hero Buttons -->
@@ -420,29 +480,29 @@
                     <span class="text-xs text-[#6d758a] font-mono">USD · HWID LICENSE</span>
                 </div>
 
-                <!-- Unified 3-Column Hairline Table -->
-                <div class="rounded-2xl border border-white/[0.1] bg-[#08090e]/85 backdrop-blur-xl overflow-hidden grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+                <!-- Modern Frosted 3-Column Pricing Surface -->
+                <div class="modern-surface rounded-3xl grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
 
                     <!-- COLUMN 1: 7 DAYS ($5.99) -->
-                    <div class="p-8 flex flex-col justify-between text-left">
-                        <div>
+                    <div class="spotlight-card !border-0 !rounded-none !shadow-none !bg-transparent p-8 sm:p-9 flex flex-col justify-between text-left hover:!transform-none">
+                        <div class="relative z-10">
                             <div class="flex items-center justify-between">
-                                <span class="text-sm font-semibold text-white">7 Days</span>
-                                <span class="text-[11px] font-mono text-[#6d758a]">WEEKLY</span>
+                                <span class="font-display font-semibold text-base text-white">7 Days</span>
+                                <span class="text-[11px] font-mono tracking-wider text-[#6e778c]">WEEKLY</span>
                             </div>
 
-                            <div class="mt-5 flex items-baseline gap-1.5">
-                                <span class="font-display font-bold text-4xl text-white tracking-tight">$5.99</span>
-                                <span class="text-xs text-[#7a8296]">/ 7 days</span>
+                            <div class="mt-6 flex items-baseline gap-1.5">
+                                <span class="font-display font-bold text-5xl tracking-tight price-metallic">$5.99</span>
+                                <span class="text-xs text-[#7a8296] font-medium">/ 7 days</span>
                             </div>
 
-                            <p class="mt-3 text-sm text-[#8a93a6] leading-relaxed">
-                                Full access to every module. Good for testing on your rig or a tournament week.
+                            <p class="mt-3.5 text-sm text-[#8a93a6] leading-relaxed">
+                                Full access to every module. Great for testing on your setup or a tournament week.
                             </p>
 
                             <button type="button"
                                 onclick="openBuyModal('Pavo Tweak Weekly (7 Days)', '$5.99', '7-day license key · Timer starts on redeem')"
-                                class="mt-6 w-full py-2.5 px-4 rounded-lg bg-white/[0.07] hover:bg-white/[0.13] border border-white/[0.1] text-sm font-medium text-white transition-colors flex items-center justify-center gap-2">
+                                class="mt-7 w-full py-3 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] hover:border-white/[0.2] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all flex items-center justify-center gap-2">
                                 <span>Buy 7 Days</span>
                                 <i data-lucide="arrow-right" class="w-3.5 h-3.5 opacity-75"></i>
                             </button>
@@ -458,30 +518,33 @@
                     </div>
 
                     <!-- COLUMN 2: 1 MONTH ($14.99) — POPULAR -->
-                    <div class="p-8 flex flex-col justify-between text-left bg-[#0c1120]/80">
-                        <div>
+                    <div class="spotlight-card pricing-highlight !border-0 !rounded-none !shadow-none p-8 sm:p-9 flex flex-col justify-between text-left hover:!transform-none">
+                        <div class="relative z-10">
                             <div class="flex items-center justify-between">
-                                <span class="text-sm font-semibold text-white">1 Month</span>
-                                <span class="text-[11px] font-semibold text-[#5CA0FF]">Popular</span>
+                                <span class="font-display font-semibold text-base text-white">1 Month</span>
+                                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6ea8ff]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#4D94FF] shadow-[0_0_8px_#4D94FF]"></span>
+                                    Popular
+                                </span>
                             </div>
 
-                            <div class="mt-5 flex items-baseline gap-1.5">
-                                <span class="font-display font-bold text-4xl text-white tracking-tight">$14.99</span>
-                                <span class="text-xs text-[#8b98b8]">/ month</span>
+                            <div class="mt-6 flex items-baseline gap-1.5">
+                                <span class="font-display font-bold text-5xl tracking-tight price-metallic">$14.99</span>
+                                <span class="text-xs text-[#8b98b8] font-medium">/ month</span>
                             </div>
 
-                            <p class="mt-3 text-sm text-[#9aa8c7] leading-relaxed">
+                            <p class="mt-3.5 text-sm text-[#9aa8c7] leading-relaxed">
                                 30 days of full access with automatic updates, Discord login, and priority tickets.
                             </p>
 
                             <button type="button"
                                 onclick="openBuyModal('Pavo Tweak Monthly (1 Month)', '$14.99', '30-day license key · Auto-updates & priority support')"
-                                class="mt-6 w-full py-2.5 px-4 rounded-lg bg-[#0066FF] hover:bg-[#1a75ff] text-sm font-semibold text-white transition-colors flex items-center justify-center gap-2">
+                                class="mt-7 w-full py-3 px-4 rounded-xl bg-gradient-to-b from-[#1f74ff] to-[#005ce6] hover:brightness-110 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(0,102,255,0.34),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all flex items-center justify-center gap-2">
                                 <span>Buy 1 Month</span>
                                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                             </button>
 
-                            <ul class="mt-7 pt-6 border-t border-white/[0.08] space-y-2.5 text-xs text-[#c2cde3]">
+                            <ul class="mt-7 pt-6 border-t border-white/[0.09] space-y-2.5 text-xs text-[#c6d1e8]">
                                 <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0"></i><span>Everything in 7 Days for 30 days</span></li>
                                 <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0"></i><span>Silent Auto-Updater on launch</span></li>
                                 <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0"></i><span>Extreme Mode (&lt;100 processes)</span></li>
@@ -492,25 +555,25 @@
                     </div>
 
                     <!-- COLUMN 3: LIFETIME ($40.00) -->
-                    <div class="p-8 flex flex-col justify-between text-left">
-                        <div>
+                    <div class="spotlight-card !border-0 !rounded-none !shadow-none !bg-transparent p-8 sm:p-9 flex flex-col justify-between text-left hover:!transform-none">
+                        <div class="relative z-10">
                             <div class="flex items-center justify-between">
-                                <span class="text-sm font-semibold text-white">Lifetime</span>
-                                <span class="text-[11px] font-mono text-[#6d758a]">ONE-TIME</span>
+                                <span class="font-display font-semibold text-base text-white">Lifetime</span>
+                                <span class="text-[11px] font-mono tracking-wider text-[#6e778c]">ONE-TIME</span>
                             </div>
 
-                            <div class="mt-5 flex items-baseline gap-1.5">
-                                <span class="font-display font-bold text-4xl text-white tracking-tight">$40.00</span>
-                                <span class="text-xs text-[#7a8296]">once</span>
+                            <div class="mt-6 flex items-baseline gap-1.5">
+                                <span class="font-display font-bold text-5xl tracking-tight price-metallic">$40.00</span>
+                                <span class="text-xs text-[#7a8296] font-medium">once</span>
                             </div>
 
-                            <p class="mt-3 text-sm text-[#8a93a6] leading-relaxed">
+                            <p class="mt-3.5 text-sm text-[#8a93a6] leading-relaxed">
                                 Pay once and keep it forever. No renewals, all future releases included.
                             </p>
 
                             <button type="button"
                                 onclick="openBuyModal('Pavo Tweak Lifetime', '$40.00', 'Permanent license · Free updates forever')"
-                                class="mt-6 w-full py-2.5 px-4 rounded-lg bg-white/[0.07] hover:bg-white/[0.13] border border-white/[0.1] text-sm font-medium text-white transition-colors flex items-center justify-center gap-2">
+                                class="mt-7 w-full py-3 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] hover:border-white/[0.2] text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all flex items-center justify-center gap-2">
                                 <span>Buy Lifetime</span>
                                 <i data-lucide="arrow-right" class="w-3.5 h-3.5 opacity-75"></i>
                             </button>
@@ -530,7 +593,7 @@
         </section>
 
         <!-- ================================================================= -->
-        <!-- FEATURES HAIRLINE GRID (ZERO AI CARDS / ZERO BADGE CLUTTER)       -->
+        <!-- MODERN ASYMMETRIC BENTO GRID (APPLE / RAYCAST STYLE)              -->
         <!-- ================================================================= -->
         <section id="features" class="relative py-16 sm:py-24 px-5 sm:px-8">
             <div class="max-w-6xl mx-auto">
@@ -543,71 +606,90 @@
                     </p>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-white/[0.08] bg-[#07080c]/65 backdrop-blur-md">
-                    <!-- 1 -->
-                    <div class="p-7 border-r border-b border-white/[0.08] hover:bg-white/[0.02] transition-colors">
-                        <div class="flex items-center gap-2.5 text-white">
-                            <i data-lucide="cpu" class="w-4 h-4 text-[#5CA0FF] shrink-0"></i>
-                            <h3 class="font-display font-semibold text-base">BIOS &amp; Kernel</h3>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    <!-- Bento 1 (Wide): BIOS & Kernel -->
+                    <div class="spotlight-card md:col-span-7 rounded-2xl p-7 flex flex-col justify-between gap-6">
+                        <div class="relative z-10">
+                            <div class="flex items-center gap-2.5 text-white">
+                                <i data-lucide="cpu" class="w-4 h-4 text-[#5CA0FF] shrink-0"></i>
+                                <h3 class="font-display font-semibold text-lg">BIOS &amp; Kernel</h3>
+                            </div>
+                            <p class="mt-2.5 text-sm text-[#8a93a6] leading-relaxed max-w-lg">
+                                Low-level BCD timer tuning, GPU MSI Mode, Win32PrioritySeparation, Core Parking, PCIe ASPM, and C-States — each verified for stability on Windows 10 &amp; 11.
+                            </p>
                         </div>
-                        <p class="mt-3 text-sm text-[#8a93a6] leading-relaxed">
-                            BCD timers, GPU MSI Mode, Win32PrioritySeparation, Core Parking, PCIe ASPM, and C-States tuning.
+                        <div class="relative z-10 flex flex-wrap gap-2 pt-4 border-t border-white/[0.06] font-mono text-[11px] text-[#8f9bb3]">
+                            <span class="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07]">BCD Timers</span>
+                            <span class="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07]">GPU MSI Mode</span>
+                            <span class="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07]">Core Parking Off</span>
+                            <span class="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.07]">PCIe Latency</span>
+                        </div>
+                    </div>
+
+                    <!-- Bento 2 (Compact Stat): Process Reducer -->
+                    <div class="spotlight-card md:col-span-5 rounded-2xl p-7 flex flex-col justify-between gap-5">
+                        <div class="relative z-10 flex items-start justify-between gap-4">
+                            <div class="flex items-center gap-2.5 text-white">
+                                <i data-lucide="activity" class="w-4 h-4 text-[#5CA0FF] shrink-0"></i>
+                                <h3 class="font-display font-semibold text-lg">Process Reducer</h3>
+                            </div>
+                            <span class="font-display font-bold text-2xl price-metallic">&lt; 100</span>
+                        </div>
+                        <p class="relative z-10 text-sm text-[#8a93a6] leading-relaxed">
+                            Cuts 100+ background Windows tasks and telemetry services with custom exclusions — leaving NVIDIA, Discord, and anti-cheats untouched.
                         </p>
                     </div>
 
-                    <!-- 2 -->
-                    <div class="p-7 border-r border-b border-white/[0.08] hover:bg-white/[0.02] transition-colors">
-                        <div class="flex items-center gap-2.5 text-white">
+                    <!-- Bento 3: Gaming & Capture -->
+                    <div class="spotlight-card md:col-span-4 rounded-2xl p-7 flex flex-col gap-3">
+                        <div class="relative z-10 flex items-center gap-2.5 text-white">
                             <i data-lucide="gamepad-2" class="w-4 h-4 text-[#5CA0FF] shrink-0"></i>
                             <h3 class="font-display font-semibold text-base">Gaming &amp; Capture</h3>
                         </div>
-                        <p class="mt-3 text-sm text-[#8a93a6] leading-relaxed">
+                        <p class="relative z-10 text-sm text-[#8a93a6] leading-relaxed">
                             Detects your running game, locks High Priority and GPU scheduling, disables MPO stutters and mouse acceleration.
                         </p>
                     </div>
 
-                    <!-- 3 -->
-                    <div class="p-7 border-r border-b border-white/[0.08] hover:bg-white/[0.02] transition-colors">
-                        <div class="flex items-center gap-2.5 text-white">
-                            <i data-lucide="activity" class="w-4 h-4 text-[#5CA0FF] shrink-0"></i>
-                            <h3 class="font-display font-semibold text-base">Process Reducer</h3>
-                        </div>
-                        <p class="mt-3 text-sm text-[#8a93a6] leading-relaxed">
-                            Cuts 100+ background Windows tasks and telemetry services with custom exclusions for NVIDIA, Discord, and anti-cheats.
-                        </p>
-                    </div>
-
-                    <!-- 4 -->
-                    <div class="p-7 border-r border-b border-white/[0.08] hover:bg-white/[0.02] transition-colors">
-                        <div class="flex items-center gap-2.5 text-white">
+                    <!-- Bento 4: Network & Ping -->
+                    <div class="spotlight-card md:col-span-4 rounded-2xl p-7 flex flex-col gap-3">
+                        <div class="relative z-10 flex items-center gap-2.5 text-white">
                             <i data-lucide="wifi" class="w-4 h-4 text-[#5CA0FF] shrink-0"></i>
                             <h3 class="font-display font-semibold text-base">Network &amp; Ping</h3>
                         </div>
-                        <p class="mt-3 text-sm text-[#8a93a6] leading-relaxed">
+                        <p class="relative z-10 text-sm text-[#8a93a6] leading-relaxed">
                             TCPNoDelay (Nagle off), NIC Interrupt Moderation, RSS, Network Throttling off, and live DNS latency benchmarks.
                         </p>
                     </div>
 
-                    <!-- 5 -->
-                    <div class="p-7 border-r border-b border-white/[0.08] hover:bg-white/[0.02] transition-colors">
-                        <div class="flex items-center gap-2.5 text-white">
+                    <!-- Bento 5: Deep Cleanup -->
+                    <div class="spotlight-card md:col-span-4 rounded-2xl p-7 flex flex-col gap-3">
+                        <div class="relative z-10 flex items-center gap-2.5 text-white">
                             <i data-lucide="trash-2" class="w-4 h-4 text-[#5CA0FF] shrink-0"></i>
                             <h3 class="font-display font-semibold text-base">Deep Cleanup</h3>
                         </div>
-                        <p class="mt-3 text-sm text-[#8a93a6] leading-relaxed">
+                        <p class="relative z-10 text-sm text-[#8a93a6] leading-relaxed">
                             Clears DirectX/NVIDIA/AMD shader caches, Temp, Prefetch, and browser caches without touching saved logins.
                         </p>
                     </div>
 
-                    <!-- 6 -->
-                    <div class="p-7 border-r border-b border-white/[0.08] hover:bg-white/[0.02] transition-colors">
-                        <div class="flex items-center gap-2.5 text-white">
-                            <i data-lucide="rotate-ccw" class="w-4 h-4 text-[#5CA0FF] shrink-0"></i>
-                            <h3 class="font-display font-semibold text-base">Backup &amp; Auto-Update</h3>
+                    <!-- Bento 6 (Full Width Bar): Backup, Auto-Update & Extras -->
+                    <div class="spotlight-card md:col-span-12 rounded-2xl p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                        <div class="relative z-10 max-w-xl">
+                            <div class="flex items-center gap-2.5 text-white">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4 text-[#5CA0FF] shrink-0"></i>
+                                <h3 class="font-display font-semibold text-base">Backup, Auto-Update &amp; Customization</h3>
+                            </div>
+                            <p class="mt-2 text-sm text-[#8a93a6] leading-relaxed">
+                                Registry snapshots and Windows Restore Points for 1-click rollback, silent background updates on launch, custom cursors, and 5 live languages.
+                            </p>
                         </div>
-                        <p class="mt-3 text-sm text-[#8a93a6] leading-relaxed">
-                            Registry snapshots and Windows Restore Points for 1-click rollback, silent updates, custom cursors, and 5 languages.
-                        </p>
+                        <div class="relative z-10 flex flex-wrap gap-2 font-mono text-[11px] text-[#8f9bb3]">
+                            <span class="px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.07]">1-Click Rollback</span>
+                            <span class="px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.07]">Auto-Updater</span>
+                            <span class="px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.07]">5 Languages</span>
+                            <span class="px-3 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.07]">Custom Cursors</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -617,7 +699,8 @@
         <!-- ANTI-CHEAT COMPATIBILITY ROW (CLEAN EDITORIAL STRIP)              -->
         <!-- ================================================================= -->
         <section id="safety" class="relative py-10 px-5 sm:px-8">
-            <div class="max-w-6xl mx-auto border-y border-white/[0.08] py-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div
+                class="max-w-6xl mx-auto border-y border-white/[0.08] py-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div class="max-w-md">
                     <h3 class="font-display font-semibold text-xl text-white">
                         Anti-cheat compatible
@@ -928,6 +1011,15 @@
         if (window.lucide) {
             lucide.createIcons();
         }
+
+        // Interactive Mouse-Tracking Spotlight on Bento & Pricing cards
+        document.querySelectorAll('.spotlight-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+                card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+            });
+        });
 
         // Mobile Menu Toggle
         const mobileBtn = document.getElementById('mobile-menu-btn');

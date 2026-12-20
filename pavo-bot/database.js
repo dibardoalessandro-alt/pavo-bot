@@ -916,19 +916,20 @@ async function createKey(data) {
 
   let expiresAt = null;
   let durationDays = null;
+  const deferTimer = Boolean(data.startOnRedeem);
 
-  if (data.duration === 'lifetime') {
+  if (data.duration === 'lifetime' || Number(data.durationDays) === 0) {
     expiresAt = null;
     durationDays = null;
   } else if (data.duration === '30d') {
     durationDays = 30;
-    expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    expiresAt = deferTimer ? null : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
   } else if (data.duration === '7d') {
     durationDays = 7;
-    expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
-  } else if (data.durationDays) {
+    expiresAt = deferTimer ? null : new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  } else if (data.durationDays && Number(data.durationDays) > 0) {
     durationDays = Number(data.durationDays);
-    expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    expiresAt = deferTimer ? null : new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString();
   }
 
   const licenseRecord = {
@@ -1038,10 +1039,92 @@ async function deleteKey(keyStr) {
   return false;
 }
 
+async function getTweakBlacklist() {
+  return (await getServerConfig('tweak_blacklist', {})) || {};
+}
+
+async function isTweakBlacklisted(discordId, hwid) {
+  const bl = await getTweakBlacklist();
+  if (discordId && bl[`USER:${discordId}`]) return bl[`USER:${discordId}`];
+  if (hwid && bl[`HWID:${String(hwid).trim().toUpperCase()}`]) return bl[`HWID:${String(hwid).trim().toUpperCase()}`];
+  return null;
+}
+
+async function blacklistTweakTarget(target, bannedBy, reason = 'Blacklisted by Admin') {
+  const clean = String(target || '').trim();
+  if (!clean) return { success: false, message: 'Invalid target.' };
+  const isHwid = clean.toUpperCase().startsWith('PAVO-');
+  const key = isHwid ? `HWID:${clean.toUpperCase()}` : `USER:${clean.replace(/[<@!>]/g, '')}`;
+  const cleanId = clean.replace(/[<@!>]/g, '');
+
+  const bl = await getTweakBlacklist();
+  bl[key] = {
+    type: isHwid ? 'HWID' : 'USER',
+    value: isHwid ? clean.toUpperCase() : cleanId,
+    reason,
+    bannedBy,
+    bannedAt: new Date().toISOString()
+  };
+  await setServerConfig('tweak_blacklist', bl);
+
+  // Revoca automaticamente tutte le key legate a questo utente o HWID
+  let revokedCount = 0;
+  for (const rec of Object.values(dbData.licenses || {})) {
+    const matchUser = !isHwid && (rec.discordId === cleanId || rec.redeemedBy === cleanId);
+    const matchHwid = isHwid && rec.hwid && rec.hwid.toUpperCase() === clean.toUpperCase();
+    if (matchUser || matchHwid) {
+      rec.status = 'REVOKED';
+      rec.revokedBy = bannedBy;
+      rec.revocationReason = `Blacklisted: ${reason}`;
+      rec.revokedAt = new Date().toISOString();
+      storage.upsertJsonRow('licenses', 'key_str', rec.key, rec);
+      revokedCount++;
+    }
+  }
+
+  return { success: true, entry: bl[key], revokedCount };
+}
+
+async function unblacklistTweakTarget(target) {
+  const clean = String(target || '').trim();
+  const isHwid = clean.toUpperCase().startsWith('PAVO-');
+  const key = isHwid ? `HWID:${clean.toUpperCase()}` : `USER:${clean.replace(/[<@!>]/g, '')}`;
+  const bl = await getTweakBlacklist();
+  if (!bl[key]) return { success: false };
+  delete bl[key];
+  await setServerConfig('tweak_blacklist', bl);
+  return { success: true };
+}
+
+async function extendTweakKeyDays(keyStr, extraDays) {
+  const rec = await getKey(keyStr);
+  if (!rec) return { success: false, message: 'Key not found.' };
+  const days = Number(extraDays);
+  if (!Number.isFinite(days) || days <= 0) return { success: false, message: 'Invalid number of days.' };
+
+  if (rec.expiresAt) {
+    const baseMs = Math.max(Date.now(), new Date(rec.expiresAt).getTime());
+    rec.expiresAt = new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
+  } else if (rec.durationDays) {
+    rec.durationDays = Number(rec.durationDays) + days;
+  } else {
+    rec.durationDays = days;
+  }
+  if (rec.status === 'EXPIRED') rec.status = 'ACTIVE';
+  storage.upsertJsonRow('licenses', 'key_str', rec.key, rec);
+  return { success: true, license: rec };
+}
+
 async function verifyTweakKey(keyStr, hwid) {
   if (!keyStr || !hwid) return { valid: false, code: 'MISSING_FIELDS', message: 'Missing license key or HWID.' };
+  const blHwid = await isTweakBlacklisted(null, hwid);
+  if (blHwid) return { valid: false, code: 'BLACKLISTED', message: `PC blacklisted: ${blHwid.reason}` };
+
   const record = await getKey(keyStr);
   if (!record) return { valid: false, code: 'NOT_FOUND', message: 'Invalid license key.' };
+  const blUser = record.discordId ? await isTweakBlacklisted(record.discordId, hwid) : null;
+  if (blUser) return { valid: false, code: 'BLACKLISTED', message: `Account blacklisted: ${blUser.reason}` };
+
   if (record.status === 'REVOKED') {
     return { valid: false, code: 'REVOKED', message: record.revocationReason ? `Key banned: ${record.revocationReason}` : 'This license key has been revoked.' };
   }
@@ -1174,6 +1257,9 @@ async function loginTweakAccount(username, password, hwid) {
 }
 
 async function redeemTweakKeyForDiscord(keyStr, discordId, discordTag) {
+  const bl = await isTweakBlacklisted(discordId, null);
+  if (bl) return { success: false, message: `You are blacklisted from Pavo Tweak (${bl.reason}).` };
+
   const rec = await getKey(keyStr);
   if (!rec) return { success: false, message: 'Invalid or non-existent license key.' };
   if (rec.status === 'REVOKED') return { success: false, message: 'This license key has been revoked.' };
@@ -1654,6 +1740,11 @@ module.exports = {
   redeemTweakKeyForDiscord,
   getDiscordTweakLicense,
   verifyDiscordTweakAccess,
+  getTweakBlacklist,
+  isTweakBlacklisted,
+  blacklistTweakTarget,
+  unblacklistTweakTarget,
+  extendTweakKeyDays,
   getBalance,
   addBalance,
   removeBalance,

@@ -239,11 +239,12 @@ client.once('ready', async () => {
     console.error('❌ Failed to initialize giveaway scheduler:', giveawayErr);
   }
 
-  // Send or update Pavo Tweak Redeem Key panel in channel 1584200383046230027
+  // Send or update Pavo Tweak Customer Redeem Panel (1584200383046230027) & Admin Panel (1584203925555515542)
   try {
     await pavoTweakKeyCmd.sendOrUpdateRedeemPanel(client);
+    await pavoTweakKeyCmd.sendOrUpdateAdminPanel(client);
   } catch (panelErr) {
-    console.error('❌ Failed to send Pavo Tweak redeem panel:', panelErr);
+    console.error('❌ Failed to send Pavo Tweak panels:', panelErr);
   }
 });
 

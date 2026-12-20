@@ -209,16 +209,33 @@ class OAuthServer {
 
       // 5.4 Pavo Tweak Auto-Updater Version Endpoint
       if (pathname === '/api/tweak/version' && req.method === 'GET') {
+        const defaultVersion = '1.1.1';
         const defaultUrl = 'https://pavoservice.xyz/dl/9f4c2a7e8b1d6035/PavoTweak.exe';
-        const defaultSha = 'ffae5f9a95ddafcb755abd61e77746ca55fbeb58a08f1c30b1c2df557c5934e4';
+        const defaultSha = '0e15f37bf42e95a269454b9e7f7ae274549f7b67925a9c36c3d63c5f5c58db54';
+        const defaultChangelog = 'Update v1.1.1: Fixed colored folder preview icons & standalone folder icon extraction + all v1.1.0 Mega Update optimizations.';
         const stored = await db.getServerConfig('tweak_release', null);
-        const rel = {
-          version: stored?.version || '1.1.0',
-          downloadUrl: stored?.downloadUrl || defaultUrl,
-          sha256: stored?.sha256 || defaultSha,
-          changelog: stored?.changelog || 'Mega Update v1.1.0: +40 real PC tweaks, 5-section Deep Cleanup (26 cleaners), persistent 150+ process reducer across reboots.',
-          mandatory: Boolean(stored?.mandatory)
+        const cmpVer = (a, b) => {
+          const pa = String(a || '0.0.0').split('.').map(n => parseInt(n, 10) || 0);
+          const pb = String(b || '0.0.0').split('.').map(n => parseInt(n, 10) || 0);
+          for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); }
+          return 0;
         };
+        const useStored = stored?.version && cmpVer(stored.version, defaultVersion) > 0;
+        const rel = useStored
+          ? {
+              version: stored.version,
+              downloadUrl: stored.downloadUrl || defaultUrl,
+              sha256: stored.sha256 || defaultSha,
+              changelog: stored.changelog || defaultChangelog,
+              mandatory: Boolean(stored.mandatory)
+            }
+          : {
+              version: defaultVersion,
+              downloadUrl: defaultUrl,
+              sha256: defaultSha,
+              changelog: defaultChangelog,
+              mandatory: false
+            };
         res.writeHead(200, {
           'Content-Type': 'application/json',
           'Access-Control-Allow-Origin': '*'
@@ -476,14 +493,22 @@ class OAuthServer {
           }
         }
 
+        const defaultVersion = '1.1.1';
         const defaultUrl = 'https://pavoservice.xyz/dl/9f4c2a7e8b1d6035/PavoTweak.exe';
-        const defaultSha = 'ffae5f9a95ddafcb755abd61e77746ca55fbeb58a08f1c30b1c2df557c5934e4';
+        const defaultSha = '0e15f37bf42e95a269454b9e7f7ae274549f7b67925a9c36c3d63c5f5c58db54';
         const storedRel = webValid ? await db.getServerConfig('tweak_release', null) : null;
+        const cmpVerWeb = (a, b) => {
+          const pa = String(a || '0.0.0').split('.').map(n => parseInt(n, 10) || 0);
+          const pb = String(b || '0.0.0').split('.').map(n => parseInt(n, 10) || 0);
+          for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); }
+          return 0;
+        };
+        const useStoredWeb = storedRel?.version && cmpVerWeb(storedRel.version, defaultVersion) > 0;
         const rel = webValid
           ? {
-              version: storedRel?.version || '1.1.0',
-              downloadUrl: storedRel?.downloadUrl || defaultUrl,
-              sha256: storedRel?.sha256 || defaultSha
+              version: useStoredWeb ? storedRel.version : defaultVersion,
+              downloadUrl: useStoredWeb ? (storedRel.downloadUrl || defaultUrl) : defaultUrl,
+              sha256: useStoredWeb ? (storedRel.sha256 || defaultSha) : defaultSha
             }
           : null;
 

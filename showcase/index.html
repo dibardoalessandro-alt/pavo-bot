@@ -12,7 +12,9 @@
     <!-- Google Fonts: Inter + Outfit -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -59,6 +61,7 @@
             animation: silkDrift 28s ease-in-out infinite alternate;
             will-change: transform;
         }
+
         .oath-dot-grid {
             position: fixed;
             inset: 0;
@@ -69,6 +72,7 @@
             mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
             -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
         }
+
         .pavo-silk-vignette {
             position: fixed;
             inset: 0;
@@ -78,15 +82,22 @@
                 radial-gradient(65% 40% at 50% 0%, rgba(124, 92, 255, 0.14) 0%, transparent 70%),
                 radial-gradient(90% 85% at 50% 50%, rgba(6, 6, 11, 0.28) 0%, rgba(6, 6, 11, 0.92) 100%);
         }
+
         @keyframes silkDrift {
-            0%   { transform: scale(1.02) translate3d(0, 0, 0); }
-            100% { transform: scale(1.07) translate3d(0, -1.2%, 0); }
+            0% {
+                transform: scale(1.02) translate3d(0, 0, 0);
+            }
+
+            100% {
+                transform: scale(1.07) translate3d(0, -1.2%, 0);
+            }
         }
 
         /* Curved violet horizon glow between sections (OathNet signature) */
         .horizon-glow {
             position: relative;
         }
+
         .horizon-glow::before {
             content: "";
             position: absolute;
@@ -98,6 +109,7 @@
             background: linear-gradient(90deg, transparent, rgba(184, 169, 255, 0.35), transparent);
             pointer-events: none;
         }
+
         .horizon-glow::after {
             content: "";
             position: absolute;
@@ -118,6 +130,7 @@
             align-items: center;
             justify-content: center;
         }
+
         .pavo-logo-spin {
             will-change: transform;
             transform-style: preserve-3d;
@@ -125,12 +138,19 @@
             animation: pavoSpin3D 3.6s linear infinite;
             filter: drop-shadow(0 0 8px rgba(184, 169, 255, 0.45));
         }
+
         .pavo-logo-stage:hover .pavo-logo-spin {
             animation-duration: 1.7s;
         }
+
         @keyframes pavoSpin3D {
-            0%   { transform: rotateY(0deg) translateZ(0); }
-            100% { transform: rotateY(360deg) translateZ(0); }
+            0% {
+                transform: rotateY(0deg) translateZ(0);
+            }
+
+            100% {
+                transform: rotateY(360deg) translateZ(0);
+            }
         }
 
         /* Floating Navbar (OathNet centered pill bar) */
@@ -154,11 +174,13 @@
             transition: border-color 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
             overflow: hidden;
         }
+
         .oath-card:hover {
             transform: translateY(-4px);
             border-color: rgba(255, 255, 255, 0.2);
             box-shadow: 0 30px 75px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.16);
         }
+
         .oath-card-pro {
             position: relative;
             background:
@@ -170,6 +192,7 @@
             transition: border-color 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
             overflow: hidden;
         }
+
         .oath-card-pro:hover {
             transform: translateY(-6px);
             border-color: rgba(184, 169, 255, 0.7);
@@ -184,11 +207,13 @@
             font-weight: 600;
             transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
         }
+
         .btn-white-pill:hover {
             background: #ECECF2;
             transform: translateY(-1px);
             box-shadow: 0 10px 28px rgba(255, 255, 255, 0.14);
         }
+
         .btn-dark-pill {
             background: #14151D;
             color: #FFFFFF;
@@ -197,6 +222,7 @@
             font-weight: 500;
             transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
         }
+
         .btn-dark-pill:hover {
             background: #1B1D28;
             border-color: rgba(255, 255, 255, 0.24);
@@ -214,6 +240,7 @@
             text-transform: uppercase;
             color: #8E92A4;
         }
+
         .editorial-kicker::after {
             content: "";
             display: inline-block;
@@ -226,6 +253,7 @@
         .app-showcase-stage {
             perspective: 1600px;
         }
+
         .app-showcase-card {
             position: relative;
             border-radius: 16px;
@@ -236,10 +264,12 @@
             overflow: hidden;
             background: #08080D;
         }
+
         .app-showcase-card:hover {
             border-color: rgba(184, 169, 255, 0.38);
             box-shadow: 0 40px 100px rgba(0, 0, 0, 0.88), 0 0 75px rgba(124, 92, 255, 0.2);
         }
+
         .app-showcase-glare {
             position: absolute;
             inset: 0;
@@ -248,6 +278,7 @@
             opacity: 0;
             transition: opacity 0.3s ease;
         }
+
         .app-showcase-card:hover .app-showcase-glare {
             opacity: 1;
         }
@@ -259,26 +290,32 @@
             border-radius: 20px;
             box-shadow: 0 32px 90px rgba(0, 0, 0, 0.88);
         }
+
         .loader-blur-target {
             transition: filter 0.4s cubic-bezier(0.16, 1, 0.3, 1);
         }
+
         .loader-locked .loader-blur-target {
             filter: blur(5.5px) brightness(0.72);
             pointer-events: none !important;
             user-select: none !important;
         }
+
         .loader-lock-overlay {
             transition: opacity 0.3s ease, visibility 0.3s ease;
         }
+
         .loader-unlocked .loader-lock-overlay {
             opacity: 0;
             visibility: hidden;
             pointer-events: none;
         }
+
         .discord-btn {
             background: #5865F2;
             transition: background-color 0.2s ease, transform 0.2s ease;
         }
+
         .discord-btn:hover {
             background: #4752c4;
             transform: translateY(-1px);
@@ -296,11 +333,13 @@
             transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
             overflow: hidden;
         }
+
         .faq-item:hover {
             border-color: rgba(184, 169, 255, 0.3);
             background: linear-gradient(135deg, rgba(184, 169, 255, 0.07) 0%, rgba(18, 19, 32, 0.46) 100%);
             box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
         }
+
         .faq-item.faq-open {
             border-color: rgba(184, 169, 255, 0.44);
             background:
@@ -308,20 +347,24 @@
                 linear-gradient(135deg, rgba(32, 28, 56, 0.56) 0%, rgba(15, 16, 28, 0.52) 100%);
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 38px rgba(124, 92, 255, 0.14), inset 0 1px 0 rgba(220, 212, 255, 0.24);
         }
+
         .faq-answer {
             display: grid;
             grid-template-rows: 0fr;
             opacity: 0;
             transition: grid-template-rows 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
         }
+
         .faq-item.faq-open .faq-answer {
             grid-template-rows: 1fr;
             opacity: 1;
         }
-        .faq-answer > div {
+
+        .faq-answer>div {
             overflow: hidden;
             min-height: 0;
         }
+
         .faq-icon-wrap {
             width: 30px;
             height: 30px;
@@ -334,10 +377,12 @@
             flex-shrink: 0;
             transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
         }
+
         .faq-item:hover .faq-icon-wrap {
             border-color: rgba(184, 169, 255, 0.3);
             background: rgba(184, 169, 255, 0.08);
         }
+
         .faq-item.faq-open .faq-icon-wrap {
             background: rgba(184, 169, 255, 0.16);
             border-color: rgba(184, 169, 255, 0.45);
@@ -346,7 +391,8 @@
     </style>
 </head>
 
-<body class="bg-obsidian text-[#F5F5F7] overflow-x-hidden font-sans min-h-screen selection:bg-lavender/25 selection:text-white">
+<body
+    class="bg-obsidian text-[#F5F5F7] overflow-x-hidden font-sans min-h-screen selection:bg-lavender/25 selection:text-white">
 
     <!-- ATMOSPHERE: Subtle Pavo Silk + OathNet Dot Grid + Interactive Particles -->
     <div class="pavo-silk-bg"></div>
@@ -361,13 +407,16 @@
         <!-- FLOATING CENTERED NAVBAR (OATHNET STYLE)                          -->
         <!-- ================================================================= -->
         <div class="sticky top-0 z-50 px-4 sm:px-6 pt-4">
-            <header class="floating-nav max-w-[1140px] mx-auto h-[58px] rounded-2xl px-4 sm:px-5 flex items-center justify-between gap-4">
+            <header
+                class="floating-nav max-w-[1140px] mx-auto h-[58px] rounded-2xl px-4 sm:px-5 flex items-center justify-between gap-4">
                 <!-- Left: Spinning P Logo + Pavo Service -->
                 <a href="#top" class="flex items-center gap-2.5 group">
                     <span class="pavo-logo-stage w-8 h-8">
-                        <img src="pavo_tweak_logo.png" alt="Pavo Service Logo" class="pavo-logo-spin w-7 h-7 object-contain">
+                        <img src="pavo_tweak_logo.png" alt="Pavo Service Logo"
+                            class="pavo-logo-spin w-7 h-7 object-contain">
                     </span>
-                    <span class="font-display font-semibold text-base tracking-tight text-white">Pavo <span class="text-lavender">Service</span></span>
+                    <span class="font-display font-semibold text-base tracking-tight text-white">Pavo <span
+                            class="text-lavender">Service</span></span>
                 </a>
 
                 <!-- Center: Clean 4 Links -->
@@ -404,7 +453,8 @@
                 <a href="#community" class="hover:text-white mobile-nav-link">Community</a>
                 <a href="#safety" class="hover:text-white mobile-nav-link">Anti-Cheat</a>
                 <a href="#faq" class="hover:text-white mobile-nav-link">FAQ</a>
-                <button type="button" onclick="openDownloadModal()" class="text-left text-lavender font-semibold mobile-nav-link">Download Loader →</button>
+                <button type="button" onclick="openDownloadModal()"
+                    class="text-left text-lavender font-semibold mobile-nav-link">Download Loader →</button>
             </div>
         </div>
 
@@ -421,12 +471,14 @@
                             <span>Windows 10 &amp; 11 · Live Build</span>
                         </div>
 
-                        <h1 class="font-display font-bold text-4xl sm:text-5xl lg:text-[54px] leading-[1.06] tracking-[-0.03em] text-white">
+                        <h1
+                            class="font-display font-bold text-4xl sm:text-5xl lg:text-[54px] leading-[1.06] tracking-[-0.03em] text-white">
                             Push your PC further with <span class="text-lavender">Pavo Tweak</span>
                         </h1>
 
                         <p class="mt-5 text-[15px] sm:text-base text-[#8E92A4] leading-relaxed max-w-[440px]">
-                            Low-level BIOS, process, and network optimizations built for competitive Windows gaming — fully reversible in one click.
+                            Low-level BIOS, process, and network optimizations built for competitive Windows gaming —
+                            fully reversible in one click.
                         </p>
 
                         <!-- OathNet Style Buttons: Solid White Pill + Dark Matte Pill -->
@@ -463,7 +515,8 @@
                     <div class="lg:col-span-7">
                         <div class="app-showcase-stage relative">
                             <div id="app-preview-card" class="app-showcase-card">
-                                <img src="app_screenshot.png?v=13" alt="Pavo Tweak Dashboard" class="block w-full h-auto" style="image-rendering: high-quality;">
+                                <img src="app_screenshot.png?v=13" alt="Pavo Tweak Dashboard"
+                                    class="block w-full h-auto" style="image-rendering: high-quality;">
                                 <div class="app-showcase-glare"></div>
                             </div>
                         </div>
@@ -500,7 +553,8 @@
                             </div>
 
                             <div class="mt-5 flex items-baseline gap-1.5">
-                                <span class="font-display font-bold text-4xl sm:text-[42px] text-white tracking-tight tabular-nums">$5.99</span>
+                                <span
+                                    class="font-display font-bold text-4xl sm:text-[42px] text-white tracking-tight tabular-nums">$5.99</span>
                                 <span class="text-xs text-[#707487]">USD</span>
                             </div>
 
@@ -509,11 +563,25 @@
                             </p>
 
                             <ul class="mt-7 pt-6 border-t border-white/[0.07] space-y-2.5 text-xs text-[#9EA2B5]">
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong class="text-white font-medium">33</strong> BIOS &amp; Kernel tweaks</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong class="text-white font-medium">29</strong> Gaming tweaks + Game Capture</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong class="text-white font-medium">100+</strong> safe Process Reducer</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong class="text-white font-medium">14</strong> Network &amp; <strong class="text-white font-medium">20</strong> Deep Cleaners</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>1-Click Backup &amp; Customer Role</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong
+                                            class="text-white font-medium">33</strong> BIOS &amp; Kernel tweaks</span>
+                                </li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong
+                                            class="text-white font-medium">29</strong> Gaming tweaks + Game
+                                        Capture</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong
+                                            class="text-white font-medium">100+</strong> safe Process Reducer</span>
+                                </li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong
+                                            class="text-white font-medium">14</strong> Network &amp; <strong
+                                            class="text-white font-medium">20</strong> Deep Cleaners</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>1-Click Backup &amp;
+                                        Customer Role</span></li>
                             </ul>
                         </div>
 
@@ -537,7 +605,8 @@
                             </div>
 
                             <div class="mt-5 flex items-baseline gap-1.5">
-                                <span class="font-display font-bold text-4xl sm:text-[44px] text-white tracking-tight tabular-nums">$14.99</span>
+                                <span
+                                    class="font-display font-bold text-4xl sm:text-[44px] text-white tracking-tight tabular-nums">$14.99</span>
                                 <span class="text-xs text-[#9EA2B5]">USD · monthly</span>
                             </div>
 
@@ -546,11 +615,21 @@
                             </p>
 
                             <ul class="mt-7 pt-6 border-t border-white/[0.09] space-y-2.5 text-xs text-[#C6C9DA]">
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Everything in Weekly for <strong class="text-white font-medium">30 days</strong></span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Silent <strong class="text-white font-medium">Auto-Updater</strong> on launch</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Extreme Mode (<strong class="text-white font-medium">150 fewer processes</strong>)</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Custom Cursors &amp; 5 Languages</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Priority support &amp; free HWID reset</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Everything in Weekly for
+                                        <strong class="text-white font-medium">30 days</strong></span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Silent <strong
+                                            class="text-white font-medium">Auto-Updater</strong> on launch</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Extreme Mode (<strong
+                                            class="text-white font-medium">150 fewer processes</strong>)</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Custom Cursors &amp; 5
+                                        Languages</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Priority support &amp; free
+                                        HWID reset</span></li>
                             </ul>
                         </div>
 
@@ -571,7 +650,8 @@
                             </div>
 
                             <div class="mt-5 flex items-baseline gap-1.5">
-                                <span class="font-display font-bold text-4xl sm:text-[42px] text-white tracking-tight tabular-nums">$40.00</span>
+                                <span
+                                    class="font-display font-bold text-4xl sm:text-[42px] text-white tracking-tight tabular-nums">$40.00</span>
                                 <span class="text-xs text-[#707487]">USD once</span>
                             </div>
 
@@ -580,11 +660,23 @@
                             </p>
 
                             <ul class="mt-7 pt-6 border-t border-white/[0.07] space-y-2.5 text-xs text-[#9EA2B5]">
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong class="text-white font-medium">Permanent</strong> key, never expires</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>All future versions &amp; tweak packs</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Early access to beta builds</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong class="text-white font-medium">Unlimited</strong> HWID resets on upgrades</span></li>
-                                <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>VIP Role &amp; 1-on-1 setup help</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong
+                                            class="text-white font-medium">Permanent</strong> key, never expires</span>
+                                </li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>All future versions &amp;
+                                        tweak packs</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>Early access to beta
+                                        builds</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span><strong
+                                            class="text-white font-medium">Unlimited</strong> HWID resets on
+                                        upgrades</span></li>
+                                <li class="flex items-center gap-2.5"><i data-lucide="check"
+                                        class="w-3.5 h-3.5 text-lavender shrink-0"></i><span>VIP Role &amp; 1-on-1 setup
+                                        help</span></li>
                             </ul>
                         </div>
 
@@ -611,7 +703,8 @@
                         Measured on real <span class="text-lavender">Windows 11</span> rigs.
                     </h2>
                     <p class="mt-3 text-sm text-[#8E92A4] leading-relaxed">
-                        Every optimization in Pavo Tweak targets real DPC latency, 1% low frame drops, and background CPU interrupts.
+                        Every optimization in Pavo Tweak targets real DPC latency, 1% low frame drops, and background
+                        CPU interrupts.
                     </p>
 
                     <div class="mt-8 divide-y divide-white/[0.08] border-y border-white/[0.08] text-sm">
@@ -639,42 +732,57 @@
                     <div class="oath-card p-6 sm:p-8">
                         <div class="flex items-center justify-between gap-4 mb-6">
                             <div>
-                                <div class="text-xs font-mono uppercase tracking-wider text-[#707487]">Frametime Consistency</div>
-                                <div class="font-display font-semibold text-lg text-white mt-0.5">Stock Windows vs Pavo Tweak</div>
+                                <div class="text-xs font-mono uppercase tracking-wider text-[#707487]">Frametime
+                                    Consistency</div>
+                                <div class="font-display font-semibold text-lg text-white mt-0.5">Stock Windows vs Pavo
+                                    Tweak</div>
                             </div>
                             <div class="flex items-center gap-4 text-[11px]">
-                                <span class="inline-flex items-center gap-1.5 text-lavender"><span class="w-2 h-2 rounded-full bg-lavender"></span>Pavo Tweak</span>
-                                <span class="inline-flex items-center gap-1.5 text-[#707487]"><span class="w-2 h-2 rounded-full bg-[#525564]"></span>Stock</span>
+                                <span class="inline-flex items-center gap-1.5 text-lavender"><span
+                                        class="w-2 h-2 rounded-full bg-lavender"></span>Pavo Tweak</span>
+                                <span class="inline-flex items-center gap-1.5 text-[#707487]"><span
+                                        class="w-2 h-2 rounded-full bg-[#525564]"></span>Stock</span>
                             </div>
                         </div>
 
                         <!-- Clean Vector SVG Spline Comparison Chart -->
                         <div class="w-full overflow-hidden">
-                            <svg viewBox="0 0 560 210" class="w-full h-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <svg viewBox="0 0 560 210" class="w-full h-auto" fill="none"
+                                xmlns="http://www.w3.org/2000/svg">
                                 <defs>
                                     <linearGradient id="pavoArea" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#B8A9FF" stop-opacity="0.28"/>
-                                        <stop offset="100%" stop-color="#B8A9FF" stop-opacity="0"/>
+                                        <stop offset="0%" stop-color="#B8A9FF" stop-opacity="0.28" />
+                                        <stop offset="100%" stop-color="#B8A9FF" stop-opacity="0" />
                                     </linearGradient>
                                 </defs>
                                 <!-- Subtle Horizontal Grid -->
-                                <line x1="0" y1="40" x2="560" y2="40" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
-                                <line x1="0" y1="95" x2="560" y2="95" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
-                                <line x1="0" y1="150" x2="560" y2="150" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+                                <line x1="0" y1="40" x2="560" y2="40" stroke="rgba(255,255,255,0.06)"
+                                    stroke-dasharray="3 4" />
+                                <line x1="0" y1="95" x2="560" y2="95" stroke="rgba(255,255,255,0.06)"
+                                    stroke-dasharray="3 4" />
+                                <line x1="0" y1="150" x2="560" y2="150" stroke="rgba(255,255,255,0.06)"
+                                    stroke-dasharray="3 4" />
                                 <!-- Stock Windows erratic line -->
-                                <path d="M 0 148 Q 45 128, 90 156 T 180 138 T 270 165 T 360 132 T 450 158 T 560 142" stroke="#525564" stroke-width="2" stroke-dasharray="5 5"/>
+                                <path d="M 0 148 Q 45 128, 90 156 T 180 138 T 270 165 T 360 132 T 450 158 T 560 142"
+                                    stroke="#525564" stroke-width="2" stroke-dasharray="5 5" />
                                 <!-- Pavo Tweak smooth high-FPS lavender spline + area -->
-                                <path d="M 0 92 C 70 84, 130 68, 200 62 C 270 56, 340 48, 420 42 C 480 38, 520 34, 560 32 L 560 195 L 0 195 Z" fill="url(#pavoArea)"/>
-                                <path d="M 0 92 C 70 84, 130 68, 200 62 C 270 56, 340 48, 420 42 C 480 38, 520 34, 560 32" stroke="#B8A9FF" stroke-width="2.5" stroke-linecap="round"/>
+                                <path
+                                    d="M 0 92 C 70 84, 130 68, 200 62 C 270 56, 340 48, 420 42 C 480 38, 520 34, 560 32 L 560 195 L 0 195 Z"
+                                    fill="url(#pavoArea)" />
+                                <path
+                                    d="M 0 92 C 70 84, 130 68, 200 62 C 270 56, 340 48, 420 42 C 480 38, 520 34, 560 32"
+                                    stroke="#B8A9FF" stroke-width="2.5" stroke-linecap="round" />
                                 <!-- Highlight Point -->
-                                <circle cx="420" cy="42" r="5" fill="#0C0D12" stroke="#B8A9FF" stroke-width="2.5"/>
-                                <circle cx="560" cy="32" r="4.5" fill="#6EE7B7"/>
+                                <circle cx="420" cy="42" r="5" fill="#0C0D12" stroke="#B8A9FF" stroke-width="2.5" />
+                                <circle cx="560" cy="32" r="4.5" fill="#6EE7B7" />
                             </svg>
                         </div>
 
-                        <div class="mt-4 pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-xs text-[#8E92A4]">
+                        <div
+                            class="mt-4 pt-4 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-xs text-[#8E92A4]">
                             <span>Tested on Valorant, Fortnite, CS2 &amp; Warzone</span>
-                            <a href="https://discord.gg/k6S6DqSxca" target="_blank" rel="noopener" class="text-lavender hover:text-white font-medium inline-flex items-center gap-1 transition-colors">
+                            <a href="https://discord.gg/k6S6DqSxca" target="_blank" rel="noopener"
+                                class="text-lavender hover:text-white font-medium inline-flex items-center gap-1 transition-colors">
                                 <span>Join Discord</span>
                                 <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
                             </a>
@@ -688,13 +796,15 @@
         <!-- 03 · ANTI-CHEAT COMPATIBILITY ROW                                 -->
         <!-- ================================================================= -->
         <section id="safety" class="relative py-10 px-5 sm:px-8">
-            <div class="max-w-[1140px] mx-auto border-y border-white/[0.08] py-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div
+                class="max-w-[1140px] mx-auto border-y border-white/[0.08] py-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div class="max-w-md">
                     <h3 class="font-display font-semibold text-xl text-white">
                         Anti-cheat compatible
                     </h3>
                     <p class="mt-1.5 text-sm text-[#8E92A4] leading-relaxed">
-                        Native Windows settings only. Never injects into games and never touches protected anti-cheat services.
+                        Native Windows settings only. Never injects into games and never touches protected anti-cheat
+                        services.
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm font-medium text-[#C6C9DA]">
@@ -725,8 +835,11 @@
                         Need help before buying? Open a ticket anytime in our Discord server.
                     </p>
                     <a href="https://discord.gg/k6S6DqSxca" target="_blank" rel="noopener"
-                       class="mt-6 btn-dark-pill px-5 py-2.5 text-xs inline-flex items-center gap-2.5">
-                        <svg class="w-4 h-4 fill-[#8EA1FF] shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                        class="mt-6 btn-dark-pill px-5 py-2.5 text-xs inline-flex items-center gap-2.5">
+                        <svg class="w-4 h-4 fill-[#8EA1FF] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                                d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+                        </svg>
                         <span>Ask on Discord</span>
                         <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-lavender"></i>
                     </a>
@@ -735,39 +848,52 @@
                 <!-- Right Accordion Rows -->
                 <div class="lg:col-span-8 space-y-3">
                     <div class="faq-item">
-                        <button type="button" class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4" aria-expanded="false" onclick="toggleFaq(this)">
-                            <span class="font-medium text-sm sm:text-[15px] text-white">When does my license timer start?</span>
+                        <button type="button"
+                            class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4"
+                            aria-expanded="false" onclick="toggleFaq(this)">
+                            <span class="font-medium text-sm sm:text-[15px] text-white">When does my license timer
+                                start?</span>
                             <span class="faq-icon-wrap">
                                 <i data-lucide="chevron-down" class="w-4 h-4 text-lavender"></i>
                             </span>
                         </button>
                         <div class="faq-answer">
                             <div>
-                                <div class="pb-5 text-sm text-[#9A9EB2] leading-relaxed border-t border-white/[0.06] mx-6 pt-3.5">
-                                    Your timer only starts the exact second you redeem your key in Discord or inside Pavo Tweak. An unused key never loses time.
+                                <div
+                                    class="pb-5 text-sm text-[#9A9EB2] leading-relaxed border-t border-white/[0.06] mx-6 pt-3.5">
+                                    Your timer only starts the exact second you redeem your key in Discord or inside
+                                    Pavo Tweak. An unused key never loses time.
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <div class="faq-item">
-                        <button type="button" class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4" aria-expanded="false" onclick="toggleFaq(this)">
-                            <span class="font-medium text-sm sm:text-[15px] text-white">How do I receive my key after buying?</span>
+                        <button type="button"
+                            class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4"
+                            aria-expanded="false" onclick="toggleFaq(this)">
+                            <span class="font-medium text-sm sm:text-[15px] text-white">How do I receive my key after
+                                buying?</span>
                             <span class="faq-icon-wrap">
                                 <i data-lucide="chevron-down" class="w-4 h-4 text-lavender"></i>
                             </span>
                         </button>
                         <div class="faq-answer">
                             <div>
-                                <div class="pb-5 text-sm text-[#9A9EB2] leading-relaxed border-t border-white/[0.06] mx-6 pt-3.5">
-                                    Click any plan above to open a private Buy Ticket in our Discord server. Once confirmed, you receive your key immediately, redeem it for your Customer Role, and log in with Discord or Username &amp; Password.
+                                <div
+                                    class="pb-5 text-sm text-[#9A9EB2] leading-relaxed border-t border-white/[0.06] mx-6 pt-3.5">
+                                    Click any plan above to open a private Buy Ticket in our Discord server. Once
+                                    confirmed, you receive your key immediately, redeem it for your Customer Role, and
+                                    log in with Discord or Username &amp; Password.
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <div class="faq-item">
-                        <button type="button" class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4" aria-expanded="false" onclick="toggleFaq(this)">
+                        <button type="button"
+                            class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4"
+                            aria-expanded="false" onclick="toggleFaq(this)">
                             <span class="font-medium text-sm sm:text-[15px] text-white">How do updates work?</span>
                             <span class="faq-icon-wrap">
                                 <i data-lucide="chevron-down" class="w-4 h-4 text-lavender"></i>
@@ -775,24 +901,33 @@
                         </button>
                         <div class="faq-answer">
                             <div>
-                                <div class="pb-5 text-sm text-[#9A9EB2] leading-relaxed border-t border-white/[0.06] mx-6 pt-3.5">
-                                    Pavo Tweak includes a built-in Auto-Updater. Whenever a new build is released, open Pavo Tweak and it automatically downloads, verifies (SHA-256), and relaunches into the latest version.
+                                <div
+                                    class="pb-5 text-sm text-[#9A9EB2] leading-relaxed border-t border-white/[0.06] mx-6 pt-3.5">
+                                    Pavo Tweak includes a built-in Auto-Updater. Whenever a new build is released, open
+                                    Pavo Tweak and it automatically downloads, verifies (SHA-256), and relaunches into
+                                    the latest version.
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <div class="faq-item">
-                        <button type="button" class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4" aria-expanded="false" onclick="toggleFaq(this)">
-                            <span class="font-medium text-sm sm:text-[15px] text-white">Can Pavo Tweak break my PC or cause bans?</span>
+                        <button type="button"
+                            class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4"
+                            aria-expanded="false" onclick="toggleFaq(this)">
+                            <span class="font-medium text-sm sm:text-[15px] text-white">Can Pavo Tweak break my PC or
+                                cause bans?</span>
                             <span class="faq-icon-wrap">
                                 <i data-lucide="chevron-down" class="w-4 h-4 text-lavender"></i>
                             </span>
                         </button>
                         <div class="faq-answer">
                             <div>
-                                <div class="pb-5 text-sm text-[#9A9EB2] leading-relaxed border-t border-white/[0.06] mx-6 pt-3.5">
-                                    No. Every optimization uses native, reversible Windows settings, leaves NVIDIA and anti-cheat services untouched, and includes 1-click Registry Backups &amp; System Restore Points.
+                                <div
+                                    class="pb-5 text-sm text-[#9A9EB2] leading-relaxed border-t border-white/[0.06] mx-6 pt-3.5">
+                                    No. Every optimization uses native, reversible Windows settings, leaves NVIDIA and
+                                    anti-cheat services untouched, and includes 1-click Registry Backups &amp; System
+                                    Restore Points.
                                 </div>
                             </div>
                         </div>
@@ -811,7 +946,8 @@
                     <a href="#community" class="hover:text-white transition-colors">Community</a>
                     <a href="#safety" class="hover:text-white transition-colors">Anti-Cheat</a>
                     <a href="#faq" class="hover:text-white transition-colors">FAQ</a>
-                    <a href="https://discord.gg/k6S6DqSxca" target="_blank" rel="noopener" class="text-lavender hover:text-white transition-colors">Discord</a>
+                    <a href="https://discord.gg/k6S6DqSxca" target="_blank" rel="noopener"
+                        class="text-lavender hover:text-white transition-colors">Discord</a>
                 </div>
             </div>
         </footer>
@@ -820,7 +956,9 @@
     <!-- ===================================================================== -->
     <!-- DOWNLOAD LOADER MODAL (CENSORED UNTIL DISCORD + LICENSE VERIFIED)     -->
     <!-- ===================================================================== -->
-    <div id="download-modal" class="fixed inset-0 z-[105] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md" onclick="closeDownloadModal()">
+    <div id="download-modal"
+        class="fixed inset-0 z-[105] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+        onclick="closeDownloadModal()">
         <div class="dl-modal-shell w-full max-w-[460px] p-6 text-left scale-in" onclick="event.stopPropagation()">
             <div class="flex items-center justify-between pb-4 border-b border-white/[0.07]">
                 <div class="flex items-center gap-2.5">
@@ -832,22 +970,28 @@
                         <p id="dl-status-pill" class="text-[11px] text-[#7a8296] mt-1">Sign in to access the loader</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeDownloadModal()" class="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors" aria-label="Close">
+                <button type="button" onclick="closeDownloadModal()"
+                    class="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors"
+                    aria-label="Close">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <!-- CENSORED LOADER ROW -->
-            <div id="loader-gate" class="loader-locked relative mt-5 rounded-xl border border-white/[0.08] bg-[#101118] overflow-hidden">
+            <div id="loader-gate"
+                class="loader-locked relative mt-5 rounded-xl border border-white/[0.08] bg-[#101118] overflow-hidden">
                 <div class="loader-blur-target p-4 flex flex-col gap-3.5" aria-hidden="true">
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-lavender shrink-0">
+                            <div
+                                class="w-10 h-10 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-lavender shrink-0">
                                 <i data-lucide="terminal" class="w-4 h-4"></i>
                             </div>
                             <div class="min-w-0">
-                                <div id="dl-file-name" class="font-semibold text-sm text-white truncate">PavoTweak.exe</div>
-                                <div id="dl-file-meta" class="text-[11px] text-[#8E92A4] truncate">v1.1.0 · 1.99 MB · Win 10 &amp; 11 x64</div>
+                                <div id="dl-file-name" class="font-semibold text-sm text-white truncate">PavoTweak.exe
+                                </div>
+                                <div id="dl-file-meta" class="text-[11px] text-[#8E92A4] truncate">v1.1.1 · 2.02 MB ·
+                                    Win 10 &amp; 11 x64</div>
                             </div>
                         </div>
                         <button id="dl-real-btn" type="button" disabled onclick="triggerLoaderDownload()"
@@ -856,13 +1000,15 @@
                             <span>Download</span>
                         </button>
                     </div>
-                    <div id="dl-sha-box" class="px-3 py-2 rounded-lg bg-black/40 border border-white/[0.05] font-mono text-[10px] text-[#6d758a] truncate">
+                    <div id="dl-sha-box"
+                        class="px-3 py-2 rounded-lg bg-black/40 border border-white/[0.05] font-mono text-[10px] text-[#6d758a] truncate">
                         SHA-256 · bb5d03f0ac2a9357b1ce876956ba79143d6b348c
                     </div>
                 </div>
 
                 <div class="loader-lock-overlay absolute inset-0 z-20 flex items-center justify-center bg-black/25">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0B0C11]/92 border border-white/[0.14] text-xs font-medium text-white/90 shadow-xl backdrop-blur-md">
+                    <div
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0B0C11]/92 border border-white/[0.14] text-xs font-medium text-white/90 shadow-xl backdrop-blur-md">
                         <i data-lucide="lock" class="w-3.5 h-3.5 text-lavender"></i>
                         <span>Verified license required</span>
                     </div>
@@ -870,15 +1016,18 @@
             </div>
 
             <!-- Verified User Strip -->
-            <div id="dl-verified-user" class="hidden mt-4 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-3">
+            <div id="dl-verified-user"
+                class="hidden mt-4 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <img id="dl-user-avatar" src="" alt="Avatar" class="w-8 h-8 rounded-full border border-white/15 object-cover shrink-0">
+                    <img id="dl-user-avatar" src="" alt="Avatar"
+                        class="w-8 h-8 rounded-full border border-white/15 object-cover shrink-0">
                     <div class="min-w-0">
                         <div id="dl-user-name" class="font-semibold text-xs text-white truncate">User</div>
                         <div id="dl-user-key" class="text-[11px] text-mint truncate">Active</div>
                     </div>
                 </div>
-                <button type="button" onclick="logoutDownloadPortal()" class="text-[11px] font-medium text-white/50 hover:text-white transition-colors shrink-0">
+                <button type="button" onclick="logoutDownloadPortal()"
+                    class="text-[11px] font-medium text-white/50 hover:text-white transition-colors shrink-0">
                     Sign out
                 </button>
             </div>
@@ -888,14 +1037,19 @@
             <div id="dl-auth-actions" class="mt-4 flex flex-col gap-3">
                 <button id="dl-discord-btn" type="button" onclick="startDiscordDownloadAuth()"
                     class="discord-btn w-full py-3 px-4 rounded-full text-sm font-semibold text-white flex items-center justify-center gap-2.5">
-                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                            d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+                    </svg>
                     <span id="dl-discord-btn-text">Continue with Discord</span>
                 </button>
                 <div class="flex items-center justify-between text-[11px] text-[#6d758a] px-0.5">
                     <span>Active key required</span>
                     <div class="flex items-center gap-3">
-                        <a href="#pricing" onclick="closeDownloadModal()" class="hover:text-white transition-colors">Pricing</a>
-                        <a href="https://discord.gg/k6S6DqSxca" target="_blank" rel="noopener" class="hover:text-white transition-colors">Discord</a>
+                        <a href="#pricing" onclick="closeDownloadModal()"
+                            class="hover:text-white transition-colors">Pricing</a>
+                        <a href="https://discord.gg/k6S6DqSxca" target="_blank" rel="noopener"
+                            class="hover:text-white transition-colors">Discord</a>
                     </div>
                 </div>
             </div>
@@ -905,47 +1059,61 @@
     <!-- ===================================================================== -->
     <!-- INSTANT DISCORD CHECKOUT MODAL                                        -->
     <!-- ===================================================================== -->
-    <div id="buy-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md" onclick="closeBuyModal()">
+    <div id="buy-modal"
+        class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+        onclick="closeBuyModal()">
         <div class="dl-modal-shell w-full max-w-md p-7 text-left scale-in" onclick="event.stopPropagation()">
             <div class="flex items-start justify-between gap-4">
                 <div>
-                    <span class="text-[11px] font-mono uppercase tracking-wider text-lavender">Instant Discord Checkout</span>
-                    <h3 id="modal-plan-name" class="mt-1.5 font-display font-bold text-2xl text-white">Pavo Tweak Monthly</h3>
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-lavender">Instant Discord
+                        Checkout</span>
+                    <h3 id="modal-plan-name" class="mt-1.5 font-display font-bold text-2xl text-white">Pavo Tweak
+                        Monthly</h3>
                     <p id="modal-plan-sub" class="text-xs text-[#8E92A4] mt-1">30-day license key · Auto-updates</p>
                 </div>
-                <button type="button" onclick="closeBuyModal()" class="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors" aria-label="Close">
+                <button type="button" onclick="closeBuyModal()"
+                    class="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors"
+                    aria-label="Close">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <div class="mt-5 p-4 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
+            <div
+                class="mt-5 p-4 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
                 <span class="text-xs uppercase tracking-wider text-[#8E92A4] font-medium">Total</span>
-                <span id="modal-plan-price" class="font-display font-bold text-2xl text-white tabular-nums">$14.99</span>
+                <span id="modal-plan-price"
+                    class="font-display font-bold text-2xl text-white tabular-nums">$14.99</span>
             </div>
 
             <ol class="mt-5 space-y-3 text-xs sm:text-sm text-[#B5B8C9]">
                 <li class="flex items-start gap-3">
-                    <span class="w-5 h-5 rounded-full bg-lavender/15 border border-lavender/35 text-lavender font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
-                    <span>Join <strong class="text-white">PAVO SERVICE</strong> on Discord and open the <strong class="text-white">#buy</strong> panel.</span>
+                    <span
+                        class="w-5 h-5 rounded-full bg-lavender/15 border border-lavender/35 text-lavender font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <span>Join <strong class="text-white">PAVO SERVICE</strong> on Discord and open the <strong
+                            class="text-white">#buy</strong> panel.</span>
                 </li>
                 <li class="flex items-start gap-3">
-                    <span class="w-5 h-5 rounded-full bg-lavender/15 border border-lavender/35 text-lavender font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
-                    <span>Click <strong class="text-white">Buy</strong> to open your private ticket and select your plan.</span>
+                    <span
+                        class="w-5 h-5 rounded-full bg-lavender/15 border border-lavender/35 text-lavender font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <span>Click <strong class="text-white">Buy</strong> to open your private ticket and select your
+                        plan.</span>
                 </li>
                 <li class="flex items-start gap-3">
-                    <span class="w-5 h-5 rounded-full bg-lavender/15 border border-lavender/35 text-lavender font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <span
+                        class="w-5 h-5 rounded-full bg-lavender/15 border border-lavender/35 text-lavender font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
                     <span>Receive your key, redeem it for your Customer Role, and download immediately.</span>
                 </li>
             </ol>
 
             <div class="mt-7 flex flex-col gap-2.5">
-                <a href="https://discord.com/channels/1532173407158800464/1584208255339724951" target="_blank" rel="noopener"
-                   class="btn-white-pill w-full py-3 px-5 text-sm flex items-center justify-center gap-2">
+                <a href="https://discord.com/channels/1532173407158800464/1584208255339724951" target="_blank"
+                    rel="noopener"
+                    class="btn-white-pill w-full py-3 px-5 text-sm flex items-center justify-center gap-2">
                     <span>Open Buy Channel</span>
                     <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
                 </a>
                 <a href="https://discord.gg/k6S6DqSxca" target="_blank" rel="noopener"
-                   class="btn-dark-pill w-full py-2.5 px-5 text-xs flex items-center justify-center gap-2">
+                    class="btn-dark-pill w-full py-2.5 px-5 text-xs flex items-center justify-center gap-2">
                     <span>Join Discord Server</span>
                 </a>
             </div>
@@ -1063,7 +1231,7 @@
             dlRealBtn.disabled = false;
             dlStatusPill.className = 'text-[11px] text-mint mt-1';
             dlStatusPill.textContent = 'License verified · Ready to download';
-            document.getElementById('dl-file-meta').textContent = `v${data.version || '1.0.0'} · 1.89 MB · Win 10 & 11 x64`;
+            document.getElementById('dl-file-meta').textContent = `v${data.version || '1.1.1'} · 2.02 MB · Win 10 & 11 x64`;
             document.getElementById('dl-sha-box').textContent = data.sha256 ? `SHA-256 · ${data.sha256}` : 'SHA-256 · Official build';
             document.getElementById('dl-user-avatar').src = data.avatarUrl || 'pavo_tweak_logo.png';
             document.getElementById('dl-user-name').textContent = data.username || 'Verified Customer';
@@ -1147,7 +1315,7 @@
                         dlDiscordBtnText.textContent = 'Continue with Discord';
                         showDlFeedback('error', 'Session expired. Try again.');
                     }
-                } catch {}
+                } catch { }
             }, 1500);
         }
 

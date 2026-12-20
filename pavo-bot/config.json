@@ -72,25 +72,6 @@
     "showSupportCategories": true,
     "categories": [
       {
-        "value": "orbs_pc",
-        "label": "Orbs PC",
-        "emoji": "🖥️",
-        "description": "Purchase Orbs for PC",
-        "productName": "Orbs PC",
-        "channelSuffix": "orbs-pc",
-        "categoryId": "1571585376815030272",
-        "footerText": "Orbs Premium Support"
-      },
-      {
-        "value": "custom_bot",
-        "label": "Custom Discord Bot",
-        "emoji": "🤖",
-        "description": "Custom bot development & hosting",
-        "productName": "Custom Discord Bot",
-        "channelSuffix": "custom-bot",
-        "categoryId": "1571585376815030272"
-      },
-      {
         "value": "pavo_hub_script",
         "label": "Buy Pavo's Hub Script",
         "emoji": "🟦",

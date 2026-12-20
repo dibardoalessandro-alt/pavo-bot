@@ -187,10 +187,17 @@ async function createTicketChannel(interaction, config, productName, channelSuff
     staffPanels.buildTicketConfirmPurchaseButton()
   );
 
-  // Send greeting tagging the user and the first staff role
-  const pingRoleId = Object.values(config.staffRoles).filter(id => id.match(/^\d+$/))[0];
+  // Send greeting tagging the user and ALL staff roles EXCEPT Pavo (1532384602205851749)
+  const staffPingMentions = Object.entries(config.staffRoles || {})
+    .filter(([roleName, id]) =>
+      roleName.toLowerCase() !== 'pavo' &&
+      String(id) !== '1532384602205851749' &&
+      /^\d+$/.test(String(id))
+    )
+    .map(([, id]) => `<@&${id}>`)
+    .join(' ');
   const welcomeMsg = await channel.send({
-    content: `<@${user.id}>${pingRoleId ? ` | <@&${pingRoleId}>` : ''}`,
+    content: `<@${user.id}>${staffPingMentions ? ` | ${staffPingMentions}` : ''}`,
     embeds: [welcomeEmbed],
     components: [row, row2]
   });
@@ -245,8 +252,6 @@ const TICKET_MENU_ORDER = [
   'key_license',
   'report_issue',
   'other_support',
-  'orbs_pc',
-  'custom_bot',
   'pavo_hub_script',
   'general_support',
   'mm_service'

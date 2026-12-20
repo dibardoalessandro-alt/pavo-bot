@@ -779,7 +779,7 @@
 
                             <div class="mt-6 flex items-baseline gap-1.5">
                                 <span class="font-display font-extrabold text-5xl tracking-tight price-metallic">$14.99</span>
-                                <span class="text-xs text-[#9aa8c7]">USD / mo</span>
+                                <span class="text-xs text-[#9aa8c7]">USD · monthly</span>
                             </div>
 
                             <p class="mt-3 text-sm text-[#a6b3d0] leading-relaxed">
@@ -932,15 +932,15 @@
                         Native Windows settings only. Never injects into games and never kills anti-cheat services.
                     </p>
                 </div>
-                <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-medium text-[#b5bfd3]">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm font-medium text-[#b5bfd3]">
                     <span>Riot Vanguard</span>
-                    <span class="text-white/20">/</span>
+                    <span class="w-1 h-1 rounded-full bg-[#818cf8]/60"></span>
                     <span>Easy Anti-Cheat</span>
-                    <span class="text-white/20">/</span>
+                    <span class="w-1 h-1 rounded-full bg-[#818cf8]/60"></span>
                     <span>BattlEye</span>
-                    <span class="text-white/20">/</span>
+                    <span class="w-1 h-1 rounded-full bg-[#818cf8]/60"></span>
                     <span>FACEIT AC</span>
-                    <span class="text-white/20">/</span>
+                    <span class="w-1 h-1 rounded-full bg-[#818cf8]/60"></span>
                     <span>Ricochet</span>
                 </div>
             </div>
@@ -993,7 +993,7 @@
                             <div class="px-6 pb-5 text-sm text-brand-textMuted leading-relaxed">
                                 Click any plan above to open a private Buy Ticket in our Discord server. Once confirmed,
                                 you receive your key immediately, redeem it in the Redeem Panel to get your Customer
-                                Role, and log straight into Pavo Tweak with Discord or Username/Password.
+                                Role, and log straight into Pavo Tweak with Discord or Username or Password.
                             </div>
                         </div>
                     </div>
@@ -1092,7 +1092,7 @@
                                 <div id="dl-file-name" class="font-semibold text-sm text-white truncate">PavoTweak.exe
                                 </div>
                                 <div id="dl-file-meta" class="text-[11px] text-[#8b93a7] truncate">v1.0.0 · 1.89 MB ·
-                                    Win 10/11 x64</div>
+                                    Win 10 &amp; 11 x64</div>
                             </div>
                         </div>
                         <button id="dl-real-btn" type="button" disabled onclick="triggerLoaderDownload()"
@@ -1458,7 +1458,7 @@
             dlStatusPill.className = 'text-[11px] text-[#34c759] mt-1';
             dlStatusPill.textContent = 'License verified · Ready to download';
 
-            document.getElementById('dl-file-meta').textContent = `v${data.version || '1.0.0'} · 1.89 MB · Win 10/11 x64`;
+            document.getElementById('dl-file-meta').textContent = `v${data.version || '1.0.0'} · 1.89 MB · Win 10 &amp; 11 x64`;
             document.getElementById('dl-sha-box').textContent = data.sha256
                 ? `SHA-256 · ${data.sha256}`
                 : 'SHA-256 · Official signed build';

@@ -49,10 +49,37 @@
 
     <style>
         body {
-            background-color: #050505;
+            background-color: #050508;
             color: #ffffff;
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
+        }
+
+        /* Pavo Tweak signature liquid silk-wave full-page background */
+        .pavo-silk-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background: url('app_assets/bg.jpg') center/cover no-repeat;
+            opacity: 0.52;
+            filter: saturate(1.12) contrast(1.06);
+            transform-origin: center center;
+            animation: silkDrift 26s ease-in-out infinite alternate;
+            will-change: transform;
+        }
+        .pavo-silk-vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(80% 60% at 50% 10%, rgba(124, 58, 237, 0.14) 0%, transparent 65%),
+                radial-gradient(90% 85% at 50% 50%, rgba(6, 5, 12, 0.25) 0%, rgba(5, 5, 9, 0.86) 100%);
+        }
+        @keyframes silkDrift {
+            0%   { transform: scale(1.02) translate3d(0, 0, 0); }
+            100% { transform: scale(1.08) translate3d(0, -1.5%, 0); }
         }
 
         /* Clean, human-crafted dark glass pricing cards (Linear / Apple precision) */
@@ -530,7 +557,9 @@
 <body
     class="bg-brand-black text-white overflow-x-hidden font-sans min-h-screen selection:bg-brand-blue/30 selection:text-white">
 
-    <!-- EXACT ORIGINAL INTERACTIVE PARTICLE CONSTELLATION BACKGROUND -->
+    <!-- PAVO TWEAK SIGNATURE LIQUID SILK BACKGROUND + INTERACTIVE PARTICLES -->
+    <div class="pavo-silk-bg"></div>
+    <div class="pavo-silk-vignette"></div>
     <canvas id="particle-bg" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0"></canvas>
 
     <!-- Main Wrapper -->
@@ -1717,7 +1746,7 @@
                 draw() {
                     ctx.beginPath();
                     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-                    ctx.fillStyle = 'rgba(0, 102, 255, 0.35)';
+                    ctx.fillStyle = 'rgba(130, 145, 255, 0.32)';
                     ctx.fill();
                 }
                 update() {
@@ -1756,8 +1785,8 @@
                         let dy = particles[i].y - particles[j].y;
                         let dist = Math.sqrt(dx * dx + dy * dy);
                         if (dist < 100) {
-                            let alpha = ((100 - dist) / 100) * 0.12;
-                            ctx.strokeStyle = `rgba(0, 102, 255, ${alpha})`;
+                            let alpha = ((100 - dist) / 100) * 0.11;
+                            ctx.strokeStyle = `rgba(139, 92, 246, ${alpha})`;
                             ctx.lineWidth = 0.8;
                             ctx.beginPath();
                             ctx.moveTo(particles[i].x, particles[i].y);

@@ -7,6 +7,7 @@ const {
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
+  ChannelType,
   PermissionFlagsBits,
   ContainerBuilder,
   SectionBuilder,
@@ -21,6 +22,9 @@ const db = require('../database');
 const PRODUCT_NAME = 'PavoTweak';
 const REDEEM_CHANNEL_ID = '1584200383046230027';
 const ADMIN_PANEL_CHANNEL_ID = '1584203925555515542';
+const REDEEM_LOG_CHANNEL_ID = '1584209649803071528';
+const BUY_PANEL_CHANNEL_ID = '1584208255339724951';
+const BUY_TICKET_CATEGORY_ID = '1584209726525280286';
 const CUSTOMER_ROLE_ID = '1532476206975553608';
 
 function isAdmin(interaction) {
@@ -172,6 +176,74 @@ async function sendOrUpdateAdminPanel(client) {
   await replaceChannelPanel(client, ADMIN_PANEL_CHANNEL_ID, buildAdminPanelPayload, 'Admin Control Panel');
 }
 
+function buildBuyPanelPayload(guild) {
+  const thumbUrl = guild?.iconURL({ extension: 'png', size: 256 }) || guild?.iconURL({ size: 256 }) || null;
+  const container = new ContainerBuilder();
+
+  const headerText = new TextDisplayBuilder().setContent(
+    `## Buy Pavo Tweak\n` +
+    `Ready to boost your FPS, lower input lag and optimize your PC?\n` +
+    `Click **Buy** below to open a private purchase ticket.`
+  );
+
+  if (thumbUrl) {
+    container.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(headerText)
+        .setThumbnailAccessory(new ThumbnailBuilder().setURL(thumbUrl).setDescription('Pavo Tweak'))
+    );
+  } else {
+    container.addTextDisplayComponents(headerText);
+  }
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  container.addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('tweakkey_buy_btn').setLabel('Buy').setStyle(ButtonStyle.Success)
+    )
+  );
+
+  return { components: [container], flags: MessageFlags.IsComponentsV2 };
+}
+
+async function sendOrUpdateBuyPanel(client) {
+  await replaceChannelPanel(client, BUY_PANEL_CHANNEL_ID, buildBuyPanelPayload, 'Buy Pavo Tweak Panel');
+}
+
+async function sendRedeemLog(client, info) {
+  try {
+    if (!client) return;
+    const channel = await client.channels.fetch(REDEEM_LOG_CHANNEL_ID).catch(() => null);
+    if (!channel || !channel.isTextBased()) return;
+
+    const pc = info.pcInfo || {};
+    const exp = info.expiresAt && info.expiresAt !== 'LIFETIME'
+      ? `<t:${Math.floor(new Date(info.expiresAt).getTime() / 1000)}:F>`
+      : 'Lifetime';
+
+    const embed = new EmbedBuilder()
+      .setTitle(info.title || 'Pavo Tweak — Key Redeemed / Activated')
+      .setColor(0x8B5CF6)
+      .addFields(
+        { name: 'User / Account', value: info.discordId ? `<@${info.discordId}> (${info.username || 'Discord'})` : (info.username || 'Unknown'), inline: true },
+        { name: 'License Key', value: `\`${info.key || 'N/A'}\``, inline: true },
+        { name: 'Expires', value: exp, inline: true },
+        { name: 'HWID', value: `\`${info.hwid || 'Pending 1st PC login'}\``, inline: false },
+        { name: 'PC Name / Windows User', value: pc.pcName ? `${pc.pcName} (${pc.windowsUser || '-'})` : 'Pending PC login', inline: true },
+        { name: 'OS', value: pc.osName || '—', inline: true },
+        { name: 'CPU', value: pc.cpu || '—', inline: false },
+        { name: 'GPU', value: pc.gpu || '—', inline: true },
+        { name: 'RAM', value: pc.ram || '—', inline: true }
+      )
+      .setFooter({ text: `Source: ${info.source || 'Pavo Tweak'}` })
+      .setTimestamp();
+
+    await channel.send({ embeds: [embed] });
+  } catch (err) {
+    console.error('[TWEAKKEY] Failed to send redeem log:', err.message);
+  }
+}
+
 async function removeCustomerRoleIfPresent(guild, discordId, reason) {
   if (!guild || !discordId) return;
   try {
@@ -182,8 +254,84 @@ async function removeCustomerRoleIfPresent(guild, discordId, reason) {
   } catch { }
 }
 
-async function handleButton(interaction) {
+async function handleButton(interaction, config) {
   const id = interaction.customId;
+
+  // --- Buy Panel Button -> Opens private ticket in category 1584209726525280286 ---
+  if (id === 'tweakkey_buy_btn') {
+    await interaction.deferReply({ flags: 64 });
+    const guild = interaction.guild;
+    const user = interaction.user;
+    if (!guild) return interaction.editReply({ content: 'This button can only be used inside the server.' });
+
+    const safeName = user.username.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || 'user';
+    const existing = guild.channels.cache.find(c =>
+      c.parentId === BUY_TICKET_CATEGORY_ID &&
+      c.type === ChannelType.GuildText &&
+      c.topic && c.topic.includes(`(${user.id})`)
+    );
+    if (existing) {
+      return interaction.editReply({ content: `You already have an open purchase ticket: <#${existing.id}>` });
+    }
+
+    const staffRoleIds = Object.values(config?.staffRoles || {}).filter(rid => /^\d+$/.test(String(rid)));
+    const permOverwrites = [
+      { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+      { id: user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory] },
+      { id: interaction.client.user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ReadMessageHistory] }
+    ];
+    for (const rid of staffRoleIds) {
+      if (guild.roles.cache.has(rid)) {
+        permOverwrites.push({
+          id: rid,
+          allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.ReadMessageHistory]
+        });
+      }
+    }
+
+    const channel = await guild.channels.create({
+      name: `buy-tweak-${safeName}`,
+      type: ChannelType.GuildText,
+      parent: BUY_TICKET_CATEGORY_ID,
+      topic: `Support Ticket | Creator: ${user.username} (${user.id}) | Product: Pavo Tweak`,
+      permissionOverwrites: permOverwrites
+    });
+
+    // Ping all staff roles EXCEPT Pavo (1532384602205851749)
+    const staffMentions = Object.entries(config?.staffRoles || {})
+      .filter(([roleName, rid]) => roleName.toLowerCase() !== 'pavo' && String(rid) !== '1532384602205851749' && /^\d+$/.test(String(rid)))
+      .map(([, rid]) => `<@&${rid}>`)
+      .join(' ');
+
+    const welcomeEmbed = new EmbedBuilder()
+      .setTitle('Pavo Tweak — Purchase Ticket')
+      .setColor(0x8B5CF6)
+      .setDescription(
+        `Welcome <@${user.id}>!\n\n` +
+        `Our team will assist you with purchasing **Pavo Tweak** shortly.\n` +
+        `Please let us know which plan you want (**Lifetime / 30 Days / 7 Days**) and your preferred payment method.`
+      )
+      .setFooter({ text: 'Pavo Tweak Official Store' })
+      .setTimestamp();
+
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('ticket_claim').setLabel('Claim').setEmoji('📥').setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId('ticket_close').setLabel('Close').setEmoji('🔒').setStyle(ButtonStyle.Danger)
+    );
+
+    const welcomeMsg = await channel.send({
+      content: `<@${user.id}>${staffMentions ? ` | ${staffMentions}` : ''}`,
+      embeds: [welcomeEmbed],
+      components: [row]
+    });
+
+    await db.createTicket(channel.id, user.id, user.username, welcomeMsg.id, {
+      kind: 'purchase',
+      product: 'Pavo Tweak'
+    });
+
+    return interaction.editReply({ content: `Your purchase ticket has been created: <#${channel.id}>` });
+  }
 
   // --- Customer Panel Buttons ---
   if (id === 'tweakkey_redeem_btn') {
@@ -526,6 +674,16 @@ async function handleModal(interaction) {
     }
 
     const exp = res.license.expiresAt ? `<t:${Math.floor(new Date(res.license.expiresAt).getTime() / 1000)}:F>` : 'Lifetime';
+    await sendRedeemLog(interaction.client, {
+      title: 'Key Redeemed on Discord',
+      discordId: interaction.user.id,
+      username: interaction.user.tag,
+      key: res.license.key,
+      expiresAt: res.license.expiresAt || 'LIFETIME',
+      hwid: res.license.hwid || '',
+      source: 'Discord Redeem Panel'
+    });
+
     const embed = new EmbedBuilder()
       .setTitle('Pavo Tweak License Activated')
       .setColor(0x4ADE80)
@@ -756,9 +914,14 @@ async function handleModal(interaction) {
 module.exports = {
   REDEEM_CHANNEL_ID,
   ADMIN_PANEL_CHANNEL_ID,
+  REDEEM_LOG_CHANNEL_ID,
+  BUY_PANEL_CHANNEL_ID,
+  BUY_TICKET_CATEGORY_ID,
   CUSTOMER_ROLE_ID,
   sendOrUpdateRedeemPanel,
   sendOrUpdateAdminPanel,
+  sendOrUpdateBuyPanel,
+  sendRedeemLog,
   handleButton,
   handleModal,
   data: new SlashCommandBuilder()

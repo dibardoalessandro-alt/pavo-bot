@@ -1,6 +1,7 @@
 const http = require('http');
 const crypto = require('crypto');
 const db = require('./database');
+const pavoTweakKey = require('./commands/pavoTweakKey');
 
 /**
  * Pavo OAuth2 & Verification Web Server
@@ -233,6 +234,20 @@ class OAuthServer {
             const signId = (result.license?.key || String(body.key || body.username || '')).trim().toUpperCase();
             const sig = this.signTweakResponse(result.valid, signId, hwid, expires, ts);
 
+            // Invia log completo con HWID + Info PC al canale 1584209649803071528 quando la key viene registrata/attivata
+            if (result.valid && (pathname === '/api/tweak/register' || result.code === 'ACTIVATED')) {
+              pavoTweakKey.sendRedeemLog(this.client, {
+                title: pathname === '/api/tweak/register' ? 'Account Registered & Key Activated' : 'Key Activated on PC',
+                discordId: result.license?.discordId || null,
+                username: result.username || result.license?.boundUsername || result.license?.discordTag || '',
+                key: result.license?.key || '',
+                expiresAt: expires,
+                hwid,
+                pcInfo: body.pcInfo || {},
+                source: pathname === '/api/tweak/register' ? 'Pavo Tweak Register' : 'Pavo Tweak App'
+              }).catch(() => { });
+            }
+
             res.writeHead(result.valid ? 200 : 403, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({
               valid: result.valid,
@@ -256,6 +271,8 @@ class OAuthServer {
       if (pathname === '/api/tweak/discord/start' && req.method === 'GET') {
         const state = String(query.state || '').trim();
         const hwid = String(query.hwid || '').trim().toUpperCase();
+        let pcInfo = {};
+        try { if (query.pc) pcInfo = JSON.parse(Buffer.from(String(query.pc), 'base64url').toString('utf8')); } catch { }
         if (!state.startsWith('tweak_') || !hwid) {
           res.writeHead(400, { 'Content-Type': 'text/plain' });
           return res.end('Invalid Discord login request.');
@@ -266,7 +283,7 @@ class OAuthServer {
         for (const [k, v] of this.tweakDiscordSessions.entries()) {
           if (now - v.createdAt > 10 * 60 * 1000) this.tweakDiscordSessions.delete(k);
         }
-        this.tweakDiscordSessions.set(state, { hwid, status: 'pending', result: null, createdAt: now });
+        this.tweakDiscordSessions.set(state, { hwid, pcInfo, status: 'pending', result: null, createdAt: now });
 
         const clientId = this.getClientId();
         const redirectUri = this.getRedirectUri(req);
@@ -410,6 +427,16 @@ class OAuthServer {
 
       if (verify.valid && verify.license) {
         await db.updateTweakLicenseAvatar(verify.license.key, avatarUrl, userData.global_name || userData.username);
+        pavoTweakKey.sendRedeemLog(this.client, {
+          title: 'Discord Login & PC Hardware Bound',
+          discordId: userData.id,
+          username: userData.global_name || userData.username,
+          key: verify.license.key,
+          expiresAt: verify.license.expiresAt || 'LIFETIME',
+          hwid: sess.hwid,
+          pcInfo: sess.pcInfo || {},
+          source: 'Discord OAuth2 Login'
+        }).catch(() => { });
       }
 
       const ts = Date.now();

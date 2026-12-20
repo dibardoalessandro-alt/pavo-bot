@@ -239,10 +239,11 @@ client.once('ready', async () => {
     console.error('❌ Failed to initialize giveaway scheduler:', giveawayErr);
   }
 
-  // Send or update Pavo Tweak Customer Redeem Panel (1584200383046230027) & Admin Panel (1584203925555515542)
+  // Send or update Pavo Tweak Customer Redeem Panel, Admin Panel & Buy Panel
   try {
     await pavoTweakKeyCmd.sendOrUpdateRedeemPanel(client);
     await pavoTweakKeyCmd.sendOrUpdateAdminPanel(client);
+    await pavoTweakKeyCmd.sendOrUpdateBuyPanel(client);
   } catch (panelErr) {
     console.error('❌ Failed to send Pavo Tweak panels:', panelErr);
   }
@@ -442,10 +443,10 @@ client.on('interactionCreate', async interaction => {
       }
     }
 
-    // Pavo Tweak Redeem Key Panel Buttons
+    // Pavo Tweak Redeem Key, Admin & Buy Panel Buttons
     else if (customId.startsWith('tweakkey_')) {
       try {
-        await pavoTweakKeyCmd.handleButton(interaction);
+        await pavoTweakKeyCmd.handleButton(interaction, config);
       } catch (err) {
         console.error('Error handling tweakkey button:', err);
         const errMsg = { content: `❌ Error: ${err.message}`, ephemeral: true };

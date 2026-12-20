@@ -266,19 +266,49 @@ async function handleButton(interaction) {
       await interaction.deferReply({ flags: 64 });
       const all = await db.getAllKeys({ product: PRODUCT_NAME });
       if (all.length === 0) return interaction.editReply({ content: 'No Pavo Tweak keys in database yet.' });
+
       const active = all.filter(k => k.status === 'ACTIVE').length;
       const banned = all.filter(k => k.status === 'REVOKED').length;
-      const lines = all.slice(0, 20).map(k => {
-        const st = k.status === 'REVOKED' ? '🔴 BANNED' : k.status === 'EXPIRED' ? '🟠 EXPIRED' : (k.hwid ? '🟢 BOUND' : k.discordId ? '🟣 REDEEMED' : '⚪ UNUSED');
-        const exp = k.expiresAt ? `<t:${Math.floor(new Date(k.expiresAt).getTime() / 1000)}:R>` : (k.durationDays ? `${k.durationDays}d (starts on redeem)` : 'Lifetime');
-        return `\`${k.key}\` · ${st} · ${exp}`;
+      const expired = all.filter(k => k.status === 'EXPIRED').length;
+
+      const lines = all.map(k => {
+        const st = k.status === 'REVOKED' ? 'BANNED' : k.status === 'EXPIRED' ? 'EXPIRED' : (k.hwid ? 'BOUND' : k.discordId ? 'REDEEMED' : 'UNUSED');
+        const exp = k.expiresAt ? new Date(k.expiresAt).toISOString().slice(0, 10) : (k.durationDays ? `${k.durationDays}d (on redeem)` : 'LIFETIME');
+        const who = k.discordTag || k.boundUsername || '-';
+        return `${k.key} | ${st} | ${exp} | User: ${who} | HWID: ${k.hwid || '-'}`;
       });
-      const embed = new EmbedBuilder()
-        .setTitle(`Pavo Tweak Keys — ${all.length} Total (${active} Active, ${banned} Banned)`)
+
+      const preview = all.slice(0, 20).map(k => {
+        const st = k.status === 'REVOKED' ? '🔴 BANNED' : k.status === 'EXPIRED' ? '🟠 EXPIRED' : (k.hwid ? '🟢 BOUND' : k.discordId ? '🟣 REDEEMED' : '⚪ UNUSED');
+        const exp = k.expiresAt ? `<t:${Math.floor(new Date(k.expiresAt).getTime() / 1000)}:R>` : (k.durationDays ? `${k.durationDays}d (on redeem)` : 'Lifetime');
+        return `\`${k.key}\` · ${st} · ${exp}`;
+      }).join('\n');
+
+      const dmEmbed = new EmbedBuilder()
+        .setTitle(`Pavo Tweak Keys List — ${all.length} Total`)
         .setColor(0x8B5CF6)
-        .setDescription(lines.join('\n'))
-        .setFooter({ text: all.length > 20 ? `Showing latest 20 of ${all.length}` : `Total: ${all.length}` });
-      return interaction.editReply({ embeds: [embed] });
+        .setDescription(preview)
+        .addFields(
+          { name: 'Active', value: String(active), inline: true },
+          { name: 'Banned', value: String(banned), inline: true },
+          { name: 'Expired', value: String(expired), inline: true }
+        )
+        .setTimestamp();
+
+      const dmPayload = { embeds: [dmEmbed] };
+      if (all.length > 0) {
+        dmPayload.files = [{
+          attachment: Buffer.from(lines.join('\n'), 'utf8'),
+          name: `pavo_tweak_keys_${new Date().toISOString().slice(0, 10)}.txt`
+        }];
+      }
+
+      try {
+        await interaction.user.send(dmPayload);
+        return interaction.editReply({ content: `✅ Full list of **${all.length}** keys has been sent to your **DMs** (with complete \`.txt\` export)!` });
+      } catch {
+        return interaction.editReply({ content: `⚠️ Could not DM you (DMs closed). Showing latest keys here:`, embeds: [dmEmbed] });
+      }
     }
 
     if (id === 'tweakkey_admin_ban') {
@@ -514,7 +544,17 @@ async function handleModal(interaction) {
   if (id === 'tweakkey_admin_unblacklist_modal') {
     const target = interaction.fields.getTextInputValue('target').trim();
     const res = await db.unblacklistTweakTarget(target);
-    return interaction.editReply({ content: res.success ? `Removed \`${target}\` from the blacklist.` : `\`${target}\` was not in the blacklist.` });
+    if (!res.success) return interaction.editReply({ content: `\`${target}\` was not in the blacklist.` });
+
+    if (!res.isHwid && res.restoredCount > 0 && interaction.guild) {
+      try {
+        const member = await interaction.guild.members.fetch(res.targetId).catch(() => null);
+        if (member?.roles) await member.roles.add(CUSTOMER_ROLE_ID, 'Unblacklisted by Admin');
+      } catch { }
+    }
+    return interaction.editReply({
+      content: `✅ Removed \`${target}\` from the blacklist and restored **${res.restoredCount}** active key(s).`
+    });
   }
 
   if (id === 'tweakkey_admin_resethwid_modal') {

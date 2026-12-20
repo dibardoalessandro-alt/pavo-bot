@@ -970,8 +970,8 @@ async function getKey(key) {
   const record = dbData.licenses[k];
   if (!record) return null;
 
-  if (record.status === 'ACTIVE' && record.expiresAt) {
-    if (new Date(record.expiresAt) < new Date()) {
+  if ((record.status === 'ACTIVE' || record.status === 'REDEEMED') && record.expiresAt) {
+    if (new Date(record.expiresAt) <= new Date()) {
       record.status = 'EXPIRED';
       storage.upsertJsonRow('licenses', 'key_str', k, record);
     }
@@ -1088,12 +1088,30 @@ async function blacklistTweakTarget(target, bannedBy, reason = 'Blacklisted by A
 async function unblacklistTweakTarget(target) {
   const clean = String(target || '').trim();
   const isHwid = clean.toUpperCase().startsWith('PAVO-');
-  const key = isHwid ? `HWID:${clean.toUpperCase()}` : `USER:${clean.replace(/[<@!>]/g, '')}`;
+  const cleanId = clean.replace(/[<@!>]/g, '');
+  const key = isHwid ? `HWID:${clean.toUpperCase()}` : `USER:${cleanId}`;
   const bl = await getTweakBlacklist();
   if (!bl[key]) return { success: false };
   delete bl[key];
   await setServerConfig('tweak_blacklist', bl);
-  return { success: true };
+
+  // Riattiva automaticamente le key che erano state revocate per via della blacklist (se non scadute)
+  let restoredCount = 0;
+  for (const rec of Object.values(dbData.licenses || {})) {
+    const matchUser = !isHwid && (rec.discordId === cleanId || rec.redeemedBy === cleanId);
+    const matchHwid = isHwid && rec.hwid && rec.hwid.toUpperCase() === clean.toUpperCase();
+    if ((matchUser || matchHwid) && rec.status === 'REVOKED' && String(rec.revocationReason || '').startsWith('Blacklisted:')) {
+      const expired = rec.expiresAt && new Date(rec.expiresAt) <= new Date();
+      rec.status = expired ? 'EXPIRED' : 'ACTIVE';
+      rec.revokedBy = null;
+      rec.revocationReason = null;
+      rec.revokedAt = null;
+      storage.upsertJsonRow('licenses', 'key_str', rec.key, rec);
+      if (!expired) restoredCount++;
+    }
+  }
+
+  return { success: true, isHwid, targetId: cleanId, restoredCount };
 }
 
 async function extendTweakKeyDays(keyStr, extraDays) {

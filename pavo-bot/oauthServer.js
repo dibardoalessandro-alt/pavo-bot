@@ -216,7 +216,10 @@ class OAuthServer {
           changelog: 'Initial release',
           mandatory: false
         };
-        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.writeHead(200, {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*'
+        });
         return res.end(JSON.stringify(rel));
       }
 
@@ -283,10 +286,11 @@ class OAuthServer {
 
       if (pathname === '/api/tweak/discord/start' && req.method === 'GET') {
         const state = String(query.state || '').trim();
+        const isWeb = state.startsWith('tweakweb_');
         const hwid = String(query.hwid || '').trim().toUpperCase();
         let pcInfo = {};
         try { if (query.pc) pcInfo = JSON.parse(Buffer.from(String(query.pc), 'base64url').toString('utf8')); } catch { }
-        if (!state.startsWith('tweak_') || !hwid) {
+        if ((!state.startsWith('tweak_') && !isWeb) || (!isWeb && !hwid)) {
           res.writeHead(400, { 'Content-Type': 'text/plain' });
           return res.end('Invalid Discord login request.');
         }
@@ -296,7 +300,7 @@ class OAuthServer {
         for (const [k, v] of this.tweakDiscordSessions.entries()) {
           if (now - v.createdAt > 10 * 60 * 1000) this.tweakDiscordSessions.delete(k);
         }
-        this.tweakDiscordSessions.set(state, { hwid, pcInfo, status: 'pending', result: null, createdAt: now });
+        this.tweakDiscordSessions.set(state, { hwid, isWeb, pcInfo, status: 'pending', result: null, createdAt: now });
 
         const clientId = this.getClientId();
         const redirectUri = this.getRedirectUri(req);
@@ -308,7 +312,10 @@ class OAuthServer {
       if (pathname === '/api/tweak/discord/poll' && req.method === 'GET') {
         const state = String(query.state || '').trim();
         const sess = this.tweakDiscordSessions.get(state);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.writeHead(200, {
+          'Content-Type': 'application/json',
+          'Access-Control-Allow-Origin': '*'
+        });
         if (!sess) {
           return res.end(JSON.stringify({ status: 'expired' }));
         }
@@ -433,10 +440,81 @@ class OAuthServer {
       const userData = await userRes.json();
       if (!userRes.ok || !userData.id) throw new Error('Failed to fetch Discord profile.');
 
-      const verify = await db.verifyDiscordTweakAccess(userData.id, sess.hwid);
       const avatarUrl = userData.avatar
         ? `https://cdn.discordapp.com/avatars/${userData.id}/${userData.avatar}.png?size=128`
         : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(userData.id) >> 22n) % 6}.png`;
+
+      // Web Download Portal verification (does NOT touch or bind PC HWID)
+      if (sess.isWeb) {
+        const displayName = userData.global_name || userData.username;
+        const bl = await db.isTweakBlacklisted(userData.id);
+        const rec = await db.getDiscordTweakLicense(userData.id);
+        let webValid = false;
+        let webCode = 'NO_LICENSE';
+        let webMessage = 'No active Pavo Tweak license key found for this Discord account. Redeem your key in Discord first!';
+
+        if (bl) {
+          webCode = 'BLACKLISTED';
+          webMessage = 'Your Discord account is blacklisted from Pavo Tweak.';
+        } else if (rec) {
+          if (rec.revoked) {
+            webCode = 'BANNED';
+            webMessage = 'Your license key has been banned/revoked by an administrator.';
+          } else if (rec.frozen) {
+            webCode = 'FROZEN';
+            webMessage = 'Your license key is currently frozen. Contact support in Discord.';
+          } else if (rec.expiresAt && rec.expiresAt !== 'LIFETIME' && new Date(rec.expiresAt).getTime() <= Date.now()) {
+            webCode = 'EXPIRED';
+            webMessage = 'Your license key has expired. Renew on Discord to unlock downloads.';
+          } else {
+            webValid = true;
+            webCode = 'OK';
+            webMessage = 'License verified! Loader download unlocked.';
+          }
+        }
+
+        const rel = webValid
+          ? ((await db.getServerConfig('tweak_release', null)) || { version: '1.0.0', downloadUrl: '', sha256: '' })
+          : null;
+
+        const maskedKey = rec?.key
+          ? rec.key.slice(0, 9) + '-****-' + rec.key.slice(-4)
+          : '';
+
+        sess.status = 'done';
+        sess.result = {
+          valid: webValid,
+          code: webCode,
+          message: webMessage,
+          username: displayName,
+          avatarUrl,
+          keyMasked: maskedKey,
+          expiresAt: rec?.expiresAt || '',
+          version: rel?.version || '1.0.0',
+          downloadUrl: rel?.downloadUrl || '',
+          sha256: rel?.sha256 || ''
+        };
+
+        if (webValid) {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          return res.end(this.renderLayout('Download Unlocked', `
+            <div class="status-icon ok">✅</div>
+            <h1>License Verified, ${this.escapeHtml(displayName)}!</h1>
+            <p class="subtitle">The Pavo Tweak Loader is now unlocked on the website. You can close this tab.</p>
+            <script>setTimeout(function(){ try { window.close(); } catch(e){} }, 1200);</script>
+          `));
+        } else {
+          res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' });
+          return res.end(this.renderLayout('Download Locked', `
+            <div class="status-icon error">🔒</div>
+            <h1>License Required</h1>
+            <p class="subtitle">${this.escapeHtml(webMessage)}</p>
+            <script>setTimeout(function(){ try { window.close(); } catch(e){} }, 2500);</script>
+          `));
+        }
+      }
+
+      const verify = await db.verifyDiscordTweakAccess(userData.id, sess.hwid);
 
       if (verify.valid && verify.license) {
         await db.updateTweakLicenseAvatar(verify.license.key, avatarUrl, userData.global_name || userData.username);
@@ -525,7 +603,7 @@ class OAuthServer {
     }
 
     // Flusso dedicato Login Discord per Pavo Tweak Desktop App
-    if (String(state).startsWith('tweak_')) {
+    if (String(state).startsWith('tweak_') || String(state).startsWith('tweakweb_')) {
       return this.handleTweakDiscordCallback(req, res, code, state);
     }
 

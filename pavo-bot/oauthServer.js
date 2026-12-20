@@ -239,6 +239,7 @@ class OAuthServer {
               code: result.code,
               message: result.message,
               username: result.username || result.license?.boundUsername || result.license?.discordTag || '',
+              avatarUrl: result.license?.discordAvatarUrl || '',
               key: result.license?.key || '',
               expiresAt: expires,
               ts,
@@ -403,6 +404,14 @@ class OAuthServer {
       if (!userRes.ok || !userData.id) throw new Error('Failed to fetch Discord profile.');
 
       const verify = await db.verifyDiscordTweakAccess(userData.id, sess.hwid);
+      const avatarUrl = userData.avatar
+        ? `https://cdn.discordapp.com/avatars/${userData.id}/${userData.avatar}.png?size=128`
+        : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(userData.id) >> 22n) % 6}.png`;
+
+      if (verify.valid && verify.license) {
+        await db.updateTweakLicenseAvatar(verify.license.key, avatarUrl, userData.global_name || userData.username);
+      }
+
       const ts = Date.now();
       const expires = verify.license?.expiresAt || 'LIFETIME';
       const key = verify.license?.key || '';
@@ -414,6 +423,7 @@ class OAuthServer {
         code: verify.code,
         message: verify.message,
         username: userData.global_name || userData.username,
+        avatarUrl,
         key,
         expiresAt: expires,
         ts,

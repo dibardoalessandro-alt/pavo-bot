@@ -1439,6 +1439,14 @@ async function getDiscordTweakLicense(discordId) {
   return active || mine[0];
 }
 
+async function updateTweakLicenseAvatar(keyStr, avatarUrl, displayName) {
+  const rec = await getKey(keyStr);
+  if (!rec) return;
+  rec.discordAvatarUrl = avatarUrl;
+  if (displayName) rec.discordTag = displayName;
+  storage.upsertJsonRow('licenses', 'key_str', rec.key, rec);
+}
+
 async function verifyDiscordTweakAccess(discordId, hwid) {
   const rec = await getDiscordTweakLicense(discordId);
   if (!rec) {
@@ -1888,6 +1896,7 @@ module.exports = {
   loginTweakAccount,
   redeemTweakKeyForDiscord,
   getDiscordTweakLicense,
+  updateTweakLicenseAvatar,
   verifyDiscordTweakAccess,
   getTweakBlacklist,
   isTweakBlacklisted,

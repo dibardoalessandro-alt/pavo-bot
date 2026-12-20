@@ -1,15 +1,19 @@
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pavo Tweak — Ultimate Windows Gaming &amp; Latency Optimizer</title>
-    <meta name="description" content="Pavo Tweak: Verified BIOS &amp; Kernel optimizations, 21 Gaming tweaks, 100+ safe background process reduction, Network &amp; Ping boost, and 1-click backup for Windows 10 &amp; 11.">
+    <meta name="description"
+        content="Pavo Tweak: Verified BIOS &amp; Kernel optimizations, 21 Gaming tweaks, 100+ safe background process reduction, Network &amp; Ping boost, and 1-click backup for Windows 10 &amp; 11.">
 
     <!-- Google Fonts: Inter for UI, Outfit for headings -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800;900&display=swap"
+        rel="stylesheet">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -60,8 +64,8 @@
             -webkit-backdrop-filter: blur(20px);
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
             transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                        border-color 0.3s ease,
-                        box-shadow 0.3s ease;
+                border-color 0.3s ease,
+                box-shadow 0.3s ease;
         }
 
         .plan-card:hover {
@@ -89,8 +93,8 @@
             background: #0066FF;
             box-shadow: 0 8px 24px rgba(0, 102, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
             transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                        background-color 0.2s ease,
-                        box-shadow 0.2s ease;
+                background-color 0.2s ease,
+                box-shadow 0.2s ease;
         }
 
         .plan-cta:hover {
@@ -107,8 +111,8 @@
             background: rgba(255, 255, 255, 0.07);
             border: 1px solid rgba(255, 255, 255, 0.12);
             transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                        background-color 0.2s ease,
-                        border-color 0.2s ease;
+                background-color 0.2s ease,
+                border-color 0.2s ease;
         }
 
         .plan-cta-secondary:hover {
@@ -147,8 +151,8 @@
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
             transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                        border-color 0.3s ease,
-                        box-shadow 0.3s ease;
+                border-color 0.3s ease,
+                box-shadow 0.3s ease;
         }
 
         .feature-card:hover {
@@ -167,7 +171,7 @@
             grid-template-rows: 1fr;
         }
 
-        .faq-answer > div {
+        .faq-answer>div {
             overflow: hidden;
         }
 
@@ -186,6 +190,7 @@
             align-items: center;
             justify-content: center;
         }
+
         .pavo-logo-spin {
             will-change: transform;
             transform-style: preserve-3d;
@@ -193,13 +198,20 @@
             animation: pavoSpin3D 3.4s linear infinite;
             filter: drop-shadow(0 0 10px rgba(77, 148, 255, 0.55)) drop-shadow(0 0 18px rgba(155, 77, 255, 0.35));
         }
+
         .pavo-logo-stage:hover .pavo-logo-spin {
             animation-duration: 1.6s;
             filter: drop-shadow(0 0 14px rgba(77, 148, 255, 0.8)) drop-shadow(0 0 24px rgba(168, 85, 247, 0.55));
         }
+
         @keyframes pavoSpin3D {
-            0%   { transform: rotateY(0deg) translateZ(0); }
-            100% { transform: rotateY(360deg) translateZ(0); }
+            0% {
+                transform: rotateY(0deg) translateZ(0);
+            }
+
+            100% {
+                transform: rotateY(360deg) translateZ(0);
+            }
         }
 
         /* Minimalist Censored Loader Modal (clean Linear/Apple aesthetic) */
@@ -209,37 +221,46 @@
             border-radius: 20px;
             box-shadow: 0 32px 90px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }
+
         .loader-blur-target {
             transition: filter 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
         }
+
         .loader-locked .loader-blur-target {
             filter: blur(5.5px) brightness(0.72);
             pointer-events: none !important;
             user-select: none !important;
             -webkit-user-select: none !important;
         }
+
         .loader-lock-overlay {
             transition: opacity 0.3s ease, visibility 0.3s ease;
         }
+
         .loader-unlocked .loader-lock-overlay {
             opacity: 0;
             visibility: hidden;
             pointer-events: none;
         }
+
         .discord-btn {
             background: #5865F2;
             transition: background-color 0.2s ease, transform 0.2s ease;
         }
+
         .discord-btn:hover {
             background: #4752c4;
             transform: translateY(-1px);
         }
+
         .discord-btn:active {
             transform: translateY(0);
         }
     </style>
 </head>
-<body class="bg-brand-black text-white overflow-x-hidden font-sans min-h-screen selection:bg-brand-blue/30 selection:text-white">
+
+<body
+    class="bg-brand-black text-white overflow-x-hidden font-sans min-h-screen selection:bg-brand-blue/30 selection:text-white">
 
     <!-- EXACT ORIGINAL INTERACTIVE PARTICLE CONSTELLATION BACKGROUND -->
     <canvas id="particle-bg" class="fixed top-0 left-0 w-full h-full pointer-events-none z-0"></canvas>
@@ -255,9 +276,11 @@
                 <!-- Brand -->
                 <a href="#top" class="flex items-center gap-2.5 group">
                     <span class="pavo-logo-stage w-10 h-10">
-                        <img src="pavo_tweak_logo.png" alt="Pavo Service Logo" class="pavo-logo-spin w-9 h-9 object-contain">
+                        <img src="pavo_tweak_logo.png" alt="Pavo Service Logo"
+                            class="pavo-logo-spin w-9 h-9 object-contain">
                     </span>
-                    <span class="font-display font-extrabold text-xl tracking-tight text-white">Pavo <span class="text-[#4D94FF]">Service</span></span>
+                    <span class="font-display font-extrabold text-xl tracking-tight text-white">Pavo <span
+                            class="text-[#4D94FF]">Service</span></span>
                 </a>
 
                 <!-- Desktop Nav -->
@@ -271,28 +294,32 @@
                 <!-- Actions -->
                 <div class="flex items-center gap-3">
                     <a href="https://discord.gg/EyWNhQQSkX" target="_blank" rel="noopener"
-                       class="hidden sm:inline-flex items-center gap-2 text-xs font-semibold text-white/90 hover:text-white px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] transition-all">
+                        class="hidden sm:inline-flex items-center gap-2 text-xs font-semibold text-white/90 hover:text-white px-4 py-2.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.09] transition-all">
                         <i data-lucide="message-square" class="w-3.5 h-3.5 text-[#6ea8ff]"></i>
                         Discord
                     </a>
                     <a href="#pricing"
-                       class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white px-5 py-2.5 rounded-full plan-cta">
+                        class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white px-5 py-2.5 rounded-full plan-cta">
                         Get Pavo Tweak
                         <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </a>
-                    <button id="mobile-menu-btn" class="md:hidden p-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-white" aria-label="Toggle Menu">
+                    <button id="mobile-menu-btn"
+                        class="md:hidden p-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-white"
+                        aria-label="Toggle Menu">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
                 </div>
             </div>
 
             <!-- Mobile Nav Drawer -->
-            <div id="mobile-menu" class="hidden md:hidden border-t border-brand-border bg-brand-card/95 backdrop-blur-xl px-6 py-5 flex flex-col gap-4 text-sm font-medium">
+            <div id="mobile-menu"
+                class="hidden md:hidden border-t border-brand-border bg-brand-card/95 backdrop-blur-xl px-6 py-5 flex flex-col gap-4 text-sm font-medium">
                 <a href="#pricing" class="text-white/85 hover:text-white mobile-nav-link">Pricing</a>
                 <a href="#features" class="text-white/85 hover:text-white mobile-nav-link">Features</a>
                 <a href="#safety" class="text-white/85 hover:text-white mobile-nav-link">Anti-Cheat Safe</a>
                 <a href="#faq" class="text-white/85 hover:text-white mobile-nav-link">FAQ</a>
-                <a href="https://discord.gg/EyWNhQQSkX" target="_blank" rel="noopener" class="text-[#6ea8ff] font-semibold">Join Discord Server →</a>
+                <a href="https://discord.gg/EyWNhQQSkX" target="_blank" rel="noopener"
+                    class="text-[#6ea8ff] font-semibold">Join Discord Server →</a>
             </div>
         </header>
 
@@ -301,59 +328,74 @@
         <!-- ================================================================= -->
         <section id="top" class="relative pt-20 pb-16 sm:pt-28 sm:pb-20 px-5 sm:px-8 overflow-hidden">
             <!-- Exact original subtle blue glow accent -->
-            <div class="absolute top-[10%] left-1/2 -translate-x-1/2 w-[620px] h-[420px] bg-brand-blue/10 rounded-full blur-[140px] pointer-events-none z-0"></div>
+            <div
+                class="absolute top-[10%] left-1/2 -translate-x-1/2 w-[620px] h-[420px] bg-brand-blue/10 rounded-full blur-[140px] pointer-events-none z-0">
+            </div>
 
             <div class="relative z-10 max-w-5xl mx-auto text-center flex flex-col items-center">
                 <!-- Download Tweak Pill Trigger -->
                 <button type="button" onclick="openDownloadModal()"
-                        class="group inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-brand-blue/15 hover:bg-brand-blue/25 border border-brand-blue/40 hover:border-[#6ea8ff]/70 text-xs sm:text-sm font-semibold text-white tracking-wide mb-7 shadow-[0_0_24px_rgba(0,102,255,0.22)] hover:shadow-[0_0_32px_rgba(0,102,255,0.4)] transition-all">
-                    <i data-lucide="download" class="w-4 h-4 text-[#5CA0FF] group-hover:translate-y-0.5 transition-transform"></i>
+                    class="group inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-brand-blue/15 hover:bg-brand-blue/25 border border-brand-blue/40 hover:border-[#6ea8ff]/70 text-xs sm:text-sm font-semibold text-white tracking-wide mb-7 shadow-[0_0_24px_rgba(0,102,255,0.22)] hover:shadow-[0_0_32px_rgba(0,102,255,0.4)] transition-all">
+                    <i data-lucide="download"
+                        class="w-4 h-4 text-[#5CA0FF] group-hover:translate-y-0.5 transition-transform"></i>
                     <span>Download Tweak</span>
-                    <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/10 text-[#98c2ff] border border-white/10">
+                    <span
+                        class="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-white/10 text-[#98c2ff] border border-white/10">
                         <i data-lucide="lock" class="w-2.5 h-2.5"></i>
                         Loader
                     </span>
                 </button>
 
                 <!-- Headline -->
-                <h1 class="font-display font-extrabold text-4xl sm:text-6xl lg:text-[68px] leading-[1.05] tracking-tight text-white max-w-4xl">
+                <h1
+                    class="font-display font-extrabold text-4xl sm:text-6xl lg:text-[68px] leading-[1.05] tracking-tight text-white max-w-4xl">
                     Unlock Real FPS.<br>
-                    <span class="bg-gradient-to-r from-[#4D94FF] via-[#66B2FF] to-[#3B82F6] bg-clip-text text-transparent">Eliminate Input Lag.</span>
+                    <span
+                        class="bg-gradient-to-r from-[#4D94FF] via-[#66B2FF] to-[#3B82F6] bg-clip-text text-transparent">Eliminate
+                        Input Lag.</span>
                 </h1>
 
                 <!-- Subtitle -->
                 <p class="mt-6 text-base sm:text-lg text-brand-textMuted max-w-2xl leading-relaxed">
-                    Engineered for competitive players. Deep BIOS &amp; Kernel tweaks, 100+ safe background process reduction, live Game Capture boost, network latency tuning, and automatic 1-click backups.
+                    Engineered for competitive players. Deep BIOS &amp; Kernel tweaks, 100+ safe background process
+                    reduction, live Game Capture boost, network latency tuning, and automatic 1-click backups.
                 </p>
 
                 <!-- Hero Buttons -->
                 <div class="mt-9 flex flex-wrap items-center justify-center gap-4">
-                    <a href="#pricing" class="inline-flex items-center gap-2.5 px-8 py-4 rounded-full font-semibold text-sm sm:text-base text-white plan-cta">
+                    <a href="#pricing"
+                        class="inline-flex items-center gap-2.5 px-8 py-4 rounded-full font-semibold text-sm sm:text-base text-white plan-cta">
                         Choose Your Plan
                         <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </a>
-                    <a href="#features" class="inline-flex items-center gap-2.5 px-7 py-4 rounded-full font-semibold text-sm sm:text-base text-white/90 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] transition-all">
+                    <a href="#features"
+                        class="inline-flex items-center gap-2.5 px-7 py-4 rounded-full font-semibold text-sm sm:text-base text-white/90 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] transition-all">
                         <i data-lucide="cpu" class="w-4 h-4 text-[#4D94FF]"></i>
                         Explore Features
                     </a>
                 </div>
 
                 <!-- Minimalist Spec Strip (Apple/Linear hairline style) -->
-                <div class="mt-16 w-full max-w-3xl border-y border-white/[0.08] py-5 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+                <div
+                    class="mt-16 w-full max-w-3xl border-y border-white/[0.08] py-5 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
                     <div class="px-4 py-2 sm:py-0 text-center">
-                        <div class="font-display font-semibold text-base sm:text-lg text-white tracking-tight">Win 10 &amp; 11</div>
+                        <div class="font-display font-semibold text-base sm:text-lg text-white tracking-tight">Win 10
+                            &amp; 11</div>
                         <div class="text-[11px] uppercase tracking-wider text-[#7a8296] mt-0.5">Native x64 Build</div>
                     </div>
                     <div class="px-4 py-2 sm:py-0 text-center">
-                        <div class="font-display font-semibold text-base sm:text-lg text-white tracking-tight">&lt; 100 Procs</div>
+                        <div class="font-display font-semibold text-base sm:text-lg text-white tracking-tight">&lt; 100
+                            Procs</div>
                         <div class="text-[11px] uppercase tracking-wider text-[#7a8296] mt-0.5">Process Reducer</div>
                     </div>
                     <div class="px-4 py-2 sm:py-0 text-center">
-                        <div class="font-display font-semibold text-base sm:text-lg text-white tracking-tight">Zero Inject</div>
+                        <div class="font-display font-semibold text-base sm:text-lg text-white tracking-tight">Zero
+                            Inject</div>
                         <div class="text-[11px] uppercase tracking-wider text-[#7a8296] mt-0.5">Anti-Cheat Safe</div>
                     </div>
                     <div class="px-4 py-2 sm:py-0 text-center">
-                        <div class="font-display font-semibold text-base sm:text-lg text-white tracking-tight">1-Click Backup</div>
+                        <div class="font-display font-semibold text-base sm:text-lg text-white tracking-tight">1-Click
+                            Backup</div>
                         <div class="text-[11px] uppercase tracking-wider text-[#7a8296] mt-0.5">Instant Restore</div>
                     </div>
                 </div>
@@ -365,12 +407,15 @@
         <!-- ================================================================= -->
         <section id="pricing" class="relative py-16 sm:py-24 px-5 sm:px-8">
             <!-- Soft radial glow behind the 3 pricing cards -->
-            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] h-[440px] bg-brand-blue/10 rounded-full blur-[150px] pointer-events-none z-0"></div>
+            <div
+                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[780px] h-[440px] bg-brand-blue/10 rounded-full blur-[150px] pointer-events-none z-0">
+            </div>
 
             <div class="relative z-10 max-w-6xl mx-auto">
                 <!-- Section Heading -->
                 <div class="text-center max-w-2xl mx-auto mb-14">
-                    <span class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#6ea8ff] mb-3">
+                    <span
+                        class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#6ea8ff] mb-3">
                         <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                         Simple Licensing
                     </span>
@@ -385,9 +430,10 @@
                 <!-- 3 Symmetrical Minimalist Pricing Cards -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
 
-                    <!-- CARD 1: 7 DAYS (€5.99) -->
+                    <!-- CARD 1: 7 DAYS ($5.99) -->
                     <div class="plan-card p-8 flex flex-col items-center text-center">
-                        <span class="px-3 py-1 rounded-full bg-white/[0.06] border border-white/[0.1] text-[#a5afc4] font-medium text-[11px] tracking-wide">
+                        <span
+                            class="px-3 py-1 rounded-full bg-white/[0.06] border border-white/[0.1] text-[#a5afc4] font-medium text-[11px] tracking-wide">
                             7 Days
                         </span>
 
@@ -396,7 +442,7 @@
                         </h3>
 
                         <div class="mt-4 flex items-baseline justify-center gap-1.5">
-                            <span class="font-display font-extrabold text-4xl text-white tracking-tight">€5.99</span>
+                            <span class="font-display font-extrabold text-4xl text-white tracking-tight">$5.99</span>
                             <span class="text-sm text-[#7a8296]">/ 7 days</span>
                         </div>
 
@@ -405,8 +451,8 @@
                         </p>
 
                         <button type="button"
-                                onclick="openBuyModal('Pavo Tweak Weekly (7 Days)', '€5.99', '7-day license key · Timer starts on redeem')"
-                                class="mt-7 plan-cta-secondary w-full py-3 px-5 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2">
+                            onclick="openBuyModal('Pavo Tweak Weekly (7 Days)', '$5.99', '7-day license key · Timer starts on redeem')"
+                            class="mt-7 plan-cta-secondary w-full py-3 px-5 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2">
                             <span>Buy 7 Days</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
@@ -417,11 +463,11 @@
 
                         <div class="w-full mt-6 pt-5 border-t border-white/[0.07]">
                             <button type="button"
-                                    class="benefit-trigger inline-flex items-center gap-2 text-xs font-medium text-[#9aa4ba] hover:text-white transition-colors focus:outline-none"
-                                    aria-expanded="false"
-                                    onclick="toggleBenefits(this, 'benefits-7d')">
+                                class="benefit-trigger inline-flex items-center gap-2 text-xs font-medium text-[#9aa4ba] hover:text-white transition-colors focus:outline-none"
+                                aria-expanded="false" onclick="toggleBenefits(this, 'benefits-7d')">
                                 <span>What's included</span>
-                                <span class="benefit-plus inline-flex items-center justify-center w-4 h-4 text-[#7a8296]">
+                                <span
+                                    class="benefit-plus inline-flex items-center justify-center w-4 h-4 text-[#7a8296]">
                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                                 </span>
                             </button>
@@ -429,20 +475,31 @@
                             <div id="benefits-7d" class="benefits-drawer w-full">
                                 <div class="benefits-inner">
                                     <ul class="mt-4 text-left space-y-2 text-xs text-[#a9b3c7]">
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>25+ BIOS &amp; Kernel gaming tweaks</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>21 Gaming tweaks + Live Game Capture</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>100+ safe Process Reducer</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>Network Ping boost &amp; 16-point Cleanup</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>1-Click Registry Backup &amp; Customer Role</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>25+ BIOS
+                                                &amp; Kernel gaming tweaks</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>21 Gaming
+                                                tweaks + Live Game Capture</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>100+ safe
+                                                Process Reducer</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>Network
+                                                Ping boost &amp; 16-point Cleanup</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>1-Click
+                                                Registry Backup &amp; Customer Role</span></li>
                                     </ul>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- CARD 2: 1 MONTH (€14.99) — FEATURED -->
+                    <!-- CARD 2: 1 MONTH ($14.99) — FEATURED -->
                     <div class="plan-card plan-card-featured p-8 flex flex-col items-center text-center">
-                        <span class="px-3 py-1 rounded-full bg-white text-[#09090b] font-semibold text-[11px] tracking-wide">
+                        <span
+                            class="px-3 py-1 rounded-full bg-white text-[#09090b] font-semibold text-[11px] tracking-wide">
                             Most Popular
                         </span>
 
@@ -451,7 +508,7 @@
                         </h3>
 
                         <div class="mt-4 flex items-baseline justify-center gap-1.5">
-                            <span class="font-display font-extrabold text-4xl text-white tracking-tight">€14.99</span>
+                            <span class="font-display font-extrabold text-4xl text-white tracking-tight">$14.99</span>
                             <span class="text-sm text-[#8b98b8]">/ month</span>
                         </div>
 
@@ -460,8 +517,8 @@
                         </p>
 
                         <button type="button"
-                                onclick="openBuyModal('Pavo Tweak Monthly (1 Month)', '€14.99', '30-day license key · Auto-updates & priority support')"
-                                class="mt-7 plan-cta w-full py-3 px-5 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2">
+                            onclick="openBuyModal('Pavo Tweak Monthly (1 Month)', '$14.99', '30-day license key · Auto-updates & priority support')"
+                            class="mt-7 plan-cta w-full py-3 px-5 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2">
                             <span>Buy 1 Month</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
@@ -472,11 +529,11 @@
 
                         <div class="w-full mt-6 pt-5 border-t border-white/[0.08]">
                             <button type="button"
-                                    class="benefit-trigger inline-flex items-center gap-2 text-xs font-medium text-[#b5c4e2] hover:text-white transition-colors focus:outline-none"
-                                    aria-expanded="false"
-                                    onclick="toggleBenefits(this, 'benefits-1m')">
+                                class="benefit-trigger inline-flex items-center gap-2 text-xs font-medium text-[#b5c4e2] hover:text-white transition-colors focus:outline-none"
+                                aria-expanded="false" onclick="toggleBenefits(this, 'benefits-1m')">
                                 <span>What's included</span>
-                                <span class="benefit-plus inline-flex items-center justify-center w-4 h-4 text-[#6ea8ff]">
+                                <span
+                                    class="benefit-plus inline-flex items-center justify-center w-4 h-4 text-[#6ea8ff]">
                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                                 </span>
                             </button>
@@ -484,20 +541,31 @@
                             <div id="benefits-1m" class="benefits-drawer w-full">
                                 <div class="benefits-inner">
                                     <ul class="mt-4 text-left space-y-2 text-xs text-[#c2cde3]">
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0 mt-0.5"></i><span>Everything in Weekly for 30 full days</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0 mt-0.5"></i><span>Silent 1-click Auto-Updater on launch</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0 mt-0.5"></i><span>Extreme Gaming Mode (&lt;100 processes)</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0 mt-0.5"></i><span>Custom Cursors, 5 Languages &amp; Spotify widget</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0 mt-0.5"></i><span>Priority ticket support &amp; free HWID reset</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0 mt-0.5"></i><span>Everything
+                                                in Weekly for 30 full days</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0 mt-0.5"></i><span>Silent
+                                                1-click Auto-Updater on launch</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0 mt-0.5"></i><span>Extreme
+                                                Gaming Mode (&lt;100 processes)</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0 mt-0.5"></i><span>Custom
+                                                Cursors, 5 Languages &amp; Spotify widget</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#5CA0FF] shrink-0 mt-0.5"></i><span>Priority
+                                                ticket support &amp; free HWID reset</span></li>
                                     </ul>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- CARD 3: LIFETIME (€40.00) -->
+                    <!-- CARD 3: LIFETIME ($40.00) -->
                     <div class="plan-card p-8 flex flex-col items-center text-center">
-                        <span class="px-3 py-1 rounded-full bg-white/[0.06] border border-white/[0.1] text-[#a5afc4] font-medium text-[11px] tracking-wide">
+                        <span
+                            class="px-3 py-1 rounded-full bg-white/[0.06] border border-white/[0.1] text-[#a5afc4] font-medium text-[11px] tracking-wide">
                             One-Time
                         </span>
 
@@ -506,7 +574,7 @@
                         </h3>
 
                         <div class="mt-4 flex items-baseline justify-center gap-1.5">
-                            <span class="font-display font-extrabold text-4xl text-white tracking-tight">€40.00</span>
+                            <span class="font-display font-extrabold text-4xl text-white tracking-tight">$40.00</span>
                             <span class="text-sm text-[#7a8296]">once</span>
                         </div>
 
@@ -515,8 +583,8 @@
                         </p>
 
                         <button type="button"
-                                onclick="openBuyModal('Pavo Tweak Lifetime', '€40.00', 'Permanent license · Free updates forever')"
-                                class="mt-7 plan-cta-secondary w-full py-3 px-5 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2">
+                            onclick="openBuyModal('Pavo Tweak Lifetime', '$40.00', 'Permanent license · Free updates forever')"
+                            class="mt-7 plan-cta-secondary w-full py-3 px-5 rounded-xl text-sm font-semibold text-white inline-flex items-center justify-center gap-2">
                             <span>Buy Lifetime</span>
                             <i data-lucide="arrow-right" class="w-4 h-4"></i>
                         </button>
@@ -527,11 +595,11 @@
 
                         <div class="w-full mt-6 pt-5 border-t border-white/[0.07]">
                             <button type="button"
-                                    class="benefit-trigger inline-flex items-center gap-2 text-xs font-medium text-[#9aa4ba] hover:text-white transition-colors focus:outline-none"
-                                    aria-expanded="false"
-                                    onclick="toggleBenefits(this, 'benefits-lt')">
+                                class="benefit-trigger inline-flex items-center gap-2 text-xs font-medium text-[#9aa4ba] hover:text-white transition-colors focus:outline-none"
+                                aria-expanded="false" onclick="toggleBenefits(this, 'benefits-lt')">
                                 <span>What's included</span>
-                                <span class="benefit-plus inline-flex items-center justify-center w-4 h-4 text-[#7a8296]">
+                                <span
+                                    class="benefit-plus inline-flex items-center justify-center w-4 h-4 text-[#7a8296]">
                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                                 </span>
                             </button>
@@ -539,11 +607,21 @@
                             <div id="benefits-lt" class="benefits-drawer w-full">
                                 <div class="benefits-inner">
                                     <ul class="mt-4 text-left space-y-2 text-xs text-[#a9b3c7]">
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>Permanent key — zero renewals</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>All future versions &amp; tweak packs free</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>Early access to beta BIOS &amp; GPU builds</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>Unlimited free HWID resets on PC upgrades</span></li>
-                                        <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>VIP Customer Role &amp; direct 1-on-1 help</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>Permanent
+                                                key — zero renewals</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>All future
+                                                versions &amp; tweak packs free</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>Early
+                                                access to beta BIOS &amp; GPU builds</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>Unlimited
+                                                free HWID resets on PC upgrades</span></li>
+                                        <li class="flex items-start gap-2"><i data-lucide="check"
+                                                class="w-3.5 h-3.5 text-[#4D94FF] shrink-0 mt-0.5"></i><span>VIP
+                                                Customer Role &amp; direct 1-on-1 help</span></li>
                                     </ul>
                                 </div>
                             </div>
@@ -560,7 +638,8 @@
         <section id="features" class="relative py-16 sm:py-24 px-5 sm:px-8">
             <div class="max-w-6xl mx-auto">
                 <div class="text-center max-w-2xl mx-auto mb-14">
-                    <span class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#6ea8ff] mb-3">
+                    <span
+                        class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#6ea8ff] mb-3">
                         <i data-lucide="layers" class="w-3.5 h-3.5"></i>
                         Built For Real Performance
                     </span>
@@ -568,94 +647,116 @@
                         Every Bottleneck, Handled.
                     </h2>
                     <p class="mt-3.5 text-sm sm:text-base text-brand-textMuted">
-                        No placebo scripts. Every single toggle inside Pavo Tweak applies real Windows kernel, registry, GPU, and network optimizations you can feel immediately.
+                        No placebo scripts. Every single toggle inside Pavo Tweak applies real Windows kernel, registry,
+                        GPU, and network optimizations you can feel immediately.
                     </p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     <!-- Feature 1 -->
                     <div class="feature-card rounded-3xl p-7 flex flex-col gap-4">
-                        <div class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
+                        <div
+                            class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
                             <i data-lucide="cpu" class="w-5 h-5"></i>
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
                                 <h3 class="font-display font-bold text-lg text-white">BIOS &amp; Kernel Engine</h3>
-                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-green/15 text-brand-green border border-brand-green/30">25+ Tweaks</span>
+                                <span
+                                    class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-green/15 text-brand-green border border-brand-green/30">25+
+                                    Tweaks</span>
                             </div>
                             <p class="mt-2 text-sm text-brand-textMuted leading-relaxed">
-                                Verified BCD timers, MSI Mode for GPU, Win32PrioritySeparation, Core Parking off, PCIe ASPM off, and C-States tuning with green <strong class="text-white/90">Recommended</strong> badges.
+                                Verified BCD timers, MSI Mode for GPU, Win32PrioritySeparation, Core Parking off, PCIe
+                                ASPM off, and C-States tuning with green <strong
+                                    class="text-white/90">Recommended</strong> badges.
                             </p>
                         </div>
                     </div>
 
                     <!-- Feature 2 -->
                     <div class="feature-card rounded-3xl p-7 flex flex-col gap-4">
-                        <div class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
+                        <div
+                            class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
                             <i data-lucide="gamepad-2" class="w-5 h-5"></i>
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
                                 <h3 class="font-display font-bold text-lg text-white">Gaming &amp; Game Capture</h3>
-                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-blue/15 text-[#6ea8ff] border border-brand-blue/30">21 Tweaks</span>
+                                <span
+                                    class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-blue/15 text-[#6ea8ff] border border-brand-blue/30">21
+                                    Tweaks</span>
                             </div>
                             <p class="mt-2 text-sm text-brand-textMuted leading-relaxed">
-                                Auto-detects your running game with its real icon, locks High Priority &amp; GPU scheduling, disables MPO stutters, removes mouse acceleration (1:1 Raw Aim), and kills Game DVR.
+                                Auto-detects your running game with its real icon, locks High Priority &amp; GPU
+                                scheduling, disables MPO stutters, removes mouse acceleration (1:1 Raw Aim), and kills
+                                Game DVR.
                             </p>
                         </div>
                     </div>
 
                     <!-- Feature 3 -->
                     <div class="feature-card rounded-3xl p-7 flex flex-col gap-4">
-                        <div class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
+                        <div
+                            class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
                             <i data-lucide="activity" class="w-5 h-5"></i>
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
                                 <h3 class="font-display font-bold text-lg text-white">100+ Process Reducer</h3>
-                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-green/15 text-brand-green border border-brand-green/30">&lt;100 Procs</span>
+                                <span
+                                    class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-green/15 text-brand-green border border-brand-green/30">&lt;100
+                                    Procs</span>
                             </div>
                             <p class="mt-2 text-sm text-brand-textMuted leading-relaxed">
-                                Safely terminates 100+ useless Windows bloat processes &amp; telemetry services with custom exclusions — strictly protecting NVIDIA, Discord, and all Anti-Cheats.
+                                Safely terminates 100+ useless Windows bloat processes &amp; telemetry services with
+                                custom exclusions — strictly protecting NVIDIA, Discord, and all Anti-Cheats.
                             </p>
                         </div>
                     </div>
 
                     <!-- Feature 4 -->
                     <div class="feature-card rounded-3xl p-7 flex flex-col gap-4">
-                        <div class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
+                        <div
+                            class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
                             <i data-lucide="wifi" class="w-5 h-5"></i>
                         </div>
                         <div>
                             <h3 class="font-display font-bold text-lg text-white">Network &amp; Ping Booster</h3>
                             <p class="mt-2 text-sm text-brand-textMuted leading-relaxed">
-                                TCPNoDelay (Nagle Off), NIC Interrupt Moderation off, Receive Side Scaling (RSS), Network Throttling Index disabled, and live Cloudflare/Google/Quad9 DNS latency testing.
+                                TCPNoDelay (Nagle Off), NIC Interrupt Moderation off, Receive Side Scaling (RSS),
+                                Network Throttling Index disabled, and live Cloudflare/Google/Quad9 DNS latency testing.
                             </p>
                         </div>
                     </div>
 
                     <!-- Feature 5 -->
                     <div class="feature-card rounded-3xl p-7 flex flex-col gap-4">
-                        <div class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
+                        <div
+                            class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
                             <i data-lucide="sparkles" class="w-5 h-5"></i>
                         </div>
                         <div>
                             <h3 class="font-display font-bold text-lg text-white">16-Point Deep Cleanup</h3>
                             <p class="mt-2 text-sm text-brand-textMuted leading-relaxed">
-                                Cleans DirectX/NVIDIA/AMD Shader Cache, Temp, Prefetch, Windows Update leftovers, and Discord/Browser temp caches without ever touching your logins or passwords.
+                                Cleans DirectX/NVIDIA/AMD Shader Cache, Temp, Prefetch, Windows Update leftovers, and
+                                Discord/Browser temp caches without ever touching your logins or passwords.
                             </p>
                         </div>
                     </div>
 
                     <!-- Feature 6 -->
                     <div class="feature-card rounded-3xl p-7 flex flex-col gap-4">
-                        <div class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
+                        <div
+                            class="w-11 h-11 rounded-2xl bg-brand-blue/15 border border-brand-blue/30 flex items-center justify-center text-[#5CA0FF]">
                             <i data-lucide="shield-check" class="w-5 h-5"></i>
                         </div>
                         <div>
                             <h3 class="font-display font-bold text-lg text-white">1-Click Backup &amp; Auto-Update</h3>
                             <p class="mt-2 text-sm text-brand-textMuted leading-relaxed">
-                                Instant Registry snapshots &amp; Windows Restore Points so you can revert anything in one click. Plus silent auto-updates, 5 live languages, Custom Cursors, and a Spotify Home widget.
+                                Instant Registry snapshots &amp; Windows Restore Points so you can revert anything in
+                                one click. Plus silent auto-updates, 5 live languages, Custom Cursors, and a Spotify
+                                Home widget.
                             </p>
                         </div>
                     </div>
@@ -668,9 +769,11 @@
         <!-- ================================================================= -->
         <section id="safety" class="relative py-12 px-5 sm:px-8">
             <div class="max-w-6xl mx-auto">
-                <div class="feature-card rounded-3xl p-7 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 border-brand-blue/25">
+                <div
+                    class="feature-card rounded-3xl p-7 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 border-brand-blue/25">
                     <div class="max-w-xl">
-                        <div class="inline-flex items-center gap-2 text-xs font-semibold text-brand-green uppercase tracking-wider mb-2.5">
+                        <div
+                            class="inline-flex items-center gap-2 text-xs font-semibold text-brand-green uppercase tracking-wider mb-2.5">
                             <i data-lucide="shield" class="w-4 h-4"></i>
                             Zero Risk · 100% Reversible
                         </div>
@@ -678,15 +781,24 @@
                             Safe for Every Competitive Anti-Cheat
                         </h3>
                         <p class="mt-2.5 text-sm text-brand-textMuted leading-relaxed">
-                            Pavo Tweak never injects into game memory and never terminates protected anti-cheat services. Every optimization uses native, reversible Windows settings.
+                            Pavo Tweak never injects into game memory and never terminates protected anti-cheat
+                            services. Every optimization uses native, reversible Windows settings.
                         </p>
                     </div>
                     <div class="flex flex-wrap gap-2.5">
-                        <span class="px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.09] text-xs font-semibold text-white/90">Riot Vanguard</span>
-                        <span class="px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.09] text-xs font-semibold text-white/90">Easy Anti-Cheat</span>
-                        <span class="px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.09] text-xs font-semibold text-white/90">BattlEye</span>
-                        <span class="px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.09] text-xs font-semibold text-white/90">FACEIT AC</span>
-                        <span class="px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.09] text-xs font-semibold text-white/90">Ricochet</span>
+                        <span
+                            class="px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.09] text-xs font-semibold text-white/90">Riot
+                            Vanguard</span>
+                        <span
+                            class="px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.09] text-xs font-semibold text-white/90">Easy
+                            Anti-Cheat</span>
+                        <span
+                            class="px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.09] text-xs font-semibold text-white/90">BattlEye</span>
+                        <span
+                            class="px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.09] text-xs font-semibold text-white/90">FACEIT
+                            AC</span>
+                        <span
+                            class="px-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.09] text-xs font-semibold text-white/90">Ricochet</span>
                     </div>
                 </div>
             </div>
@@ -698,7 +810,8 @@
         <section id="faq" class="relative py-16 sm:py-24 px-5 sm:px-8">
             <div class="max-w-3xl mx-auto">
                 <div class="text-center mb-12">
-                    <span class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#6ea8ff] mb-3">
+                    <span
+                        class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#6ea8ff] mb-3">
                         <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
                         Common Questions
                     </span>
@@ -710,52 +823,70 @@
                 <div class="space-y-3.5">
                     <!-- FAQ 1 -->
                     <div class="feature-card rounded-2xl overflow-hidden">
-                        <button type="button" class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4" aria-expanded="false" onclick="toggleFaq(this)">
-                            <span class="font-semibold text-sm sm:text-base text-white">When does my license timer start?</span>
+                        <button type="button"
+                            class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4"
+                            aria-expanded="false" onclick="toggleFaq(this)">
+                            <span class="font-semibold text-sm sm:text-base text-white">When does my license timer
+                                start?</span>
                             <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-[#6ea8ff] shrink-0"></i>
                         </button>
                         <div class="faq-answer">
                             <div class="px-6 pb-5 text-sm text-brand-textMuted leading-relaxed">
-                                Your timer only starts the exact second you redeem your key in Discord or inside Pavo Tweak. An unused key never loses time.
+                                Your timer only starts the exact second you redeem your key in Discord or inside Pavo
+                                Tweak. An unused key never loses time.
                             </div>
                         </div>
                     </div>
 
                     <!-- FAQ 2 -->
                     <div class="feature-card rounded-2xl overflow-hidden">
-                        <button type="button" class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4" aria-expanded="false" onclick="toggleFaq(this)">
-                            <span class="font-semibold text-sm sm:text-base text-white">How do I receive my key after buying?</span>
+                        <button type="button"
+                            class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4"
+                            aria-expanded="false" onclick="toggleFaq(this)">
+                            <span class="font-semibold text-sm sm:text-base text-white">How do I receive my key after
+                                buying?</span>
                             <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-[#6ea8ff] shrink-0"></i>
                         </button>
                         <div class="faq-answer">
                             <div class="px-6 pb-5 text-sm text-brand-textMuted leading-relaxed">
-                                Click any plan above to open a private Buy Ticket in our Discord server. Once confirmed, you receive your key immediately, redeem it in the Redeem Panel to get your Customer Role, and log straight into Pavo Tweak with Discord or Username/Password.
+                                Click any plan above to open a private Buy Ticket in our Discord server. Once confirmed,
+                                you receive your key immediately, redeem it in the Redeem Panel to get your Customer
+                                Role, and log straight into Pavo Tweak with Discord or Username/Password.
                             </div>
                         </div>
                     </div>
 
                     <!-- FAQ 3 -->
                     <div class="feature-card rounded-2xl overflow-hidden">
-                        <button type="button" class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4" aria-expanded="false" onclick="toggleFaq(this)">
+                        <button type="button"
+                            class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4"
+                            aria-expanded="false" onclick="toggleFaq(this)">
                             <span class="font-semibold text-sm sm:text-base text-white">How do app updates work?</span>
                             <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-[#6ea8ff] shrink-0"></i>
                         </button>
                         <div class="faq-answer">
                             <div class="px-6 pb-5 text-sm text-brand-textMuted leading-relaxed">
-                                Pavo Tweak has a built-in Auto-Updater. Whenever a new version or tweak pack is released, simply open Pavo Tweak and it automatically downloads, verifies (SHA-256), and relaunches into the latest build.
+                                Pavo Tweak has a built-in Auto-Updater. Whenever a new version or tweak pack is
+                                released, simply open Pavo Tweak and it automatically downloads, verifies (SHA-256), and
+                                relaunches into the latest build.
                             </div>
                         </div>
                     </div>
 
                     <!-- FAQ 4 -->
                     <div class="feature-card rounded-2xl overflow-hidden">
-                        <button type="button" class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4" aria-expanded="false" onclick="toggleFaq(this)">
-                            <span class="font-semibold text-sm sm:text-base text-white">Can Pavo Tweak break my PC or cause bans?</span>
+                        <button type="button"
+                            class="faq-btn w-full px-6 py-5 flex items-center justify-between text-left gap-4"
+                            aria-expanded="false" onclick="toggleFaq(this)">
+                            <span class="font-semibold text-sm sm:text-base text-white">Can Pavo Tweak break my PC or
+                                cause bans?</span>
                             <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-[#6ea8ff] shrink-0"></i>
                         </button>
                         <div class="faq-answer">
                             <div class="px-6 pb-5 text-sm text-brand-textMuted leading-relaxed">
-                                No. Every tweak is verified on Windows 10 &amp; 11, leaves anti-cheat and NVIDIA services untouched, and includes a built-in 1-click Registry Backup &amp; System Restore Point tab so you can undo changes anytime.
+                                No. Every tweak is verified on Windows 10 &amp; 11, leaves anti-cheat and NVIDIA
+                                services untouched, and includes a built-in 1-click Registry Backup &amp; System Restore
+                                Point tab so you can undo changes anytime.
                             </div>
                         </div>
                     </div>
@@ -772,7 +903,8 @@
                     <a href="#pricing" class="hover:text-white transition-colors">Pricing</a>
                     <a href="#features" class="hover:text-white transition-colors">Features</a>
                     <a href="#faq" class="hover:text-white transition-colors">FAQ</a>
-                    <a href="https://discord.gg/EyWNhQQSkX" target="_blank" rel="noopener" class="text-[#6ea8ff] hover:text-white transition-colors">Discord</a>
+                    <a href="https://discord.gg/EyWNhQQSkX" target="_blank" rel="noopener"
+                        class="text-[#6ea8ff] hover:text-white transition-colors">Discord</a>
                 </div>
             </div>
         </footer>
@@ -781,7 +913,9 @@
     <!-- ===================================================================== -->
     <!-- DOWNLOAD LOADER MODAL (CENSORED UNTIL DISCORD + LICENSE VERIFIED)     -->
     <!-- ===================================================================== -->
-    <div id="download-modal" class="fixed inset-0 z-[105] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md" onclick="closeDownloadModal()">
+    <div id="download-modal"
+        class="fixed inset-0 z-[105] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+        onclick="closeDownloadModal()">
         <div class="dl-modal-shell w-full max-w-[460px] p-6 text-left scale-in" onclick="event.stopPropagation()">
             <!-- Minimal Header -->
             <div class="flex items-center justify-between pb-4 border-b border-white/[0.07]">
@@ -794,40 +928,48 @@
                         <p id="dl-status-pill" class="text-[11px] text-[#7a8296] mt-1">Sign in to access the loader</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeDownloadModal()" class="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors" aria-label="Close">
+                <button type="button" onclick="closeDownloadModal()"
+                    class="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors"
+                    aria-label="Close">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <!-- CENSORED LOADER FILE ROW (visibly blurred underneath, unclickable until verified) -->
-            <div id="loader-gate" class="loader-locked relative mt-5 rounded-xl border border-white/[0.08] bg-[#0f1117] overflow-hidden">
+            <div id="loader-gate"
+                class="loader-locked relative mt-5 rounded-xl border border-white/[0.08] bg-[#0f1117] overflow-hidden">
                 <!-- Actual Loader Content -->
                 <div class="loader-blur-target p-4 flex flex-col gap-3.5" aria-hidden="true">
                     <div class="flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-[#5CA0FF] shrink-0">
+                            <div
+                                class="w-10 h-10 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-[#5CA0FF] shrink-0">
                                 <i data-lucide="terminal" class="w-4 h-4"></i>
                             </div>
                             <div class="min-w-0">
-                                <div id="dl-file-name" class="font-semibold text-sm text-white truncate">PavoTweak.exe</div>
-                                <div id="dl-file-meta" class="text-[11px] text-[#8b93a7] truncate">v1.0.0 · 1.89 MB · Win 10/11 x64</div>
+                                <div id="dl-file-name" class="font-semibold text-sm text-white truncate">PavoTweak.exe
+                                </div>
+                                <div id="dl-file-meta" class="text-[11px] text-[#8b93a7] truncate">v1.0.0 · 1.89 MB ·
+                                    Win 10/11 x64</div>
                             </div>
                         </div>
                         <button id="dl-real-btn" type="button" disabled onclick="triggerLoaderDownload()"
-                                class="px-4 py-2 rounded-lg bg-white text-[#09090b] hover:bg-white/90 text-xs font-semibold flex items-center gap-1.5 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            class="px-4 py-2 rounded-lg bg-white text-[#09090b] hover:bg-white/90 text-xs font-semibold flex items-center gap-1.5 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
                             <i data-lucide="download" class="w-3.5 h-3.5"></i>
                             <span>Download</span>
                         </button>
                     </div>
 
-                    <div id="dl-sha-box" class="px-3 py-2 rounded-lg bg-black/40 border border-white/[0.05] font-mono text-[10px] text-[#6d758a] truncate">
+                    <div id="dl-sha-box"
+                        class="px-3 py-2 rounded-lg bg-black/40 border border-white/[0.05] font-mono text-[10px] text-[#6d758a] truncate">
                         SHA-256 · bb5d03f0ac2a9357b1ce876956ba79143d6b348c
                     </div>
                 </div>
 
                 <!-- Minimal Floating Lock Overlay -->
                 <div class="loader-lock-overlay absolute inset-0 z-20 flex items-center justify-center bg-black/25">
-                    <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0a0b0f]/90 border border-white/[0.14] text-xs font-medium text-white/90 shadow-xl backdrop-blur-md">
+                    <div
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0a0b0f]/90 border border-white/[0.14] text-xs font-medium text-white/90 shadow-xl backdrop-blur-md">
                         <i data-lucide="lock" class="w-3.5 h-3.5 text-[#8b93a7]"></i>
                         <span>Verified license required</span>
                     </div>
@@ -835,15 +977,18 @@
             </div>
 
             <!-- Verified User Strip (hidden until verified) -->
-            <div id="dl-verified-user" class="hidden mt-4 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-3">
+            <div id="dl-verified-user"
+                class="hidden mt-4 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <img id="dl-user-avatar" src="" alt="Avatar" class="w-8 h-8 rounded-full border border-white/15 object-cover shrink-0">
+                    <img id="dl-user-avatar" src="" alt="Avatar"
+                        class="w-8 h-8 rounded-full border border-white/15 object-cover shrink-0">
                     <div class="min-w-0">
                         <div id="dl-user-name" class="font-semibold text-xs text-white truncate">User</div>
                         <div id="dl-user-key" class="text-[11px] text-[#34c759] truncate">Active</div>
                     </div>
                 </div>
-                <button type="button" onclick="logoutDownloadPortal()" class="text-[11px] font-medium text-white/50 hover:text-white transition-colors shrink-0">
+                <button type="button" onclick="logoutDownloadPortal()"
+                    class="text-[11px] font-medium text-white/50 hover:text-white transition-colors shrink-0">
                     Sign out
                 </button>
             </div>
@@ -854,15 +999,20 @@
             <!-- Discord Login Action -->
             <div id="dl-auth-actions" class="mt-4 flex flex-col gap-3">
                 <button id="dl-discord-btn" type="button" onclick="startDiscordDownloadAuth()"
-                        class="discord-btn w-full py-3 px-4 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2.5">
-                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                    class="discord-btn w-full py-3 px-4 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2.5">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                            d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+                    </svg>
                     <span id="dl-discord-btn-text">Continue with Discord</span>
                 </button>
                 <div class="flex items-center justify-between text-[11px] text-[#6d758a] px-0.5">
                     <span>Active key required</span>
                     <div class="flex items-center gap-3">
-                        <a href="#pricing" onclick="closeDownloadModal()" class="hover:text-white transition-colors">Pricing</a>
-                        <a href="https://discord.gg/EyWNhQQSkX" target="_blank" rel="noopener" class="hover:text-white transition-colors">Discord</a>
+                        <a href="#pricing" onclick="closeDownloadModal()"
+                            class="hover:text-white transition-colors">Pricing</a>
+                        <a href="https://discord.gg/EyWNhQQSkX" target="_blank" rel="noopener"
+                            class="hover:text-white transition-colors">Discord</a>
                     </div>
                 </div>
             </div>
@@ -872,49 +1022,61 @@
     <!-- ===================================================================== -->
     <!-- INSTANT CHECKOUT / BUY MODAL                                          -->
     <!-- ===================================================================== -->
-    <div id="buy-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md" onclick="closeBuyModal(event)">
-        <div class="plan-card plan-card-featured w-full max-w-md p-7 sm:p-8 text-left scale-in" onclick="event.stopPropagation()">
+    <div id="buy-modal"
+        class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md"
+        onclick="closeBuyModal(event)">
+        <div class="plan-card plan-card-featured w-full max-w-md p-7 sm:p-8 text-left scale-in"
+            onclick="event.stopPropagation()">
             <div class="flex items-start justify-between gap-4">
                 <div>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[#071024] font-semibold text-[11px]">
+                    <span
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[#071024] font-semibold text-[11px]">
                         Instant Discord Checkout
                     </span>
-                    <h3 id="modal-plan-name" class="mt-3 font-display font-bold text-2xl text-white">Pavo Tweak Monthly</h3>
+                    <h3 id="modal-plan-name" class="mt-3 font-display font-bold text-2xl text-white">Pavo Tweak Monthly
+                    </h3>
                     <p id="modal-plan-sub" class="text-xs text-[#9fb5dc] mt-1">30-day license key · Auto-updates</p>
                 </div>
-                <button type="button" onclick="closeBuyModal()" class="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/80 hover:text-white transition-colors" aria-label="Close">
+                <button type="button" onclick="closeBuyModal()"
+                    class="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/80 hover:text-white transition-colors"
+                    aria-label="Close">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
             <div class="mt-5 p-4 rounded-2xl bg-black/35 border border-white/10 flex items-center justify-between">
                 <span class="text-xs uppercase tracking-wider text-[#9fb5dc] font-semibold">Total Price</span>
-                <span id="modal-plan-price" class="font-display font-extrabold text-2xl text-[#5CA0FF]">€14.99</span>
+                <span id="modal-plan-price" class="font-display font-extrabold text-2xl text-[#5CA0FF]">$14.99</span>
             </div>
 
             <ol class="mt-5 space-y-3 text-xs sm:text-sm text-[#cdd9ef]">
                 <li class="flex items-start gap-3">
-                    <span class="w-5 h-5 rounded-full bg-brand-blue/25 border border-brand-blue/50 text-[#8bb8ff] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <span
+                        class="w-5 h-5 rounded-full bg-brand-blue/25 border border-brand-blue/50 text-[#8bb8ff] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
                     <span>Join our Discord server and open the <strong class="text-white">#buy</strong> panel.</span>
                 </li>
                 <li class="flex items-start gap-3">
-                    <span class="w-5 h-5 rounded-full bg-brand-blue/25 border border-brand-blue/50 text-[#8bb8ff] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
-                    <span>Click <strong class="text-white">Buy</strong> to open your private purchase ticket and mention your chosen plan.</span>
+                    <span
+                        class="w-5 h-5 rounded-full bg-brand-blue/25 border border-brand-blue/50 text-[#8bb8ff] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <span>Click <strong class="text-white">Buy</strong> to open your private purchase ticket and mention
+                        your chosen plan.</span>
                 </li>
                 <li class="flex items-start gap-3">
-                    <span class="w-5 h-5 rounded-full bg-brand-blue/25 border border-brand-blue/50 text-[#8bb8ff] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <span
+                        class="w-5 h-5 rounded-full bg-brand-blue/25 border border-brand-blue/50 text-[#8bb8ff] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
                     <span>Receive your key, redeem it for your Customer Role, and log in immediately.</span>
                 </li>
             </ol>
 
             <div class="mt-7 flex flex-col gap-2.5">
-                <a href="https://discord.com/channels/1532173407158800464/1584208255339724951" target="_blank" rel="noopener"
-                   class="plan-cta w-full py-3.5 px-5 rounded-full text-sm font-semibold text-white flex items-center justify-center gap-2">
+                <a href="https://discord.com/channels/1532173407158800464/1584208255339724951" target="_blank"
+                    rel="noopener"
+                    class="plan-cta w-full py-3.5 px-5 rounded-full text-sm font-semibold text-white flex items-center justify-center gap-2">
                     <span>Open Buy Channel on Discord</span>
                     <i data-lucide="arrow-right" class="w-4 h-4"></i>
                 </a>
                 <a href="https://discord.gg/EyWNhQQSkX" target="_blank" rel="noopener"
-                   class="w-full py-3 px-5 rounded-full text-xs font-semibold text-white/90 hover:text-white bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 flex items-center justify-center gap-2 transition-colors">
+                    class="w-full py-3 px-5 rounded-full text-xs font-semibold text-white/90 hover:text-white bg-white/[0.06] hover:bg-white/[0.11] border border-white/10 flex items-center justify-center gap-2 transition-colors">
                     <i data-lucide="user-plus" class="w-3.5 h-3.5 text-[#6ea8ff]"></i>
                     <span>Not in the server yet? Join Discord</span>
                 </a>
@@ -1233,4 +1395,5 @@
         })();
     </script>
 </body>
+
 </html>

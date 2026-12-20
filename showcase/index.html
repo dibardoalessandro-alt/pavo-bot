@@ -1105,9 +1105,16 @@
         function triggerLoaderDownload() {
             if (!verifiedDownloadData || !verifiedDownloadData.valid) return;
             if (verifiedDownloadData.downloadUrl) {
-                window.open(verifiedDownloadData.downloadUrl, '_blank', 'noopener');
+                const a = document.createElement('a');
+                a.href = verifiedDownloadData.downloadUrl;
+                a.download = 'PavoTweak.exe';
+                a.rel = 'noopener';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showDlFeedback('success', 'Download started: PavoTweak.exe');
             } else {
-                showDlFeedback('info', 'Your license is verified! The download link is being published — ask staff in Discord or wait a moment for the release upload.');
+                showDlFeedback('info', 'Your license is verified! The download link is being published — try again in a moment.');
             }
         }
 

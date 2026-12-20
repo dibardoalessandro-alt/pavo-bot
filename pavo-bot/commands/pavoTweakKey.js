@@ -362,20 +362,52 @@ async function handleButton(interaction, config) {
 
   if (id === 'tweakkey_status_btn') {
     await interaction.deferReply({ flags: 64 });
+    const bl = await db.isTweakBlacklisted(interaction.user.id, null);
     const rec = await db.getDiscordTweakLicense(interaction.user.id);
-    if (!rec) return interaction.editReply({ content: 'You have not redeemed any **Pavo Tweak** key yet.' });
-    const exp = rec.expiresAt
+    if (!rec && !bl) return interaction.editReply({ content: 'You have not redeemed any **Pavo Tweak** key yet.' });
+
+    const isBanned = Boolean(bl) || rec?.status === 'REVOKED';
+    const isFrozen = !isBanned && Boolean(rec?.frozen);
+    const isExpired = !isBanned && rec?.status === 'EXPIRED';
+
+    let banner = '';
+    let statusLabel = '🟢 ACTIVE';
+    let color = 0x4ADE80;
+
+    if (bl) {
+      banner = `🚫 **Your account has been blacklisted from Pavo Tweak.**\nReason: *${bl.reason || 'Blacklisted by Admin'}*`;
+      statusLabel = '🚫 BLACKLISTED';
+      color = 0xEF4444;
+    } else if (rec.status === 'REVOKED') {
+      banner = `🚫 **Your license key has been banned.**\nReason: *${rec.revocationReason || 'Banned by Admin'}*`;
+      statusLabel = '🔴 BANNED';
+      color = 0xEF4444;
+    } else if (isFrozen) {
+      banner = `❄️ **Your license key is currently frozen/paused.** Your remaining time is safely paused.`;
+      statusLabel = '❄️ FROZEN';
+      color = 0x38BDF8;
+    } else if (isExpired) {
+      banner = `⏳ **Your license key has expired.** Purchase a new key to continue using Pavo Tweak.`;
+      statusLabel = '🟠 EXPIRED';
+      color = 0xF59E0B;
+    }
+
+    const exp = rec?.expiresAt
       ? `<t:${Math.floor(new Date(rec.expiresAt).getTime() / 1000)}:F>`
-      : (rec.durationDays ? `${rec.durationDays} day(s) *(starts on redeem)*` : 'Lifetime');
+      : (rec?.durationDays ? `${rec.durationDays} day(s) *(starts on redeem)*` : 'Lifetime');
+
     const embed = new EmbedBuilder()
-      .setTitle('Your Pavo Tweak License')
-      .setColor(rec.status === 'REVOKED' ? 0xEF4444 : 0x4ADE80)
-      .addFields(
+      .setTitle(isBanned ? 'Pavo Tweak License — Banned' : 'Your Pavo Tweak License')
+      .setColor(color);
+    if (banner) embed.setDescription(banner);
+    if (rec) {
+      embed.addFields(
         { name: 'License Key', value: `\`${rec.key}\``, inline: false },
-        { name: 'Status', value: rec.status, inline: true },
+        { name: 'Status', value: statusLabel, inline: true },
         { name: 'Expires', value: exp, inline: true },
         { name: 'HWID Binding', value: rec.hwid ? `\`${rec.hwid}\`` : 'Unbound (binds on first login)', inline: false }
       );
+    }
     return interaction.editReply({ embeds: [embed] });
   }
 

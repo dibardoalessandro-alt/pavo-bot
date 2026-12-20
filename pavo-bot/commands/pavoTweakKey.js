@@ -986,6 +986,15 @@ module.exports = {
       sub.setName('resethwid')
         .setDescription('Reset bound HWID for a key')
         .addStringOption(opt => opt.setName('key').setDescription('License key').setRequired(true))
+    )
+    .addSubcommand(sub =>
+      sub.setName('pushupdate')
+        .setDescription('Publish a new Pavo Tweak auto-update for all users')
+        .addStringOption(opt => opt.setName('version').setDescription('New version (e.g. 1.0.1 or 1.1.0)').setRequired(true))
+        .addStringOption(opt => opt.setName('url').setDescription('Direct download URL to PavoTweak.exe (e.g. GitHub Release)').setRequired(true))
+        .addStringOption(opt => opt.setName('changelog').setDescription('What changed in this update').setRequired(false))
+        .addBooleanOption(opt => opt.setName('mandatory').setDescription('Force immediate update on launch?').setRequired(false))
+        .addStringOption(opt => opt.setName('sha256').setDescription('Optional SHA-256 hash of PavoTweak.exe').setRequired(false))
     ),
 
   async execute(interaction) {
@@ -1063,6 +1072,37 @@ module.exports = {
     if (sub === 'resethwid') {
       const res = await db.resetKeyHwid(interaction.options.getString('key'));
       return interaction.editReply({ content: res.success ? `HWID reset for \`${res.license.key}\`.` : 'Key not found.' });
+    }
+
+    if (sub === 'pushupdate') {
+      const version = interaction.options.getString('version').trim().replace(/^v/i, '');
+      const downloadUrl = interaction.options.getString('url').trim();
+      const changelog = (interaction.options.getString('changelog') || 'Performance improvements & bug fixes.').trim();
+      const mandatory = Boolean(interaction.options.getBoolean('mandatory'));
+      const sha256 = (interaction.options.getString('sha256') || '').trim().toLowerCase();
+
+      const rel = {
+        version,
+        downloadUrl,
+        changelog,
+        mandatory,
+        sha256,
+        publishedAt: new Date().toISOString(),
+        publishedBy: interaction.user.tag
+      };
+      await db.setServerConfig('tweak_release', rel);
+
+      const embed = new EmbedBuilder()
+        .setTitle(`Pavo Tweak v${version} Published!`)
+        .setColor(0x4ADE80)
+        .setDescription(`All users will automatically update to **v${version}** the next time they open Pavo Tweak.`)
+        .addFields(
+          { name: 'Download URL', value: downloadUrl, inline: false },
+          { name: 'Changelog', value: changelog, inline: false },
+          { name: 'Mandatory', value: mandatory ? 'Yes (Forced)' : 'Optional prompt', inline: true }
+        )
+        .setTimestamp();
+      return interaction.editReply({ embeds: [embed] });
     }
   }
 };

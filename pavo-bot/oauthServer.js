@@ -207,6 +207,19 @@ class OAuthServer {
         return this.handleRevoke(req, res, query);
       }
 
+      // 5.4 Pavo Tweak Auto-Updater Version Endpoint
+      if (pathname === '/api/tweak/version' && req.method === 'GET') {
+        const rel = (await db.getServerConfig('tweak_release', null)) || {
+          version: '1.0.0',
+          downloadUrl: '',
+          sha256: '',
+          changelog: 'Initial release',
+          mandatory: false
+        };
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify(rel));
+      }
+
       // 5.5 Pavo Tweak Auth APIs (Verify Key, Register, Login, Discord OAuth2)
       if ((pathname === '/api/tweak/verify' || pathname === '/api/tweak/register' || pathname === '/api/tweak/login') && req.method === 'POST') {
         let rawBody = '';

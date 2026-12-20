@@ -320,7 +320,8 @@ async function handleButton(interaction, config) {
     );
 
     const welcomeMsg = await channel.send({
-      content: `<@${user.id}>${staffMentions ? ` | ${staffMentions}` : ''}`,
+      content: `@everyone | <@${user.id}>`,
+      allowedMentions: { parse: ['everyone', 'users'] },
       embeds: [welcomeEmbed],
       components: [row]
     });

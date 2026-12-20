@@ -187,17 +187,10 @@ async function createTicketChannel(interaction, config, productName, channelSuff
     staffPanels.buildTicketConfirmPurchaseButton()
   );
 
-  // Send greeting tagging the user and ALL staff roles EXCEPT Pavo (1532384602205851749)
-  const staffPingMentions = Object.entries(config.staffRoles || {})
-    .filter(([roleName, id]) =>
-      roleName.toLowerCase() !== 'pavo' &&
-      String(id) !== '1532384602205851749' &&
-      /^\d+$/.test(String(id))
-    )
-    .map(([, id]) => `<@&${id}>`)
-    .join(' ');
+  // Send greeting pinging @everyone inside the private ticket channel (seen only by the user and staff)
   const welcomeMsg = await channel.send({
-    content: `<@${user.id}>${staffPingMentions ? ` | ${staffPingMentions}` : ''}`,
+    content: `@everyone | <@${user.id}>`,
+    allowedMentions: { parse: ['everyone', 'users'] },
     embeds: [welcomeEmbed],
     components: [row, row2]
   });

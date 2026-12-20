@@ -12,6 +12,13 @@ class OAuthServer {
     this.server = null;
     this.giveawayHandler = null; // Will be attached by giveaway module
     this.botStatus = { loginState: 'init', loginError: null, lastError: null, readyAt: null };
+    this.tweakDiscordSessions = new Map(); // state -> { hwid, status, result, createdAt }
+  }
+
+  signTweakResponse(valid, keyOrUser, hwid, expires, ts) {
+    const secret = process.env.PAVO_TWEAK_HMAC_SECRET || 'PAVO_TWEAK_V2_HMAC_9F4C2A7E1B8D6035';
+    const signPayload = `${valid ? '1' : '0'}|${keyOrUser}|${hwid}|${expires}|${ts}`;
+    return crypto.createHmac('sha256', secret).update(signPayload).digest('hex');
   }
 
   setBotStatus(statusObj) {
@@ -199,6 +206,88 @@ class OAuthServer {
         return this.handleRevoke(req, res, query);
       }
 
+      // 5.5 Pavo Tweak Auth APIs (Verify Key, Register, Login, Discord OAuth2)
+      if ((pathname === '/api/tweak/verify' || pathname === '/api/tweak/register' || pathname === '/api/tweak/login') && req.method === 'POST') {
+        let rawBody = '';
+        req.on('data', chunk => {
+          rawBody += chunk;
+          if (rawBody.length > 8192) req.destroy();
+        });
+        req.on('end', async () => {
+          try {
+            const body = JSON.parse(rawBody || '{}');
+            const hwid = String(body.hwid || '').trim().toUpperCase();
+            const ts = Number(body.ts || Date.now());
+            let result;
+
+            if (pathname === '/api/tweak/register') {
+              result = await db.registerTweakAccount(body.username, body.password, body.key, hwid);
+            } else if (pathname === '/api/tweak/login') {
+              result = await db.loginTweakAccount(body.username, body.password, hwid);
+            } else {
+              const key = String(body.key || '').trim().toUpperCase();
+              result = await db.verifyTweakKey(key, hwid);
+            }
+
+            const expires = result.license?.expiresAt || 'LIFETIME';
+            const signId = (result.license?.key || String(body.key || body.username || '')).trim().toUpperCase();
+            const sig = this.signTweakResponse(result.valid, signId, hwid, expires, ts);
+
+            res.writeHead(result.valid ? 200 : 403, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({
+              valid: result.valid,
+              code: result.code,
+              message: result.message,
+              username: result.username || result.license?.boundUsername || result.license?.discordTag || '',
+              key: result.license?.key || '',
+              expiresAt: expires,
+              ts,
+              sig
+            }));
+          } catch (e) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ valid: false, code: 'BAD_REQUEST', message: 'Invalid request.' }));
+          }
+        });
+        return;
+      }
+
+      if (pathname === '/api/tweak/discord/start' && req.method === 'GET') {
+        const state = String(query.state || '').trim();
+        const hwid = String(query.hwid || '').trim().toUpperCase();
+        if (!state.startsWith('tweak_') || !hwid) {
+          res.writeHead(400, { 'Content-Type': 'text/plain' });
+          return res.end('Invalid Discord login request.');
+        }
+
+        // Pulisci sessioni scadute (>10 min)
+        const now = Date.now();
+        for (const [k, v] of this.tweakDiscordSessions.entries()) {
+          if (now - v.createdAt > 10 * 60 * 1000) this.tweakDiscordSessions.delete(k);
+        }
+        this.tweakDiscordSessions.set(state, { hwid, status: 'pending', result: null, createdAt: now });
+
+        const clientId = this.getClientId();
+        const redirectUri = this.getRedirectUri(req);
+        const url = `https://discord.com/api/oauth2/authorize?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=identify&state=${encodeURIComponent(state)}`;
+        res.writeHead(302, { Location: url });
+        return res.end();
+      }
+
+      if (pathname === '/api/tweak/discord/poll' && req.method === 'GET') {
+        const state = String(query.state || '').trim();
+        const sess = this.tweakDiscordSessions.get(state);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        if (!sess) {
+          return res.end(JSON.stringify({ status: 'expired' }));
+        }
+        if (sess.status === 'done') {
+          this.tweakDiscordSessions.delete(state);
+          return res.end(JSON.stringify({ status: 'done', ...sess.result }));
+        }
+        return res.end(JSON.stringify({ status: 'pending' }));
+      }
+
       // 6. Reverse Proxy for License Backend API (/api/*)
       if (pathname.startsWith('/api/')) {
         const backendPort = process.env.INTERNAL_BACKEND_PORT || 5000;
@@ -280,6 +369,84 @@ class OAuthServer {
     return res.end();
   }
 
+  async handleTweakDiscordCallback(req, res, code, state) {
+    const sess = this.tweakDiscordSessions.get(state);
+    if (!sess) {
+      res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(this.renderLayout('Session Expired', `
+        <div class="status-icon warn">⏳</div>
+        <h1>Session Expired</h1>
+        <p class="subtitle">Please click Login with Discord again inside Pavo Tweak.</p>
+      `));
+    }
+
+    try {
+      const params = new URLSearchParams();
+      params.append('client_id', this.getClientId());
+      params.append('client_secret', this.getClientSecret());
+      params.append('grant_type', 'authorization_code');
+      params.append('code', code);
+      params.append('redirect_uri', this.getRedirectUri(req));
+
+      const tokenRes = await fetch('https://discord.com/api/v10/oauth2/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString()
+      });
+      const tokenData = await tokenRes.json();
+      if (!tokenRes.ok || !tokenData.access_token) throw new Error('Discord token exchange failed.');
+
+      const userRes = await fetch('https://discord.com/api/v10/users/@me', {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` }
+      });
+      const userData = await userRes.json();
+      if (!userRes.ok || !userData.id) throw new Error('Failed to fetch Discord profile.');
+
+      const verify = await db.verifyDiscordTweakAccess(userData.id, sess.hwid);
+      const ts = Date.now();
+      const expires = verify.license?.expiresAt || 'LIFETIME';
+      const key = verify.license?.key || '';
+      const sig = this.signTweakResponse(verify.valid, key, sess.hwid, expires, ts);
+
+      sess.status = 'done';
+      sess.result = {
+        valid: verify.valid,
+        code: verify.code,
+        message: verify.message,
+        username: userData.global_name || userData.username,
+        key,
+        expiresAt: expires,
+        ts,
+        sig
+      };
+
+      if (verify.valid) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(this.renderLayout('Pavo Tweak Unlocked', `
+          <div class="status-icon ok">✅</div>
+          <h1>Welcome, ${this.escapeHtml(sess.result.username)}!</h1>
+          <p class="subtitle">Pavo Tweak is now unlocked. You can close this browser tab and return to the app.</p>
+        `));
+      } else {
+        res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(this.renderLayout('No Active Key', `
+          <div class="status-icon error">🔒</div>
+          <h1>Access Denied</h1>
+          <p class="subtitle">${this.escapeHtml(verify.message)}</p>
+        `));
+      }
+    } catch (err) {
+      sess.status = 'done';
+      sess.result = { valid: false, code: 'OAUTH_ERROR', message: 'Discord login failed. Please try again.' };
+      res.writeHead(500, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end(this.renderLayout('Login Error', `
+        <div class="status-icon error">❌</div>
+        <h1>Discord Login Failed</h1>
+        <p class="subtitle">${this.escapeHtml(err.message)}</p>
+      `));
+    }
+  }
+
   async handleCallback(req, res, query) {
     const { code, state, error, error_description } = query;
 
@@ -305,6 +472,11 @@ class OAuthServer {
           <a href="/" class="btn btn-primary">Return to Home</a>
         </div>
       `));
+    }
+
+    // Flusso dedicato Login Discord per Pavo Tweak Desktop App
+    if (String(state).startsWith('tweak_')) {
+      return this.handleTweakDiscordCallback(req, res, code, state);
     }
 
     // Validate state token from database

@@ -15,12 +15,10 @@ const paymentCmd = require('./commands/payment');
 const earningsCmd = require('./commands/earnings');
 const giveawayCmd = require('./commands/giveaway');
 const oauthCmd = require('./commands/oauth');
-const licenseCmd = require('./commands/license');
+const pavoTweakKeyCmd = require('./commands/pavoTweakKey');
 const legitCheckCmd = require('./commands/legitCheck');
 const applicationsCmd = require('./commands/applications');
 const staffPanels = require('./commands/staffPanels');
-const pavoBoosterCmd = require('./commands/pavoBooster');
-const boosterApi = require('./services/boosterApi');
 const OAuthServer = require('./oauthServer');
 
 // New System Commands
@@ -85,7 +83,7 @@ registerCommand(salesCmd);
 registerCommand(paymentCmd);
 registerCommand(giveawayCmd);
 registerCommand(oauthCmd);
-registerCommand(licenseCmd);
+registerCommand(pavoTweakKeyCmd);
 registerCommand(legitCheckCmd);
 registerCommand(applicationsCmd);
 registerCommand(keyCmd);
@@ -97,12 +95,6 @@ registerCommand(setupCmd);
 registerCommand(rulesCmd);
 registerCommand(luarmorPanel);
 registerCommand(voiceCmd);
-
-if (pavoBoosterCmd.commands) {
-  for (const cmd of pavoBoosterCmd.commands) {
-    registerCommand(cmd);
-  }
-}
 
 if (earningsCmd.commands) {
   for (const cmd of earningsCmd.commands) {
@@ -247,49 +239,11 @@ client.once('ready', async () => {
     console.error('❌ Failed to initialize giveaway scheduler:', giveawayErr);
   }
 
-  // Ensure 'Pavo Booster' role exists in guild & start booster reconciliation
+  // Send or update Pavo Tweak Redeem Key panel in channel 1584200383046230027
   try {
-    const guild = client.guilds.cache.get(config.guildId) || client.guilds.cache.first();
-    if (guild) {
-      await pavoBoosterCmd.getOrCreateBoosterRole(guild);
-      console.log(`💎 [BOOSTER] Verified 'Pavo Booster' role in guild: ${guild.name}`);
-      await pavoBoosterCmd.setupPavoCommandChannel(client, config);
-      await pavoBoosterCmd.sendOrUpdatePromoEmbed(client, config);
-    }
-
-    // Periodic booster reconciliation every 5 minutes (guarded against duplicate scheduling)
-    if (!backgroundTasksStarted) {
-      backgroundTasksStarted = true;
-      setInterval(async () => {
-        try {
-          const targetGuild = client.guilds.cache.get(config.guildId) || client.guilds.cache.first();
-          if (!targetGuild) return;
-
-          const boosterRole = targetGuild.roles.cache.find(r => r.name === 'Pavo Booster');
-          if (!boosterRole) return;
-
-          // Check if any active sessions belong to users who left the server
-          const sessionsRes = await boosterApi.listSessions('active', 50).catch(() => null);
-          const sessions = sessionsRes?.data || [];
-
-          for (const s of sessions) {
-            const m = await targetGuild.members.fetch(s.discord_user_id).catch(() => null);
-            if (!m) {
-              console.log(`[AUTO-REVOKE] Member ${s.discord_user_id} left guild. Revoking sessions...`);
-              await boosterApi.revokeUser({
-                discordUserId: s.discord_user_id,
-                revokedBy: 'Periodic Guild Sync',
-                reason: 'Member is no longer in Discord server'
-              }).catch(() => { });
-            }
-          }
-        } catch (scanErr) {
-          console.error('[BOOSTER SCAN ERROR]', scanErr.message);
-        }
-      }, 5 * 60 * 1000);
-    }
-  } catch (boosterInitErr) {
-    console.error('❌ Failed to initialize booster role/scheduler:', boosterInitErr);
+    await pavoTweakKeyCmd.sendOrUpdateRedeemPanel(client);
+  } catch (panelErr) {
+    console.error('❌ Failed to send Pavo Tweak redeem panel:', panelErr);
   }
 });
 
@@ -323,24 +277,6 @@ client.on('messageCreate', async message => {
       await db.recordStaffMessage(message.author.id, message.author.username);
     }
 
-    const cmdChannelId = config.pavoCommandChannelId;
-    if (cmdChannelId && message.channel.id === cmdChannelId) {
-      // Delete any non-slash chat messages / spam
-      await message.delete().catch(() => { });
-
-      // Send self-destructing warning
-      const warnMsg = await message.channel.send({
-        content: `⚠️ <@${message.author.id}>, this channel is reserved **exclusively for slash commands** (e.g. \`/pavo-access\`, \`/pavo-status\`). Normal chat is disabled here.`
-      }).catch(() => null);
-
-      if (warnMsg) {
-        setTimeout(() => {
-          warnMsg.delete().catch(() => { });
-        }, 4000);
-      }
-      return;
-    }
-
     // Handle Pavo Voice prefix commands (!join, !leave, !play, !skip, !stop, !vol, !queue, !dj, !afk, !vxp)
     await pavoVoice.handleVoiceChatCommand(message, baseConfig);
   } catch (cleanErr) {
@@ -370,12 +306,6 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
       if (boosterRole && newMember.roles.cache.has(boosterRole.id)) {
         await newMember.roles.remove(boosterRole, 'Stopped boosting server');
       }
-
-      await boosterApi.revokeUser({
-        discordUserId: newMember.id,
-        revokedBy: 'Discord Event Listener',
-        reason: 'Event trigger: member stopped boosting server'
-      }).catch(() => { });
     }
   } catch (err) {
     console.error('[GUILD_MEMBER_UPDATE ERROR]', err);
@@ -386,11 +316,6 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
 client.on('guildMemberRemove', async member => {
   try {
     console.log(`⚡ [EVENT] Member left server: ${member.user.tag} (${member.id})`);
-    await boosterApi.revokeUser({
-      discordUserId: member.id,
-      revokedBy: 'Server Leave Event',
-      reason: 'Member left Discord server'
-    }).catch(() => { });
   } catch (err) {
     console.error('[GUILD_MEMBER_REMOVE ERROR]', err);
   }
@@ -516,6 +441,18 @@ client.on('interactionCreate', async interaction => {
       }
     }
 
+    // Pavo Tweak Redeem Key Panel Buttons
+    else if (customId.startsWith('tweakkey_')) {
+      try {
+        await pavoTweakKeyCmd.handleButton(interaction);
+      } catch (err) {
+        console.error('Error handling tweakkey button:', err);
+        const errMsg = { content: `❌ Error: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
+      }
+    }
+
     // Ticket Buttons
     else if (customId.startsWith('ticket_')) {
       try {
@@ -608,7 +545,17 @@ client.on('interactionCreate', async interaction => {
   else if (interaction.isModalSubmit()) {
     const customId = interaction.customId;
 
-    if (customId.startsWith('guess_modal_')) {
+    if (customId.startsWith('tweakkey_')) {
+      try {
+        await pavoTweakKeyCmd.handleModal(interaction);
+      } catch (err) {
+        console.error('Error submitting tweakkey modal:', err);
+        const errMsg = { content: `❌ Error: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
+      }
+    }
+    else if (customId.startsWith('guess_modal_')) {
       try {
         await handleGuessModalSubmit(interaction);
       } catch (err) {

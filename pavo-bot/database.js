@@ -1038,6 +1038,180 @@ async function deleteKey(keyStr) {
   return false;
 }
 
+async function verifyTweakKey(keyStr, hwid) {
+  if (!keyStr || !hwid) return { valid: false, code: 'MISSING_FIELDS', message: 'Missing license key or HWID.' };
+  const record = await getKey(keyStr);
+  if (!record) return { valid: false, code: 'NOT_FOUND', message: 'Invalid license key.' };
+  if (record.status === 'REVOKED') {
+    return { valid: false, code: 'REVOKED', message: record.revocationReason ? `Key banned: ${record.revocationReason}` : 'This license key has been revoked.' };
+  }
+  if (record.status === 'EXPIRED') {
+    return { valid: false, code: 'EXPIRED', message: 'This license key has expired.' };
+  }
+
+  const cleanHwid = String(hwid).trim().toUpperCase();
+  const nowIso = new Date().toISOString();
+
+  // Auto-bind HWID al primo accesso
+  if (!record.hwid) {
+    record.hwid = cleanHwid;
+    record.activatedAt = nowIso;
+    record.lastSeenAt = nowIso;
+    record.status = 'ACTIVE';
+    if (record.durationDays && !record.expiresAt) {
+      record.expiresAt = new Date(Date.now() + record.durationDays * 24 * 60 * 60 * 1000).toISOString();
+    }
+    storage.upsertJsonRow('licenses', 'key_str', record.key, record);
+    return { valid: true, code: 'ACTIVATED', message: 'License activated!', license: record };
+  }
+
+  if (record.hwid.toUpperCase() !== cleanHwid) {
+    return { valid: false, code: 'HWID_MISMATCH', message: 'This key is already bound to another PC.' };
+  }
+
+  record.lastSeenAt = nowIso;
+  storage.upsertJsonRow('licenses', 'key_str', record.key, record);
+  return { valid: true, code: 'OK', message: 'License verified.', license: record };
+}
+
+async function resetKeyHwid(keyStr) {
+  const record = await getKey(keyStr);
+  if (!record) return { success: false, reason: 'NOT_FOUND' };
+  record.hwid = null;
+  record.activatedAt = null;
+  storage.upsertJsonRow('licenses', 'key_str', record.key, record);
+  return { success: true, license: record };
+}
+
+async function unrevokeKey(keyStr) {
+  const record = await getKey(keyStr);
+  if (!record) return { success: false, reason: 'NOT_FOUND' };
+  record.status = 'ACTIVE';
+  record.revokedBy = null;
+  record.revocationReason = null;
+  record.revokedAt = null;
+  storage.upsertJsonRow('licenses', 'key_str', record.key, record);
+  return { success: true, license: record };
+}
+
+function hashPasswordScrypt(password, saltHex) {
+  const crypto = require('crypto');
+  const salt = saltHex || crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPasswordScrypt(password, stored) {
+  const crypto = require('crypto');
+  const [salt, origHex] = String(stored || '').split(':');
+  if (!salt || !origHex) return false;
+  const check = crypto.scryptSync(String(password), salt, 64);
+  const orig = Buffer.from(origHex, 'hex');
+  if (check.length !== orig.length) return false;
+  return crypto.timingSafeEqual(check, orig);
+}
+
+async function registerTweakAccount(username, password, keyStr, hwid) {
+  const userClean = String(username || '').trim();
+  const userKey = `tweak_acct:${userClean.toLowerCase()}`;
+  if (userClean.length < 3 || userClean.length > 24 || !/^[a-zA-Z0-9_.-]+$/.test(userClean)) {
+    return { valid: false, code: 'BAD_USERNAME', message: 'Username must be 3-24 letters, numbers or _.-' };
+  }
+  if (!password || String(password).length < 6) {
+    return { valid: false, code: 'WEAK_PASSWORD', message: 'Password must be at least 6 characters.' };
+  }
+  if (dbData.profiles[userKey]) {
+    return { valid: false, code: 'USER_EXISTS', message: 'Username already taken.' };
+  }
+
+  const keyRec = await getKey(keyStr);
+  if (!keyRec) return { valid: false, code: 'NOT_FOUND', message: 'Invalid license key.' };
+  if (keyRec.status === 'REVOKED') return { valid: false, code: 'REVOKED', message: 'This license key has been revoked.' };
+  if (keyRec.status === 'EXPIRED') return { valid: false, code: 'EXPIRED', message: 'This license key has expired.' };
+  if (keyRec.boundUsername && keyRec.boundUsername.toLowerCase() !== userClean.toLowerCase()) {
+    return { valid: false, code: 'KEY_USED', message: 'This license key is already linked to another account.' };
+  }
+
+  const cleanHwid = String(hwid || '').trim().toUpperCase();
+  if (keyRec.hwid && keyRec.hwid.toUpperCase() !== cleanHwid) {
+    return { valid: false, code: 'HWID_MISMATCH', message: 'This license key is bound to another PC.' };
+  }
+
+  const nowIso = new Date().toISOString();
+  keyRec.hwid = cleanHwid;
+  keyRec.boundUsername = userClean;
+  keyRec.activatedAt = keyRec.activatedAt || nowIso;
+  keyRec.lastSeenAt = nowIso;
+  keyRec.status = 'ACTIVE';
+  if (keyRec.durationDays && !keyRec.expiresAt) {
+    keyRec.expiresAt = new Date(Date.now() + keyRec.durationDays * 24 * 60 * 60 * 1000).toISOString();
+  }
+  storage.upsertJsonRow('licenses', 'key_str', keyRec.key, keyRec);
+
+  const acct = {
+    type: 'tweak_account',
+    username: userClean,
+    passwordHash: hashPasswordScrypt(password),
+    licenseKey: keyRec.key,
+    createdAt: nowIso
+  };
+  dbData.profiles[userKey] = acct;
+  storage.upsertJsonRow('profiles', 'user_id', userKey, acct);
+
+  return { valid: true, code: 'REGISTERED', message: 'Account created!', username: userClean, license: keyRec };
+}
+
+async function loginTweakAccount(username, password, hwid) {
+  const userClean = String(username || '').trim();
+  const userKey = `tweak_acct:${userClean.toLowerCase()}`;
+  const acct = dbData.profiles[userKey];
+  if (!acct || !verifyPasswordScrypt(password, acct.passwordHash)) {
+    return { valid: false, code: 'BAD_CREDENTIALS', message: 'Invalid username or password.' };
+  }
+  const verify = await verifyTweakKey(acct.licenseKey, hwid);
+  if (!verify.valid) return verify;
+  return { valid: true, code: 'OK', message: 'Login successful!', username: acct.username, license: verify.license };
+}
+
+async function redeemTweakKeyForDiscord(keyStr, discordId, discordTag) {
+  const rec = await getKey(keyStr);
+  if (!rec) return { success: false, message: 'Key non valida o inesistente.' };
+  if (rec.status === 'REVOKED') return { success: false, message: 'Questa key è stata bannata/revocata.' };
+  if (rec.status === 'EXPIRED') return { success: false, message: 'Questa key è scaduta.' };
+  if (rec.discordId && rec.discordId !== discordId) {
+    return { success: false, message: 'Questa key è già stata riscattata da un altro utente Discord.' };
+  }
+
+  const nowIso = new Date().toISOString();
+  rec.discordId = discordId;
+  rec.discordTag = discordTag;
+  rec.redeemedBy = discordId;
+  rec.redeemerTag = discordTag;
+  rec.redeemedAt = rec.redeemedAt || nowIso;
+  if (rec.durationDays && !rec.expiresAt) {
+    rec.expiresAt = new Date(Date.now() + rec.durationDays * 24 * 60 * 60 * 1000).toISOString();
+  }
+  storage.upsertJsonRow('licenses', 'key_str', rec.key, rec);
+  return { success: true, license: rec };
+}
+
+async function getDiscordTweakLicense(discordId) {
+  const all = Object.values(dbData.licenses || {});
+  const mine = all.filter(k => k.discordId === discordId || k.redeemedBy === discordId);
+  if (mine.length === 0) return null;
+  // Preferisci una key attiva non revocata
+  const active = mine.find(k => k.status !== 'REVOKED' && k.status !== 'EXPIRED');
+  return active || mine[0];
+}
+
+async function verifyDiscordTweakAccess(discordId, hwid) {
+  const rec = await getDiscordTweakLicense(discordId);
+  if (!rec) {
+    return { valid: false, code: 'NO_LICENSE', message: 'No redeemed key found for your Discord account. Redeem a key in Discord first!' };
+  }
+  return await verifyTweakKey(rec.key, hwid);
+}
+
 // ============================================
 // VIRTUAL CURRENCY (PAVO COINS) & ECONOMY
 // ============================================
@@ -1472,6 +1646,14 @@ module.exports = {
   redeemKey,
   revokeKey,
   deleteKey,
+  verifyTweakKey,
+  resetKeyHwid,
+  unrevokeKey,
+  registerTweakAccount,
+  loginTweakAccount,
+  redeemTweakKeyForDiscord,
+  getDiscordTweakLicense,
+  verifyDiscordTweakAccess,
   getBalance,
   addBalance,
   removeBalance,

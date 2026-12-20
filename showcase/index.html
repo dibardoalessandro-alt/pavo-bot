@@ -284,26 +284,29 @@
             transform: translateY(-1px);
         }
 
-        /* FAQ Accordion (sleek smoked-glass, zero peek when closed) */
+        /* FAQ Accordion (semi-transparent frosted glass, zero peek when closed) */
         .faq-item {
             position: relative;
-            background: linear-gradient(165deg, rgba(20, 21, 31, 0.88) 0%, rgba(12, 13, 20, 0.94) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0%, rgba(14, 15, 24, 0.36) 100%);
+            backdrop-filter: blur(18px) saturate(135%);
+            -webkit-backdrop-filter: blur(18px) saturate(135%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-            transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+            transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
             overflow: hidden;
         }
         .faq-item:hover {
-            border-color: rgba(184, 169, 255, 0.24);
-            background: linear-gradient(165deg, rgba(25, 26, 39, 0.92) 0%, rgba(14, 15, 23, 0.96) 100%);
+            border-color: rgba(184, 169, 255, 0.3);
+            background: linear-gradient(135deg, rgba(184, 169, 255, 0.07) 0%, rgba(18, 19, 32, 0.46) 100%);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
         }
         .faq-item.faq-open {
-            border-color: rgba(184, 169, 255, 0.38);
+            border-color: rgba(184, 169, 255, 0.44);
             background:
-                radial-gradient(90% 80% at 50% 0%, rgba(184, 169, 255, 0.1) 0%, transparent 70%),
-                linear-gradient(165deg, rgba(26, 25, 42, 0.96) 0%, rgba(13, 14, 22, 0.98) 100%);
-            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), 0 0 36px rgba(124, 92, 255, 0.12), inset 0 1px 0 rgba(220, 212, 255, 0.18);
+                radial-gradient(90% 80% at 50% 0%, rgba(184, 169, 255, 0.14) 0%, transparent 70%),
+                linear-gradient(135deg, rgba(32, 28, 56, 0.56) 0%, rgba(15, 16, 28, 0.52) 100%);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 38px rgba(124, 92, 255, 0.14), inset 0 1px 0 rgba(220, 212, 255, 0.24);
         }
         .faq-answer {
             display: grid;

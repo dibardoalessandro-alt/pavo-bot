@@ -210,13 +210,13 @@ class OAuthServer {
       // 5.4 Pavo Tweak Auto-Updater Version Endpoint
       if (pathname === '/api/tweak/version' && req.method === 'GET') {
         const defaultUrl = 'https://pavoservice.xyz/dl/9f4c2a7e8b1d6035/PavoTweak.exe';
-        const defaultSha = '8f81c0b91c9c77f355082ebec9dc691aa70b559e198eb0f7efcebc61145b3723';
+        const defaultSha = 'ffae5f9a95ddafcb755abd61e77746ca55fbeb58a08f1c30b1c2df557c5934e4';
         const stored = await db.getServerConfig('tweak_release', null);
         const rel = {
-          version: stored?.version || '1.0.0',
+          version: stored?.version || '1.1.0',
           downloadUrl: stored?.downloadUrl || defaultUrl,
           sha256: stored?.sha256 || defaultSha,
-          changelog: stored?.changelog || 'Initial release',
+          changelog: stored?.changelog || 'Mega Update v1.1.0: +40 real PC tweaks, 5-section Deep Cleanup (26 cleaners), persistent 150+ process reducer across reboots.',
           mandatory: Boolean(stored?.mandatory)
         };
         res.writeHead(200, {
@@ -477,11 +477,11 @@ class OAuthServer {
         }
 
         const defaultUrl = 'https://pavoservice.xyz/dl/9f4c2a7e8b1d6035/PavoTweak.exe';
-        const defaultSha = '8f81c0b91c9c77f355082ebec9dc691aa70b559e198eb0f7efcebc61145b3723';
+        const defaultSha = 'ffae5f9a95ddafcb755abd61e77746ca55fbeb58a08f1c30b1c2df557c5934e4';
         const storedRel = webValid ? await db.getServerConfig('tweak_release', null) : null;
         const rel = webValid
           ? {
-              version: storedRel?.version || '1.0.0',
+              version: storedRel?.version || '1.1.0',
               downloadUrl: storedRel?.downloadUrl || defaultUrl,
               sha256: storedRel?.sha256 || defaultSha
             }

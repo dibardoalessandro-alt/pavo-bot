@@ -210,7 +210,7 @@ class OAuthServer {
       // 5.4 Pavo Tweak Auto-Updater Version Endpoint
       if (pathname === '/api/tweak/version' && req.method === 'GET') {
         const defaultUrl = 'https://pavoservice.xyz/dl/9f4c2a7e8b1d6035/PavoTweak.exe';
-        const defaultSha = '97d2984181511b159853cbecf542b31c11e83ef3029d7dd59f784911e06474d3';
+        const defaultSha = '8f81c0b91c9c77f355082ebec9dc691aa70b559e198eb0f7efcebc61145b3723';
         const stored = await db.getServerConfig('tweak_release', null);
         const rel = {
           version: stored?.version || '1.0.0',
@@ -477,7 +477,7 @@ class OAuthServer {
         }
 
         const defaultUrl = 'https://pavoservice.xyz/dl/9f4c2a7e8b1d6035/PavoTweak.exe';
-        const defaultSha = '97d2984181511b159853cbecf542b31c11e83ef3029d7dd59f784911e06474d3';
+        const defaultSha = '8f81c0b91c9c77f355082ebec9dc691aa70b559e198eb0f7efcebc61145b3723';
         const storedRel = webValid ? await db.getServerConfig('tweak_release', null) : null;
         const rel = webValid
           ? {

@@ -1175,11 +1175,11 @@ async function loginTweakAccount(username, password, hwid) {
 
 async function redeemTweakKeyForDiscord(keyStr, discordId, discordTag) {
   const rec = await getKey(keyStr);
-  if (!rec) return { success: false, message: 'Key non valida o inesistente.' };
-  if (rec.status === 'REVOKED') return { success: false, message: 'Questa key è stata bannata/revocata.' };
-  if (rec.status === 'EXPIRED') return { success: false, message: 'Questa key è scaduta.' };
+  if (!rec) return { success: false, message: 'Invalid or non-existent license key.' };
+  if (rec.status === 'REVOKED') return { success: false, message: 'This license key has been revoked.' };
+  if (rec.status === 'EXPIRED') return { success: false, message: 'This license key has expired.' };
   if (rec.discordId && rec.discordId !== discordId) {
-    return { success: false, message: 'Questa key è già stata riscattata da un altro utente Discord.' };
+    return { success: false, message: 'This license key has already been redeemed by another Discord user.' };
   }
 
   const nowIso = new Date().toISOString();

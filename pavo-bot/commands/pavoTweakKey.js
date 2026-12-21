@@ -148,14 +148,18 @@ function buildAdminPanelPayload(guild) {
   return { components: [container], flags: MessageFlags.IsComponentsV2 };
 }
 
-async function replaceChannelPanel(client, channelId, payloadBuilder, label) {
+async function replaceChannelPanel(client, channelId, payloadBuilder, label, forceRefresh = false) {
   try {
     const channel = await client.channels.fetch(channelId).catch(() => null);
     if (!channel || !channel.isTextBased()) return;
 
-    const recent = await channel.messages.fetch({ limit: 15 }).catch(() => null);
+    const recent = await channel.messages.fetch({ limit: 20 }).catch(() => null);
     const botMsgs = recent?.filter(m => m.author.id === client.user.id);
     if (botMsgs && botMsgs.size > 0) {
+      if (!forceRefresh) {
+        console.log(`✅ [TWEAKKEY] ${label} already exists in ${channelId} — skipping repost.`);
+        return;
+      }
       for (const m of botMsgs.values()) {
         await m.delete().catch(() => { });
       }
@@ -168,12 +172,12 @@ async function replaceChannelPanel(client, channelId, payloadBuilder, label) {
   }
 }
 
-async function sendOrUpdateRedeemPanel(client) {
-  await replaceChannelPanel(client, REDEEM_CHANNEL_ID, buildRedeemPanelPayload, 'Customer Redeem Panel');
+async function sendOrUpdateRedeemPanel(client, forceRefresh = false) {
+  await replaceChannelPanel(client, REDEEM_CHANNEL_ID, buildRedeemPanelPayload, 'Customer Redeem Panel', forceRefresh);
 }
 
-async function sendOrUpdateAdminPanel(client) {
-  await replaceChannelPanel(client, ADMIN_PANEL_CHANNEL_ID, buildAdminPanelPayload, 'Admin Control Panel');
+async function sendOrUpdateAdminPanel(client, forceRefresh = false) {
+  await replaceChannelPanel(client, ADMIN_PANEL_CHANNEL_ID, buildAdminPanelPayload, 'Admin Control Panel', forceRefresh);
 }
 
 function buildBuyPanelPayload(guild) {
@@ -206,8 +210,8 @@ function buildBuyPanelPayload(guild) {
   return { components: [container], flags: MessageFlags.IsComponentsV2 };
 }
 
-async function sendOrUpdateBuyPanel(client) {
-  await replaceChannelPanel(client, BUY_PANEL_CHANNEL_ID, buildBuyPanelPayload, 'Buy Pavo Tweak Panel');
+async function sendOrUpdateBuyPanel(client, forceRefresh = false) {
+  await replaceChannelPanel(client, BUY_PANEL_CHANNEL_ID, buildBuyPanelPayload, 'Buy Pavo Tweak Panel', forceRefresh);
 }
 
 async function sendRedeemLog(client, info) {
@@ -1002,8 +1006,9 @@ module.exports = {
     const sub = interaction.options.getSubcommand();
 
     if (sub === 'panel') {
-      await sendOrUpdateRedeemPanel(interaction.client);
-      await sendOrUpdateAdminPanel(interaction.client);
+      await sendOrUpdateRedeemPanel(interaction.client, true);
+      await sendOrUpdateAdminPanel(interaction.client, true);
+      await sendOrUpdateBuyPanel(interaction.client, true);
       return interaction.editReply({ content: `Panels refreshed in <#${REDEEM_CHANNEL_ID}> and <#${ADMIN_PANEL_CHANNEL_ID}>.` });
     }
 

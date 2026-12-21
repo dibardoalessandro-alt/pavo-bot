@@ -32,6 +32,7 @@ const rulesCmd = require('./commands/rules');
 const luarmorPanel = require('./commands/luarmorPanel');
 const voiceCmd = require('./commands/voice');
 const pavoVoice = require('./services/pavoVoice');
+const { initSecurityMonitor } = require('./services/securityMonitor');
 const { handleGameInteraction, handleGuessModalSubmit } = require('./services/gameInteractions');
 
 // Clean and validate DISCORD_TOKEN from environment
@@ -50,13 +51,18 @@ if (!botToken || botToken === 'YOUR_BOT_TOKEN_HERE') {
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers,      // Required to fetch members for staff directory & welcome
-    GatewayIntentBits.GuildEmojisAndStickers, // Detect newly uploaded animated emojis for ticket buttons
-    GatewayIntentBits.GuildVoiceStates,  // Required for Pavo Voice 24/7, Temp VC, Voice XP & Listeners
-    GatewayIntentBits.GuildMessages,     // Required to fetch ticket messages
-    GatewayIntentBits.MessageContent     // Required to read message content for transcripts & voice commands
+    GatewayIntentBits.GuildMembers,          // Required to fetch members for staff directory, welcome & kick audit
+    GatewayIntentBits.GuildModeration,       // Required for guildBanAdd / guildBanRemove critical security logs
+    GatewayIntentBits.GuildWebhooks,         // Required for webhooksUpdate critical security logs
+    GatewayIntentBits.GuildEmojisAndStickers,// Detect newly uploaded animated emojis for ticket buttons
+    GatewayIntentBits.GuildVoiceStates,      // Required for Pavo Voice 24/7, Temp VC, Voice XP & Listeners
+    GatewayIntentBits.GuildMessages,         // Required to fetch ticket messages
+    GatewayIntentBits.MessageContent         // Required to read message content for transcripts & voice commands
   ]
 });
+
+// Activate Critical Security Logs + Instant Anti-Nuke Ban on Channel Delete
+initSecurityMonitor(client);
 
 // Map Commands
 const commandsMap = new Map();
@@ -136,10 +142,32 @@ client.once('ready', async () => {
     process.exit(1);
   }
 
+  // 1) IMMEDIATELY take over 24/7 Voice BEFORE opening Render HTTP port or running slow startup tasks!
+  // This ensures seamless rolling-deploy voice handoff so the bot never drops out of call or loses its timer record.
+  try {
+    await pavoVoice.initPavoVoice(client, config);
+  } catch (voiceErr) {
+    console.error('❌ Failed to initialize Pavo Voice:', voiceErr);
+  }
+
+  // Open Render HTTP health port right after 24/7 voice handoff is Ready
+  ensureHttpStarted();
+
   // Register commands
   const rest = new REST({ version: '10' }).setToken(botToken);
   try {
-    // Register commands in EVERY guild the bot is in (plus the configured guild), so new commands like /vouch always appear
+    // 1) IMMEDIATELY take over 24/7 Voice BEFORE opening Render HTTP port or running slow startup tasks!
+  // This ensures seamless rolling-deploy voice handoff so the bot never drops out of call or loses its timer record.
+  try {
+    await pavoVoice.initPavoVoice(client, config);
+  } catch (voiceErr) {
+    console.error('❌ Failed to initialize Pavo Voice:', voiceErr);
+  }
+
+  // Open Render HTTP health port right after 24/7 voice handoff is Ready
+  ensureHttpStarted();
+
+  // Register commands in EVERY guild the bot is in (plus the configured guild), so new commands like /vouch always appear
     const guildIds = new Set(client.guilds.cache.map(g => g.id));
     if (config.guildId && config.guildId.match(/^\d+$/)) guildIds.add(config.guildId);
 
@@ -215,16 +243,6 @@ client.once('ready', async () => {
     console.error('❌ Failed to initialize Luarmor panels:', luErr);
   }
 
-  // Initialize Pavo Voice (24/7 connection, Voice XP ticker, Temp VC & Voice Control Panel)
-  try {
-    await pavoVoice.initPavoVoice(client, config);
-  } catch (voiceErr) {
-    console.error('❌ Failed to initialize Pavo Voice:', voiceErr);
-  }
-
-  // Open Render HTTP health port ONLY AFTER 24/7 voice handoff has joined, so rolling deploys never drop the voice streak!
-  ensureHttpStarted();
-
   // Send or update Pavo Hub legit check panel if configured
   try {
     await legitCheckCmd.sendOrUpdateLegitCheck(client, config);
@@ -257,9 +275,9 @@ function scheduleEmojiRefresh() {
     emojiRefreshTimer = null;
     try {
       console.log('✨ [EMOJIS] Server emojis changed. Refreshing ticket panel and ticket buttons...');
-      await ticketCmd.sendTicketPanel(client, config);
+      await ticketCmd.sendTicketPanel(client, config, { forceRefresh: true });
       await ticketCmd.ensureVouchButtonInExistingTickets(client, config);
-      await applicationsCmd.sendOrUpdateApplicationPanel(client, config);
+      await applicationsCmd.sendOrUpdateApplicationPanel(client, config, { forceRefresh: true });
     } catch (err) {
       console.error('[EMOJIS] Refresh failed:', err.message);
     }
@@ -762,8 +780,9 @@ function ensureHttpStarted() {
   httpServerStarted = true;
   oauthServer.start(PORT);
 }
-// Safety fallback: open HTTP port after 15s even if Discord Gateway is slow, so Render deploy never times out
-setTimeout(ensureHttpStarted, 15000);
+// Safety fallback: open HTTP port after 45s even if Discord Gateway is slow, so Render deploy never times out
+// (45s gives initPavoVoice plenty of time to finish voice handoff BEFORE Render terminates the old container)
+setTimeout(ensureHttpStarted, 45000);
 
 // ============================================
 // Auto Keep-Alive / Anti-Sleep Ping

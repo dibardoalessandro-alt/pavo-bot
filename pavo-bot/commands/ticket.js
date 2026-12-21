@@ -650,8 +650,8 @@ module.exports = {
     }
   },
 
-  // Setup the ticket panel in the support channel on bot startup (with duplicate prevention)
-  async sendTicketPanel(client, config) {
+  // Setup the ticket panel in the support channel on bot startup (NEVER deletes/reposts if panel already exists!)
+  async sendTicketPanel(client, config, options = {}) {
     const channelId = config.purchaseTickets?.panelChannelId || '1532385731513815170';
     const channel = await client.channels.fetch(channelId).catch(() => null);
 
@@ -661,7 +661,6 @@ module.exports = {
     }
 
     try {
-      // Remove any previous ticket panel (old embed panel or previous banner panel) so only ONE panel exists
       const messages = await channel.messages.fetch({ limit: 50 });
       const oldPanels = messages.filter(msg =>
         msg.author.id === client.user.id && (
@@ -669,6 +668,13 @@ module.exports = {
           (msg.components || []).some(c => JSON.stringify(c.toJSON ? c.toJSON() : c).includes('ticket_cat:') || JSON.stringify(c.toJSON ? c.toJSON() : c).includes('ticket_open_btn'))
         )
       );
+
+      // If panel already exists and not explicitly forced, leave it untouched (prevents reposting on Render deploys!)
+      if (!options.forceRefresh && oldPanels.size > 0) {
+        console.log(`✅ Ticket panel already exists in #${channel.name} — skipping repost.`);
+        return oldPanels.first();
+      }
+
       for (const old of oldPanels.values()) {
         await old.delete().catch(() => {});
       }

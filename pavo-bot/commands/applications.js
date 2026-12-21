@@ -332,8 +332,8 @@ async function buildApplicationPanelPayload(config, guild) {
   return payload;
 }
 
-// Single clean unified V2 banner panel in #apply (replaces any legacy embed panel)
-async function sendOrUpdateApplicationPanel(client, config) {
+// Single clean unified V2 banner panel in #apply (NEVER deletes/reposts on restart if already present!)
+async function sendOrUpdateApplicationPanel(client, config, options = {}) {
   const channelId = config.applications?.panelChannelId;
   if (!channelId) {
     console.warn('[APPLICATIONS] applications.panelChannelId is not configured. Skipping panel.');
@@ -347,12 +347,19 @@ async function sendOrUpdateApplicationPanel(client, config) {
   }
 
   try {
-    const payload = await buildApplicationPanelPayload(config, channel.guild);
-
-    // Delete previous bot messages so the V2 banner message posts cleanly
     const recent = await channel.messages.fetch({ limit: 50 }).catch(() => null);
-    if (recent) {
-      const botMessages = recent.filter(m => m.author.id === client.user.id);
+    const botMessages = recent ? recent.filter(m => m.author.id === client.user.id) : null;
+
+    // If an application panel from our bot already exists and not forced, keep it intact!
+    if (!options.forceRefresh && botMessages && botMessages.size > 0) {
+      const existing = botMessages.first();
+      await db.setPanelMessage(PANEL_KEY, channel.id, existing.id).catch(() => {});
+      console.log(`✅ [APPLICATIONS] Panel already exists in #${channel.name} — skipping repost.`);
+      return existing;
+    }
+
+    const payload = await buildApplicationPanelPayload(config, channel.guild);
+    if (botMessages && botMessages.size > 0) {
       for (const m of botMessages.values()) {
         await m.delete().catch(() => { });
       }

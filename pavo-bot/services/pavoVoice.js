@@ -385,6 +385,11 @@ async function connectToVoice(guild, voiceChannel, config, options = {}) {
         setTimeout(async () => {
           if (isShuttingDown) return;
           try {
+            // If another rolling-deploy instance already holds our 24/7 voice channel, do NOT fight or destroy it!
+            const currentBotVc = guild.members.me?.voice?.channelId;
+            if (currentBotVc && currentBotVc === state.voiceChannelId && connection.state?.status === VoiceConnectionStatus.Disconnected) {
+              return;
+            }
             const ch = guild.channels.cache.get(state.voiceChannelId) ||
               await guild.channels.fetch(state.voiceChannelId).catch(() => null);
             if (ch && ch.isVoiceBased()) {
@@ -395,7 +400,7 @@ async function connectToVoice(guild, voiceChannel, config, options = {}) {
             console.warn('[PAVO VOICE] 24/7 reconnect failed:', reErr.message);
           }
         }, 3000);
-      } else {
+      } else if (!isShuttingDown) {
         try {
           connection.destroy();
         } catch (_) {}

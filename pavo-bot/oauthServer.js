@@ -117,16 +117,15 @@ class OAuthServer {
         }
         this._liveRooms = this._liveRooms || new Map();
         const TTL_MS = 15 * 60 * 1000;
-        const ALLOWED_WEAPONS = new Set([
-          'ak47', 'aug', 'crossbow', 'm16', 'mp5', 'p90',
-          'pumpkin launcher', 'rpg', 'remington',
-          'tactical axe', 'tactical knife', 'tactical shovel',
-          'awp', 'anaconda', 'm249'
-        ]);
+        const BLOCKED_WEAPONS = new Set(['silver mop', 'uzi']);
+        const isAllowedWeapon = (nm) => {
+          const low = String(nm || '').trim().toLowerCase();
+          return low.length > 0 && !BLOCKED_WEAPONS.has(low) && !low.includes('silver mop');
+        };
         const prune = (rm) => {
           const cutoff = Date.now() - TTL_MS;
           for (const [k, v] of rm.entries()) {
-            if (v.lastSeen < cutoff || !ALLOWED_WEAPONS.has(String(v.name || '').toLowerCase())) rm.delete(k);
+            if (v.lastSeen < cutoff || !isAllowedWeapon(v.name)) rm.delete(k);
           }
         };
         if (req.method === 'GET') {
@@ -138,7 +137,7 @@ class OAuthServer {
           }
           prune(rm);
           const list = [...rm.values()]
-            .filter(v => v && ALLOWED_WEAPONS.has(String(v.name || '').toLowerCase()))
+            .filter(v => v && isAllowedWeapon(v.name))
             .sort((a, b) => (a.rarity !== b.rarity ? (a.rarity === 'omega' ? -1 : 1) : b.lastSeen - a.lastSeen));
           res.writeHead(200, { 'Content-Type': 'application/json' });
           return res.end(JSON.stringify({ success: true, items: list }));
@@ -168,8 +167,22 @@ class OAuthServer {
                 const name = String(it.name || '').trim().slice(0, 80);
                 const owner = String(it.owner || 'Unknown').trim().slice(0, 64);
                 const status = String(it.status || 'Equipped').trim().slice(0, 40);
-                if ((rarity !== 'legendary' && rarity !== 'omega') || !ALLOWED_WEAPONS.has(name.toLowerCase())) continue;
-                rm.set(`${jobId}|${owner}|${name}`, { name, rarity, owner, status, jobId, players, lastSeen: now });
+                const placeId = Number(it.placeId) || undefined;
+                const executor = it.executor ? String(it.executor).slice(0, 24) : undefined;
+                const isXbox = typeof it.isXbox === 'boolean' ? it.isXbox : undefined;
+                if ((rarity !== 'legendary' && rarity !== 'omega') || !isAllowedWeapon(name)) continue;
+                rm.set(`${jobId}|${owner}|${name}`, {
+                  name,
+                  rarity,
+                  owner,
+                  status,
+                  jobId,
+                  players,
+                  ...(placeId ? { placeId } : {}),
+                  ...(executor ? { executor } : {}),
+                  ...(isXbox !== undefined ? { isXbox } : {}),
+                  lastSeen: now
+                });
                 added++;
               }
               if (rm.size > 300) {

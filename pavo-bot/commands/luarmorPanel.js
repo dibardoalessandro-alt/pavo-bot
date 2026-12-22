@@ -542,7 +542,7 @@ async function handleButton(interaction, config) {
 
       const pureScript = await luarmorApi.buildPureBuyerScript(luUser.user_key, config, settings);
       return interaction.editReply({
-        content: `\`\`\`lua\n${pureScript}\n\`\`\``
+        content: pureScript
       });
     } catch (err) {
       return interaction.editReply({ content: `❌ ${err.message}` });

@@ -910,9 +910,14 @@
                             </div>
                         </div>
 
-                        <div class="px-6 pb-6 sm:px-7 sm:pb-7">
+                        <div class="px-6 pb-6 sm:px-7 sm:pb-7 flex items-center gap-2.5">
+                            <div class="flex items-center rounded-xl bg-white/[0.04] border border-white/[0.1] p-1 shrink-0" aria-label="Quantity">
+                                <button type="button" onclick="changeCardQty('drop', -1)" class="w-8 h-8 rounded-lg hover:bg-white/[0.08] text-[#B5B8C9] hover:text-white text-sm font-semibold flex items-center justify-center transition-colors">−</button>
+                                <span id="card-qty-drop" class="w-7 text-center font-display font-bold text-xs text-white tabular-nums">1</span>
+                                <button type="button" onclick="changeCardQty('drop', 1)" class="w-8 h-8 rounded-lg hover:bg-white/[0.08] text-[#B5B8C9] hover:text-white text-sm font-semibold flex items-center justify-center transition-colors">+</button>
+                            </div>
                             <button type="button" id="bs-drop-buy-btn" onclick="openBlockspinDropModal()"
-                                class="bs-cta-btn bs-cta-glass w-full py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-medium flex items-center justify-between gap-3">
+                                class="bs-cta-btn bs-cta-glass flex-1 py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-medium flex items-center justify-between gap-3">
                                 <span id="bs-drop-cta-label">Order 5M DROP</span>
                                 <span
                                     class="px-3 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.1] text-xs font-semibold tabular-nums inline-flex items-center gap-1.5">
@@ -978,9 +983,14 @@
                             </div>
                         </div>
 
-                        <div class="px-6 pb-6 sm:px-7 sm:pb-7">
+                        <div class="px-6 pb-6 sm:px-7 sm:pb-7 flex items-center gap-2.5">
+                            <div class="flex items-center rounded-xl bg-white/[0.04] border border-white/[0.1] p-1 shrink-0" aria-label="Quantity">
+                                <button type="button" onclick="changeCardQty('script', -1)" class="w-8 h-8 rounded-lg hover:bg-white/[0.08] text-[#B5B8C9] hover:text-white text-sm font-semibold flex items-center justify-center transition-colors">−</button>
+                                <span id="card-qty-script" class="w-7 text-center font-display font-bold text-xs text-white tabular-nums">1</span>
+                                <button type="button" onclick="changeCardQty('script', 1)" class="w-8 h-8 rounded-lg hover:bg-white/[0.08] text-[#B5B8C9] hover:text-white text-sm font-semibold flex items-center justify-center transition-colors">+</button>
+                            </div>
                             <button type="button" id="bs-script-buy-btn" onclick="openBlockspinScriptModal()"
-                                class="bs-cta-btn bs-cta-accent w-full py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-semibold flex items-center justify-between gap-3">
+                                class="bs-cta-btn bs-cta-accent flex-1 py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-semibold flex items-center justify-between gap-3">
                                 <span id="bs-script-cta-label">Get 1 Day Key</span>
                                 <span
                                     class="px-3 py-1.5 rounded-lg bg-black/30 border border-white/15 text-xs font-semibold tabular-nums inline-flex items-center gap-1.5">
@@ -1032,13 +1042,18 @@
                             </div>
                         </div>
 
-                        <div class="px-6 pb-6 sm:px-7 sm:pb-7">
+                        <div class="px-6 pb-6 sm:px-7 sm:pb-7 flex items-center gap-2.5">
+                            <div class="flex items-center rounded-xl bg-white/[0.04] border border-white/[0.1] p-1 shrink-0" aria-label="Quantity">
+                                <button type="button" onclick="changeCardQty('rpg', -1)" class="w-8 h-8 rounded-lg hover:bg-white/[0.08] text-[#B5B8C9] hover:text-white text-sm font-semibold flex items-center justify-center transition-colors">−</button>
+                                <span id="card-qty-rpg" class="w-7 text-center font-display font-bold text-xs text-white tabular-nums">1</span>
+                                <button type="button" onclick="changeCardQty('rpg', 1)" class="w-8 h-8 rounded-lg hover:bg-white/[0.08] text-[#B5B8C9] hover:text-white text-sm font-semibold flex items-center justify-center transition-colors">+</button>
+                            </div>
                             <button type="button" id="bs-rpg-buy-btn" onclick="openBlockspinWeaponModal('rpg')"
-                                class="bs-cta-btn bs-cta-glass w-full py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-medium flex items-center justify-between gap-3">
+                                class="bs-cta-btn bs-cta-glass flex-1 py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-medium flex items-center justify-between gap-3">
                                 <span id="bs-rpg-cta-label">Order 1x RPG</span>
                                 <span
                                     class="px-3 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.1] text-xs font-semibold tabular-nums inline-flex items-center gap-1.5">
-                                    <span>$0.95</span>
+                                    <span id="bs-rpg-cta-price">$0.95</span>
                                     <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-lavender"></i>
                                 </span>
                             </button>
@@ -1081,14 +1096,19 @@
                             </div>
                         </div>
 
-                        <div class="px-6 pb-6 sm:px-7 sm:pb-7">
+                        <div class="px-6 pb-6 sm:px-7 sm:pb-7 flex items-center gap-2.5">
+                            <div class="flex items-center rounded-xl bg-white/[0.04] border border-white/[0.1] p-1 shrink-0" aria-label="Quantity">
+                                <button type="button" onclick="changeCardQty('anaconda', -1)" class="w-8 h-8 rounded-lg hover:bg-white/[0.08] text-[#B5B8C9] hover:text-white text-sm font-semibold flex items-center justify-center transition-colors">−</button>
+                                <span id="card-qty-anaconda" class="w-7 text-center font-display font-bold text-xs text-white tabular-nums">1</span>
+                                <button type="button" onclick="changeCardQty('anaconda', 1)" class="w-8 h-8 rounded-lg hover:bg-white/[0.08] text-[#B5B8C9] hover:text-white text-sm font-semibold flex items-center justify-center transition-colors">+</button>
+                            </div>
                             <button type="button" id="bs-anaconda-buy-btn"
                                 onclick="openBlockspinWeaponModal('anaconda')"
-                                class="bs-cta-btn bs-cta-glass w-full py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-medium flex items-center justify-between gap-3">
+                                class="bs-cta-btn bs-cta-glass flex-1 py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-medium flex items-center justify-between gap-3">
                                 <span id="bs-anaconda-cta-label">Order 1x Anaconda</span>
                                 <span
                                     class="px-3 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.1] text-xs font-semibold tabular-nums inline-flex items-center gap-1.5">
-                                    <span>$5.00</span>
+                                    <span id="bs-anaconda-cta-price">$5.00</span>
                                     <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-lavender"></i>
                                 </span>
                             </button>
@@ -2330,14 +2350,52 @@
             setTimeout(() => msg.classList.add('hidden'), 2000);
         }
 
+        const cardQty = { drop: 1, script: 1, rpg: 1, anaconda: 1 };
+
+        function syncCardPriceUI(key) {
+            const qty = cardQty[key] || 1;
+            const qEl = document.getElementById(`card-qty-${key}`);
+            if (qEl) qEl.textContent = String(qty);
+            if (key === 'drop') {
+                const unit = parseFloat(String(selectedBsDrop.price).replace(/[^0-9.]/g, '')) || 0;
+                const total = `$${(unit * qty).toFixed(2)}`;
+                document.getElementById('bs-drop-cta-label').textContent = qty > 1 ? `Order ${qty}x ${selectedBsDrop.label}` : `Order ${selectedBsDrop.label}`;
+                document.getElementById('bs-drop-cta-price').textContent = total;
+            } else if (key === 'script') {
+                const unit = parseFloat(String(selectedBsScript.price).replace(/[^0-9.]/g, '')) || 0;
+                const total = `$${(unit * qty).toFixed(2)}`;
+                document.getElementById('bs-script-cta-label').textContent = qty > 1 ? `Get ${qty}x ${selectedBsScript.label}` : `Get ${selectedBsScript.label}`;
+                document.getElementById('bs-script-cta-price').textContent = total;
+            } else if (key === 'rpg') {
+                document.getElementById('bs-rpg-cta-label').textContent = `Order ${qty}x RPG`;
+                document.getElementById('bs-rpg-cta-price').textContent = `$${(0.95 * qty).toFixed(2)}`;
+            } else if (key === 'anaconda') {
+                document.getElementById('bs-anaconda-cta-label').textContent = `Order ${qty}x Anaconda`;
+                document.getElementById('bs-anaconda-cta-price').textContent = `$${(5.00 * qty).toFixed(2)}`;
+            }
+        }
+
+        function changeCardQty(key, delta) {
+            const stock = typeof getStoreStock === 'function' ? getStoreStock() : {};
+            const max = stock[key] != null ? Math.max(1, Number(stock[key])) : 99;
+            const next = (cardQty[key] || 1) + delta;
+            if (next < 1 || next > max) return;
+            cardQty[key] = next;
+            syncCardPriceUI(key);
+        }
+
         function openSellAuthDirect(name, price, stockKey, sellAuthItem) {
             if (!sellAuthItem) return;
+            const qty = Math.max(1, cardQty[stockKey] || 1);
+            const unit = parseFloat(String(price).replace(/[^0-9.]/g, '')) || 0;
+            const totalPrice = `$${(unit * qty).toFixed(2)}`;
+            const orderName = qty > 1 ? `${qty}x ${name}` : name;
             const user = typeof getStoreUser === 'function' ? getStoreUser() : null;
             if (user && user.username) {
                 try {
                     const all = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '{}');
                     const list = Array.isArray(all[user.username]) ? all[user.username] : [];
-                    list.unshift({ name, price, qty: 1, date: new Date().toLocaleDateString() });
+                    list.unshift({ name: orderName, price: totalPrice, qty, date: new Date().toLocaleDateString() });
                     all[user.username] = list.slice(0, 30);
                     localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(all));
                     renderAccountState();
@@ -2348,7 +2406,7 @@
                 window.sellAuth.open({
                     shopId: SELLAUTH_SHOP_ID,
                     shopUrl: SELLAUTH_SHOP_URL,
-                    cart: [{ productId, variantId, quantity: 1 }],
+                    cart: [{ productId, variantId, quantity: qty }],
                     theme: 'dark'
                 });
             } else {
@@ -2377,8 +2435,7 @@
                 btn.classList.add('is-active');
                 selectedBsDrop = { label: btn.dataset.label, price: btn.dataset.price };
                 document.getElementById('bs-drop-price').textContent = selectedBsDrop.price;
-                document.getElementById('bs-drop-cta-label').textContent = `Order ${selectedBsDrop.label}`;
-                document.getElementById('bs-drop-cta-price').textContent = selectedBsDrop.price;
+                syncCardPriceUI('drop');
             });
         });
 
@@ -2388,8 +2445,7 @@
                 btn.classList.add('is-active');
                 selectedBsScript = { label: btn.dataset.label, price: btn.dataset.price };
                 document.getElementById('bs-script-price').textContent = selectedBsScript.price;
-                document.getElementById('bs-script-cta-label').textContent = `Get ${selectedBsScript.label}`;
-                document.getElementById('bs-script-cta-price').textContent = selectedBsScript.price;
+                syncCardPriceUI('script');
             });
         });
 

@@ -18,6 +18,8 @@
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SellAuth Checkout Embed v3 -->
+    <script src="https://static.sellauth.com/embed/v3.min.js" defer></script>
     <script>
         tailwind.config = {
             theme: {
@@ -388,11 +390,363 @@
             border-color: rgba(184, 169, 255, 0.45);
             transform: rotate(180deg);
         }
+
+        /* Cloudy Frosted Glassmorphic BlockSpin Cards + Animated Nebula + Mouse Spotlight */
+        @keyframes bsCloudDrift {
+
+            0%,
+            100% {
+                transform: translate3d(-6%, -4%, 0) scale(1);
+            }
+
+            50% {
+                transform: translate3d(8%, 6%, 0) scale(1.12);
+            }
+        }
+
+        .bs-glass-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.015);
+            backdrop-filter: blur(16px) saturate(135%);
+            -webkit-backdrop-filter: blur(16px) saturate(135%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 48px -22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease, background-color 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        .bs-glass-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%), rgba(200, 182, 255, 0.18), rgba(139, 92, 246, 0.07) 35%, transparent 72%);
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .bs-glass-card::after {
+            content: "";
+            position: absolute;
+            inset: -25%;
+            border-radius: inherit;
+            background:
+                radial-gradient(45% 42% at 24% 28%, rgba(184, 169, 255, 0.16), transparent 70%),
+                radial-gradient(42% 45% at 78% 68%, rgba(124, 58, 237, 0.18), transparent 72%),
+                radial-gradient(38% 36% at 52% 85%, rgba(255, 255, 255, 0.06), transparent 70%);
+            filter: blur(36px);
+            opacity: 0.65;
+            animation: bsCloudDrift 14s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+            transition: opacity 0.35s ease;
+        }
+
+        .bs-glass-card:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.032);
+            border-color: rgba(200, 182, 255, 0.4);
+            box-shadow: 0 26px 60px -18px rgba(0, 0, 0, 0.65), 0 0 42px -12px rgba(167, 139, 250, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+
+        .bs-glass-card:hover::before {
+            opacity: 1;
+        }
+
+        .bs-glass-card:hover::after {
+            opacity: 0.95;
+        }
+
+        .bs-glass-card>* {
+            position: relative;
+            z-index: 2;
+        }
+
+        .bs-card-media {
+            position: relative;
+            overflow: hidden;
+            background: transparent;
+            -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+        }
+
+        .bs-card-img {
+            transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .bs-glass-card:hover .bs-card-img {
+            transform: scale(1.04);
+        }
+
+        /* Floating Weapon Showcase (Feathered Radial Edge + Animated Aura) */
+        @keyframes bsWeaponFloat {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-7px) rotate(-1.5deg);
+            }
+        }
+
+        @keyframes bsWeaponPulse {
+
+            0%,
+            100% {
+                opacity: 0.55;
+                transform: scale(0.96);
+            }
+
+            50% {
+                opacity: 0.9;
+                transform: scale(1.06);
+            }
+        }
+
+        .bs-weapon-stage {
+            position: relative;
+            height: 220px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .bs-weapon-aura {
+            position: absolute;
+            width: 190px;
+            height: 190px;
+            border-radius: 9999px;
+            filter: blur(34px);
+            animation: bsWeaponPulse 4.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .bs-weapon-aura-rpg {
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.42) 0%, rgba(180, 83, 9, 0.14) 55%, transparent 75%);
+        }
+
+        .bs-weapon-aura-anaconda {
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.42) 0%, rgba(153, 27, 27, 0.14) 55%, transparent 75%);
+        }
+
+        .bs-weapon-ring {
+            position: absolute;
+            width: 164px;
+            height: 164px;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 0 28px rgba(255, 255, 255, 0.04);
+            pointer-events: none;
+            transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease;
+        }
+
+        .bs-glass-card:hover .bs-weapon-ring {
+            transform: scale(1.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .bs-weapon-img {
+            position: relative;
+            z-index: 2;
+            width: 176px;
+            height: 176px;
+            object-fit: cover;
+            border-radius: 9999px;
+            -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 38%, rgba(0, 0, 0, 0.72) 55%, transparent 74%);
+            mask-image: radial-gradient(circle at 50% 50%, #000 38%, rgba(0, 0, 0, 0.72) 55%, transparent 74%);
+            animation: bsWeaponFloat 4.2s ease-in-out infinite;
+            transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), filter 0.35s ease;
+            filter: saturate(1.15) contrast(1.05);
+        }
+
+        .bs-glass-card:hover .bs-weapon-img {
+            filter: saturate(1.3) contrast(1.08) brightness(1.06);
+        }
+
+        /* Individual Glass Option Tiles */
+        .bs-tier-pill {
+            position: relative;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.075);
+            backdrop-filter: blur(10px);
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.25s ease;
+        }
+
+        .bs-tier-pill::after {
+            content: "";
+            position: absolute;
+            left: 22%;
+            right: 22%;
+            bottom: 0;
+            height: 2px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, transparent, #B8A9FF, transparent);
+            opacity: 0;
+            transform: scaleX(0.4);
+            transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .bs-tier-pill:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.055);
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .bs-tier-pill:active {
+            transform: scale(0.97);
+        }
+
+        .bs-tier-pill.is-active {
+            background: linear-gradient(180deg, rgba(184, 169, 255, 0.18) 0%, rgba(139, 92, 246, 0.07) 100%);
+            border-color: rgba(184, 169, 255, 0.55);
+            box-shadow: 0 8px 24px -10px rgba(139, 92, 246, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        }
+
+        .bs-tier-pill.is-active::after {
+            opacity: 1;
+            transform: scaleX(1);
+        }
+
+        .bs-tier-pill .tier-title {
+            color: #C7CAD8;
+            transition: color 0.2s ease;
+        }
+
+        .bs-tier-pill:hover .tier-title,
+        .bs-tier-pill.is-active .tier-title {
+            color: #FFFFFF;
+        }
+
+        .bs-tier-pill .tier-price {
+            color: #7E8296;
+            transition: color 0.2s ease;
+        }
+
+        .bs-tier-pill.is-active .tier-price {
+            color: #C8B6FF;
+        }
+
+        /* Advanced Shimmer Split-Badge CTAs */
+        .bs-cta-btn {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+        }
+
+        .bs-cta-btn::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+
+        .bs-cta-btn:hover::after {
+            left: 150%;
+        }
+
+        .bs-cta-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .bs-cta-glass {
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(12px);
+        }
+
+        .bs-cta-glass:hover {
+            background: rgba(184, 169, 255, 0.12);
+            border-color: rgba(184, 169, 255, 0.45);
+            box-shadow: 0 10px 28px -10px rgba(184, 169, 255, 0.28);
+        }
+
+        .bs-cta-accent {
+            background: linear-gradient(135deg, rgba(167, 139, 250, 0.92) 0%, rgba(124, 58, 237, 0.92) 100%);
+            border: 1px solid rgba(221, 214, 254, 0.35);
+            box-shadow: 0 10px 30px -10px rgba(139, 92, 246, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+
+        .bs-cta-accent:hover {
+            box-shadow: 0 14px 36px -10px rgba(139, 92, 246, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+
+        /* Custom Animated Ring + Dot Cursor (Desktop Fine Pointer Only) */
+        @media (hover: hover) and (pointer: fine) {
+
+            body.has-custom-cursor,
+            body.has-custom-cursor * {
+                cursor: none !important;
+            }
+        }
+
+        .pavo-cursor-dot,
+        .pavo-cursor-ring {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0;
+            will-change: transform, opacity;
+            transition: opacity 0.2s ease;
+        }
+
+        .pavo-cursor-dot {
+            width: 6px;
+            height: 6px;
+            margin: -3px 0 0 -3px;
+            border-radius: 9999px;
+            background: #FFFFFF;
+            box-shadow: 0 0 12px rgba(200, 182, 255, 0.95), 0 0 4px #FFFFFF;
+            transition: opacity 0.2s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+        }
+
+        .pavo-cursor-ring {
+            width: 32px;
+            height: 32px;
+            margin: -16px 0 0 -16px;
+            border-radius: 9999px;
+            border: 1.5px solid rgba(200, 182, 255, 0.55);
+            background: radial-gradient(circle, rgba(184, 169, 255, 0.08) 0%, transparent 70%);
+            box-shadow: 0 0 18px rgba(139, 92, 246, 0.22);
+            transition: opacity 0.22s ease, width 0.24s cubic-bezier(0.16, 1, 0.3, 1), height 0.24s cubic-bezier(0.16, 1, 0.3, 1), margin 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.24s ease, background-color 0.24s ease;
+        }
+
+        .pavo-cursor-ring.is-hover {
+            width: 46px;
+            height: 46px;
+            margin: -23px 0 0 -23px;
+            border-color: rgba(216, 196, 255, 0.85);
+            background: radial-gradient(circle, rgba(184, 169, 255, 0.16) 0%, transparent 72%);
+            box-shadow: 0 0 24px rgba(167, 139, 250, 0.35);
+        }
+
+        .pavo-cursor-ring.is-down {
+            width: 24px;
+            height: 24px;
+            margin: -12px 0 0 -12px;
+            border-color: #FFFFFF;
+        }
     </style>
 </head>
 
 <body
     class="bg-obsidian text-[#F5F5F7] overflow-x-hidden font-sans min-h-screen selection:bg-lavender/25 selection:text-white">
+
+    <!-- Custom Animated Cursor -->
+    <div id="pavo-cursor-ring" class="pavo-cursor-ring" aria-hidden="true"></div>
+    <div id="pavo-cursor-dot" class="pavo-cursor-dot" aria-hidden="true"></div>
 
     <!-- ATMOSPHERE: Subtle Pavo Silk + OathNet Dot Grid + Interactive Particles -->
     <div class="pavo-silk-bg"></div>
@@ -419,22 +773,33 @@
                             class="text-lavender">Service</span></span>
                 </a>
 
-                <!-- Center: Clean 4 Links -->
+                <!-- Center: Clean 5 Links -->
                 <nav class="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#8E92A4]">
-                    <a href="#pricing" class="hover:text-white transition-colors">Pricing</a>
+                    <a href="#blockspin" class="hover:text-white transition-colors">BlockSpin</a>
+                    <a href="#pricing" class="hover:text-white transition-colors">Pavo Tweak</a>
                     <a href="#benchmarks" class="hover:text-white transition-colors">Benchmarks</a>
                     <a href="#safety" class="hover:text-white transition-colors">Anti-Cheat</a>
                     <a href="#faq" class="hover:text-white transition-colors">FAQ</a>
                 </nav>
 
-                <!-- Right: Loader Button + Solid White Pill CTA -->
-                <div class="flex items-center gap-2.5">
+                <!-- Right: Discord Login + Loader Button + Solid White Pill CTA -->
+                <div class="flex items-center gap-2">
+                    <button type="button" id="nav-discord-btn" onclick="openAccountModal()"
+                        class="inline-flex items-center gap-1.5 text-xs font-medium text-[#E4E6F0] hover:text-white px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] transition-colors">
+                        <svg class="w-3.5 h-3.5 text-lavender shrink-0" viewBox="0 0 24 24" fill="currentColor"
+                            aria-hidden="true">
+                            <path
+                                d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z" />
+                        </svg>
+                        <span id="nav-discord-label">Login with Discord</span>
+                    </button>
                     <button type="button" onclick="openDownloadModal()"
                         class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-[#B5B8C9] hover:text-white px-3 py-1.5 rounded-full hover:bg-white/[0.06] transition-colors">
                         <i data-lucide="download" class="w-3.5 h-3.5 text-lavender"></i>
                         <span>Loader</span>
                     </button>
-                    <a href="#pricing" class="btn-white-pill px-4 py-1.5 text-xs inline-flex items-center gap-1.5">
+                    <a href="#pricing"
+                        class="hidden sm:inline-flex btn-white-pill px-4 py-1.5 text-xs items-center gap-1.5">
                         <span>Get Access</span>
                         <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
                     </a>
@@ -449,7 +814,8 @@
             <!-- Mobile Dropdown -->
             <div id="mobile-menu"
                 class="hidden md:hidden max-w-[1140px] mx-auto mt-2 rounded-2xl floating-nav px-5 py-4 flex flex-col gap-3 text-sm font-medium text-[#B5B8C9]">
-                <a href="#pricing" class="hover:text-white mobile-nav-link">Pricing</a>
+                <a href="#blockspin" class="hover:text-white mobile-nav-link">BlockSpin</a>
+                <a href="#pricing" class="hover:text-white mobile-nav-link">Pavo Tweak</a>
                 <a href="#community" class="hover:text-white mobile-nav-link">Community</a>
                 <a href="#safety" class="hover:text-white mobile-nav-link">Anti-Cheat</a>
                 <a href="#faq" class="hover:text-white mobile-nav-link">FAQ</a>
@@ -459,16 +825,291 @@
         </div>
 
         <!-- ================================================================= -->
-        <!-- HERO SECTION (OATHNET ASYMMETRIC SPLIT + NATIVE APP SHOWCASE)     -->
+        <!-- 01 · BLOCKSPIN STOREFRONT (ON TOP)                                -->
         <!-- ================================================================= -->
-        <section id="top" class="relative pt-16 pb-20 sm:pt-24 sm:pb-28 px-5 sm:px-8">
+        <section id="blockspin" class="relative pt-10 pb-16 sm:pt-14 sm:pb-20 px-5 sm:px-8">
+            <div class="max-w-[1140px] mx-auto">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                    <div>
+                        <p class="text-xs font-display font-medium uppercase tracking-wider text-lavender">BlockSpin</p>
+                        <h1 class="mt-1.5 font-display font-bold text-3xl sm:text-4xl tracking-[-0.03em] text-white">
+                            Drops &amp; Script
+                        </h1>
+                    </div>
+                    <a href="#top"
+                        class="text-xs text-[#8E92A4] hover:text-white transition-colors inline-flex items-center gap-1.5">
+                        <span>Looking for Pavo Tweak?</span>
+                        <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+
+                    <!-- PRODUCT 1: BLOCKSPIN MONEY DROP -->
+                    <div class="bs-glass-card rounded-2xl overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="bs-card-media aspect-video">
+                                <img src="blockspin_money_drop.png" alt="BlockSpin Money Drop"
+                                    class="bs-card-img w-full h-full object-cover" />
+                            </div>
+
+                            <div class="p-6 sm:p-7 space-y-5 text-left">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div>
+                                        <div class="flex items-center gap-2.5 flex-wrap">
+                                            <span
+                                                class="font-display text-xs font-medium tracking-wide text-[#9EA2B5]">Manual
+                                                Drop / Discord Ticket</span>
+                                            <span id="stock-badge-drop"
+                                                class="px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.1] text-[10px] font-medium text-mint tabular-nums">Stock:
+                                                25</span>
+                                        </div>
+                                        <h2 class="mt-1 font-display font-semibold text-2xl tracking-tight text-white">
+                                            BlockSpin Money Drop</h2>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div id="bs-drop-price"
+                                            class="font-display font-bold text-2xl text-white tabular-nums">$7.50</div>
+                                        <div class="text-[11px] text-[#7E8296]">USD</div>
+                                    </div>
+                                </div>
+
+                                <p class="text-xs sm:text-[13px] text-[#9EA2B5] leading-relaxed">
+                                    After purchasing, open a ticket in our Discord server and send your BlockSpin
+                                    account username and password. Our team will drop the cash directly onto your
+                                    account.
+                                </p>
+
+                                <div id="bs-drop-tiers" class="grid grid-cols-5 gap-2">
+                                    <button type="button" data-label="5M DROP" data-price="$7.50"
+                                        class="bs-drop-btn bs-tier-pill is-active py-2.5 px-1.5 rounded-xl text-center">
+                                        <div class="tier-title text-xs font-display font-semibold">5M</div>
+                                        <div class="tier-price text-[11px] font-medium tabular-nums mt-0.5">$7.50</div>
+                                    </button>
+                                    <button type="button" data-label="10M DROP" data-price="$13.00"
+                                        class="bs-drop-btn bs-tier-pill py-2.5 px-1.5 rounded-xl text-center">
+                                        <div class="tier-title text-xs font-display font-semibold">10M</div>
+                                        <div class="tier-price text-[11px] font-medium tabular-nums mt-0.5">$13.00</div>
+                                    </button>
+                                    <button type="button" data-label="20M DROP" data-price="$30.00"
+                                        class="bs-drop-btn bs-tier-pill py-2.5 px-1.5 rounded-xl text-center">
+                                        <div class="tier-title text-xs font-display font-semibold">20M</div>
+                                        <div class="tier-price text-[11px] font-medium tabular-nums mt-0.5">$30.00</div>
+                                    </button>
+                                    <button type="button" data-label="30M DROP" data-price="$45.00"
+                                        class="bs-drop-btn bs-tier-pill py-2.5 px-1.5 rounded-xl text-center">
+                                        <div class="tier-title text-xs font-display font-semibold">30M</div>
+                                        <div class="tier-price text-[11px] font-medium tabular-nums mt-0.5">$45.00</div>
+                                    </button>
+                                    <button type="button" data-label="40M DROP" data-price="$60.00"
+                                        class="bs-drop-btn bs-tier-pill py-2.5 px-1.5 rounded-xl text-center">
+                                        <div class="tier-title text-xs font-display font-semibold">40M</div>
+                                        <div class="tier-price text-[11px] font-medium tabular-nums mt-0.5">$60.00</div>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-6 pb-6 sm:px-7 sm:pb-7">
+                            <button type="button" id="bs-drop-buy-btn" onclick="openBlockspinDropModal()"
+                                class="bs-cta-btn bs-cta-glass w-full py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-medium flex items-center justify-between gap-3">
+                                <span id="bs-drop-cta-label">Order 5M DROP</span>
+                                <span
+                                    class="px-3 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.1] text-xs font-semibold tabular-nums inline-flex items-center gap-1.5">
+                                    <span id="bs-drop-cta-price">$7.50</span>
+                                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-lavender"></i>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- PRODUCT 2: PAVO SERVICE SCRIPT -->
+                    <div class="bs-glass-card rounded-2xl overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="bs-card-media aspect-video">
+                                <img src="blockspin_script.png" alt="Pavo Service BlockSpin Script"
+                                    class="bs-card-img w-full h-full object-cover" />
+                            </div>
+
+                            <div class="p-6 sm:p-7 space-y-5 text-left">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div>
+                                        <div class="flex items-center gap-2.5 flex-wrap">
+                                            <span
+                                                class="font-display text-xs font-medium tracking-wide text-lavender">PC
+                                                &amp; Mobile / Xbox &amp; PlayStation</span>
+                                            <span id="stock-badge-script"
+                                                class="px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.1] text-[10px] font-medium text-mint tabular-nums">Stock:
+                                                40</span>
+                                        </div>
+                                        <h2 class="mt-1 font-display font-semibold text-2xl tracking-tight text-white">
+                                            Pavo Service Script</h2>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div id="bs-script-price"
+                                            class="font-display font-bold text-2xl text-white tabular-nums">$1.00</div>
+                                        <div class="text-[11px] text-[#7E8296]">USD</div>
+                                    </div>
+                                </div>
+
+                                <p class="text-xs sm:text-[13px] text-[#9EA2B5] leading-relaxed">
+                                    Compatible with <span class="text-white">Xeno, Delta, Volt, Real</span> and <span
+                                        class="text-white">Madium</span>. Works in Xbox and PlayStation servers with a
+                                    premium UI, multiple in-game features, and a smooth experience.
+                                </p>
+
+                                <div id="bs-script-tiers" class="grid grid-cols-3 gap-2.5">
+                                    <button type="button" data-label="1 Day Key" data-price="$1.00"
+                                        class="bs-script-btn bs-tier-pill is-active py-2.5 px-3 rounded-xl text-center">
+                                        <div class="tier-title text-xs font-display font-semibold">1 Day</div>
+                                        <div class="tier-price text-[11px] font-medium tabular-nums mt-0.5">$1.00</div>
+                                    </button>
+                                    <button type="button" data-label="30 Days Key" data-price="$6.00"
+                                        class="bs-script-btn bs-tier-pill py-2.5 px-3 rounded-xl text-center">
+                                        <div class="tier-title text-xs font-display font-semibold">30 Days</div>
+                                        <div class="tier-price text-[11px] font-medium tabular-nums mt-0.5">$6.00</div>
+                                    </button>
+                                    <button type="button" data-label="Lifetime Key" data-price="$17.99"
+                                        class="bs-script-btn bs-tier-pill py-2.5 px-3 rounded-xl text-center">
+                                        <div class="tier-title text-xs font-display font-semibold">Lifetime</div>
+                                        <div class="tier-price text-[11px] font-medium tabular-nums mt-0.5">$17.99</div>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-6 pb-6 sm:px-7 sm:pb-7">
+                            <button type="button" id="bs-script-buy-btn" onclick="openBlockspinScriptModal()"
+                                class="bs-cta-btn bs-cta-accent w-full py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-semibold flex items-center justify-between gap-3">
+                                <span id="bs-script-cta-label">Get 1 Day Key</span>
+                                <span
+                                    class="px-3 py-1.5 rounded-lg bg-black/30 border border-white/15 text-xs font-semibold tabular-nums inline-flex items-center gap-1.5">
+                                    <span id="bs-script-cta-price">$1.00</span>
+                                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- WEAPONS ROW: 1x RPG ($1.00) & 1x ANACONDA ($5.00) -->
+                <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+
+                    <!-- PRODUCT 3: 1x RPG -->
+                    <div class="bs-glass-card rounded-2xl overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="bs-weapon-stage">
+                                <div class="bs-weapon-aura bs-weapon-aura-rpg"></div>
+                                <div class="bs-weapon-ring"></div>
+                                <img src="blockspin_rpg.png" alt="1x RPG BlockSpin" class="bs-weapon-img" />
+                            </div>
+
+                            <div class="p-6 sm:p-7 space-y-4 text-left">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div>
+                                        <div class="flex items-center gap-2.5 flex-wrap">
+                                            <span
+                                                class="font-display text-xs font-medium tracking-wide text-[#FBBF24]">BlockSpin
+                                                Weapon / In-Game Trade</span>
+                                            <span id="stock-badge-rpg"
+                                                class="px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.1] text-[10px] font-medium text-mint tabular-nums">Stock:
+                                                12</span>
+                                        </div>
+                                        <h2 class="mt-1 font-display font-semibold text-2xl tracking-tight text-white">
+                                            1x RPG</h2>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div class="font-display font-bold text-2xl text-white tabular-nums">$0.95</div>
+                                        <div class="text-[11px] text-[#7E8296]">USD</div>
+                                    </div>
+                                </div>
+
+                                <p class="text-xs sm:text-[13px] text-[#9EA2B5] leading-relaxed">
+                                    1x RPG delivered directly in BlockSpin. Complete checkout, open a ticket in Discord
+                                    with your username, and receive your weapon fast.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="px-6 pb-6 sm:px-7 sm:pb-7">
+                            <button type="button" id="bs-rpg-buy-btn" onclick="openBlockspinWeaponModal('rpg')"
+                                class="bs-cta-btn bs-cta-glass w-full py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-medium flex items-center justify-between gap-3">
+                                <span id="bs-rpg-cta-label">Order 1x RPG</span>
+                                <span
+                                    class="px-3 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.1] text-xs font-semibold tabular-nums inline-flex items-center gap-1.5">
+                                    <span>$0.95</span>
+                                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-lavender"></i>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- PRODUCT 4: 1x ANACONDA -->
+                    <div class="bs-glass-card rounded-2xl overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <div class="bs-weapon-stage">
+                                <div class="bs-weapon-aura bs-weapon-aura-anaconda"></div>
+                                <div class="bs-weapon-ring"></div>
+                                <img src="blockspin_anaconda.png" alt="1x Anaconda BlockSpin" class="bs-weapon-img" />
+                            </div>
+
+                            <div class="p-6 sm:p-7 space-y-4 text-left">
+                                <div class="flex items-start justify-between gap-4">
+                                    <div>
+                                        <div class="flex items-center gap-2.5 flex-wrap">
+                                            <span
+                                                class="font-display text-xs font-medium tracking-wide text-[#F87171]">BlockSpin
+                                                Weapon / In-Game Trade</span>
+                                            <span id="stock-badge-anaconda"
+                                                class="px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.1] text-[10px] font-medium text-mint tabular-nums">Stock:
+                                                8</span>
+                                        </div>
+                                        <h2 class="mt-1 font-display font-semibold text-2xl tracking-tight text-white">
+                                            1x Anaconda</h2>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div class="font-display font-bold text-2xl text-white tabular-nums">$5.00</div>
+                                        <div class="text-[11px] text-[#7E8296]">USD</div>
+                                    </div>
+                                </div>
+
+                                <p class="text-xs sm:text-[13px] text-[#9EA2B5] leading-relaxed">
+                                    1x Anaconda revolver delivered directly in BlockSpin. Complete checkout, open a
+                                    Discord ticket, and receive your weapon safely.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="px-6 pb-6 sm:px-7 sm:pb-7">
+                            <button type="button" id="bs-anaconda-buy-btn"
+                                onclick="openBlockspinWeaponModal('anaconda')"
+                                class="bs-cta-btn bs-cta-glass w-full py-2.5 pl-4 pr-2.5 rounded-xl text-white text-sm font-medium flex items-center justify-between gap-3">
+                                <span id="bs-anaconda-cta-label">Order 1x Anaconda</span>
+                                <span
+                                    class="px-3 py-1.5 rounded-lg bg-white/[0.08] border border-white/[0.1] text-xs font-semibold tabular-nums inline-flex items-center gap-1.5">
+                                    <span>$5.00</span>
+                                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-lavender"></i>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- PAVO TWEAK HERO SECTION                                           -->
+        <!-- ================================================================= -->
+        <section id="top" class="relative pt-16 pb-20 sm:pt-24 sm:pb-28 px-5 sm:px-8 border-t border-white/[0.06]">
             <div class="max-w-[1140px] mx-auto">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                     <!-- Left Column: Tight Geometric Typography + White Pill CTA -->
                     <div class="lg:col-span-5 text-left">
-                        <div class="inline-flex items-center gap-2 text-xs font-medium text-[#8E92A4] mb-5">
-                            <span class="w-1.5 h-1.5 rounded-full bg-mint shadow-[0_0_8px_#6EE7B7]"></span>
-                            <span>Windows 10 &amp; 11 · Live Build</span>
+                        <div
+                            class="inline-flex items-center gap-2 text-xs font-display font-medium text-[#8E92A4] mb-5">
+                            <span>Windows 10 &amp; 11 / Live Build</span>
                         </div>
 
                         <h1
@@ -526,7 +1167,7 @@
         </section>
 
         <!-- ================================================================= -->
-        <!-- 01 · PRICING SECTION (OATHNET ELEVATED PRO + SOLID WHITE PILL)    -->
+        <!-- 02 · PAVO TWEAK PRICING SECTION                                   -->
         <!-- ================================================================= -->
         <section id="pricing" class="horizon-glow relative py-20 sm:py-28 px-5 sm:px-8">
             <div class="relative z-10 max-w-[1140px] mx-auto">
@@ -693,7 +1334,7 @@
         </section>
 
         <!-- ================================================================= -->
-        <!-- 02 · REAL PERFORMANCE BENCHMARKS (OATHNET DATA + SPLINE CHART)    -->
+        <!-- 03 · REAL PERFORMANCE BENCHMARKS (OATHNET DATA + SPLINE CHART)    -->
         <!-- ================================================================= -->
         <section id="benchmarks" class="horizon-glow relative py-20 sm:py-28 px-5 sm:px-8">
             <div class="relative z-10 max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -1078,14 +1719,43 @@
                 </button>
             </div>
 
-            <div
-                class="mt-5 p-4 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
-                <span class="text-xs uppercase tracking-wider text-[#8E92A4] font-medium">Total</span>
-                <span id="modal-plan-price"
-                    class="font-display font-bold text-2xl text-white tabular-nums">$14.99</span>
+            <div class="mt-5 space-y-2.5">
+                <div
+                    class="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-[#8E92A4] font-medium">Quantity</span>
+                        <div id="modal-stock-hint" class="text-[11px] text-[#6D7186] mt-0.5">Select amount to order
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="changeModalQty(-1)"
+                            class="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-white text-sm font-semibold flex items-center justify-center transition-colors">−</button>
+                        <span id="modal-plan-qty"
+                            class="w-8 text-center font-display font-bold text-base text-white tabular-nums">1</span>
+                        <button type="button" onclick="changeModalQty(1)"
+                            class="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-white text-sm font-semibold flex items-center justify-center transition-colors">+</button>
+                    </div>
+                </div>
+
+                <div
+                    class="p-4 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-2">
+                    <div class="flex items-center justify-between text-xs text-[#8E92A4]">
+                        <span>Subtotal</span>
+                        <span id="modal-plan-subtotal" class="tabular-nums text-white/80">$14.99</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-[#8E92A4]">
+                        <span>Service Fee (0.7%)</span>
+                        <span id="modal-plan-fee" class="tabular-nums text-lavender">$0.10</span>
+                    </div>
+                    <div class="pt-2 border-t border-white/[0.08] flex items-center justify-between">
+                        <span class="text-xs uppercase tracking-wider text-[#8E92A4] font-medium">Total</span>
+                        <span id="modal-plan-price"
+                            class="font-display font-bold text-2xl text-white tabular-nums">$15.09</span>
+                    </div>
+                </div>
             </div>
 
-            <ol class="mt-5 space-y-3 text-xs sm:text-sm text-[#B5B8C9]">
+            <ol id="modal-steps-list" class="mt-5 space-y-3 text-xs sm:text-sm text-[#B5B8C9]">
                 <li class="flex items-start gap-3">
                     <span
                         class="w-5 h-5 rounded-full bg-lavender/15 border border-lavender/35 text-lavender font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
@@ -1105,17 +1775,185 @@
                 </li>
             </ol>
 
-            <div class="mt-7 flex flex-col gap-2.5">
-                <a href="https://discord.com/channels/1532173407158800464/1584208255339724951" target="_blank"
-                    rel="noopener"
+            <div class="mt-6 flex flex-col gap-2.5">
+                <button type="button" id="modal-sellauth-btn" onclick="launchSellAuthCheckout()"
+                    class="hidden btn-white-pill w-full py-3 px-5 text-sm font-semibold flex items-center justify-center gap-2">
+                    <span>Pay with Card / Crypto (SellAuth)</span>
+                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                </button>
+                <a id="modal-discord-buy-btn" href="https://discord.com/channels/1532173407158800464/1584208255339724951" target="_blank"
+                    rel="noopener" onclick="recordCurrentOrder()"
                     class="btn-white-pill w-full py-3 px-5 text-sm flex items-center justify-center gap-2">
                     <span>Open Buy Channel</span>
                     <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
                 </a>
+                <button type="button" id="modal-crypto-toggle" onclick="toggleCryptoManualBox()"
+                    class="hidden w-full py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#C8CAD8] hover:text-white transition-colors">
+                    Show SOL / USDT / ETH / BTC / LTC Addresses
+                </button>
+                <div id="modal-crypto-box" class="hidden p-3.5 rounded-xl bg-black/40 border border-white/[0.08] space-y-2 text-[11px]">
+                    <div class="text-[#8E92A4] mb-1">Send exact Total and open a Discord ticket with TXID:</div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-white font-medium shrink-0">SOL</span>
+                        <span class="text-[#9EA2B5] truncate font-mono">7N8LCZVpkxVnoHAefj5T4Be2TN7od4QZzJwA9jVdgUGi</span>
+                        <button type="button" onclick="copyWalletAddr(this, '7N8LCZVpkxVnoHAefj5T4Be2TN7od4QZzJwA9jVdgUGi')" class="px-2 py-0.5 rounded bg-white/[0.08] text-white shrink-0">Copy</button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-white font-medium shrink-0">USDT</span>
+                        <span class="text-[#9EA2B5] truncate font-mono">0x245ff92B43148C80E4d530f86E6B2Fc3383fB33e</span>
+                        <button type="button" onclick="copyWalletAddr(this, '0x245ff92B43148C80E4d530f86E6B2Fc3383fB33e')" class="px-2 py-0.5 rounded bg-white/[0.08] text-white shrink-0">Copy</button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-white font-medium shrink-0">ETH</span>
+                        <span class="text-[#9EA2B5] truncate font-mono">0x245ff92B43148C80E4d530f86E6B2Fc3383fB33e</span>
+                        <button type="button" onclick="copyWalletAddr(this, '0x245ff92B43148C80E4d530f86E6B2Fc3383fB33e')" class="px-2 py-0.5 rounded bg-white/[0.08] text-white shrink-0">Copy</button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-white font-medium shrink-0">LTC</span>
+                        <span class="text-[#9EA2B5] truncate font-mono">LQJ16NQ1Dcmiejf47mJ23Z5WSwLY7psQuD</span>
+                        <button type="button" onclick="copyWalletAddr(this, 'LQJ16NQ1Dcmiejf47mJ23Z5WSwLY7psQuD')" class="px-2 py-0.5 rounded bg-white/[0.08] text-white shrink-0">Copy</button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-white font-medium shrink-0">BTC</span>
+                        <span class="text-[#9EA2B5] truncate font-mono">bc1q5lt56q2sxpg4r4uyu8755x6428jwr75cu0ylaq</span>
+                        <button type="button" onclick="copyWalletAddr(this, 'bc1q5lt56q2sxpg4r4uyu8755x6428jwr75cu0ylaq')" class="px-2 py-0.5 rounded bg-white/[0.08] text-white shrink-0">Copy</button>
+                    </div>
+                </div>
                 <a href="https://discord.gg/k6S6DqSxca" target="_blank" rel="noopener"
                     class="btn-dark-pill w-full py-2.5 px-5 text-xs flex items-center justify-center gap-2">
                     <span>Join Discord Server</span>
                 </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- DISCORD ACCOUNT, PURCHASES & ADMIN STOCK MODAL                        -->
+    <!-- ===================================================================== -->
+    <div id="account-modal"
+        class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+        onclick="closeAccountModal()">
+        <div class="dl-modal-shell w-full max-w-lg p-6 sm:p-7 text-left scale-in max-h-[90vh] overflow-y-auto"
+            onclick="event.stopPropagation()">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <span class="font-display text-xs font-medium tracking-wide text-lavender">Discord Account &amp;
+                        Orders</span>
+                    <h3 class="mt-1 font-display font-bold text-2xl text-white">Pavo Service Portal</h3>
+                </div>
+                <button type="button" onclick="closeAccountModal()"
+                    class="p-1.5 rounded-lg text-white/50 hover:text-white hover:bg-white/[0.06] transition-colors"
+                    aria-label="Close">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Tabs (Admin Stock tab is hidden unless logged in as the Owner Discord account) -->
+            <div id="acc-tabs-bar"
+                class="hidden mt-5 grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                <button type="button" id="acc-tab-orders" onclick="switchAccountTab('orders')"
+                    class="py-2 px-3 rounded-lg bg-white text-[#09080D] text-xs font-semibold transition-colors">
+                    My Orders
+                </button>
+                <button type="button" id="acc-tab-stock" onclick="switchAccountTab('stock')"
+                    class="py-2 px-3 rounded-lg text-[#9EA2B5] hover:text-white text-xs font-semibold transition-colors">
+                    Manage Stock
+                </button>
+            </div>
+
+            <!-- VIEW 1: DISCORD LOGIN & MY ORDERS -->
+            <div id="acc-panel-orders" class="mt-5 space-y-4">
+                <!-- Logged Out State -->
+                <div id="acc-logged-out" class="space-y-3">
+                    <p class="text-xs text-[#9EA2B5] leading-relaxed">
+                        Sign in with your Discord account to view how many items you have purchased and track your
+                        orders.
+                    </p>
+                    <button type="button" id="acc-discord-oauth-btn" onclick="startStoreDiscordLogin()"
+                        class="w-full py-3 px-4 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+                        <span>Continue with Discord</span>
+                    </button>
+                    <div id="acc-login-status" class="hidden text-xs text-lavender"></div>
+                </div>
+
+                <!-- Logged In State -->
+                <div id="acc-logged-in" class="hidden space-y-4">
+                    <div
+                        class="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-full bg-lavender/20 border border-lavender/40 flex items-center justify-center text-xs font-bold text-lavender shrink-0"
+                                id="acc-avatar-initial">P</div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-semibold text-white truncate" id="acc-user-name">User</div>
+                                <div class="text-[11px] text-mint">Discord Connected</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="logoutStoreAccount()"
+                            class="px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-[11px] text-[#B5B8C9] hover:text-white transition-colors">
+                            Logout
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                            <div class="text-[11px] text-[#7E8296]">Total Purchases</div>
+                            <div class="mt-1 font-display font-bold text-2xl text-white tabular-nums"
+                                id="acc-orders-count">0</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
+                            <div class="text-[11px] text-[#7E8296]">Total Spent</div>
+                            <div class="mt-1 font-display font-bold text-2xl text-lavender tabular-nums"
+                                id="acc-orders-spent">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: OWNER STOCK MANAGER (AUTO-UNLOCKED BY OWNER DISCORD LOGIN) -->
+            <div id="acc-panel-stock" class="hidden mt-5 space-y-4">
+                <div id="stock-editor" class="space-y-3">
+                    <div
+                        class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-semibold text-white">1x RPG ($0.95)</div>
+                            <div class="text-[11px] text-[#7E8296]">BlockSpin Weapon</div>
+                        </div>
+                        <input type="number" min="0" id="stock-input-rpg"
+                            class="w-20 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/[0.12] text-xs text-white text-right tabular-nums" />
+                    </div>
+                    <div
+                        class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-semibold text-white">1x Anaconda ($5.00)</div>
+                            <div class="text-[11px] text-[#7E8296]">BlockSpin Weapon</div>
+                        </div>
+                        <input type="number" min="0" id="stock-input-anaconda"
+                            class="w-20 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/[0.12] text-xs text-white text-right tabular-nums" />
+                    </div>
+                    <div
+                        class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-semibold text-white">BlockSpin Money Drop</div>
+                            <div class="text-[11px] text-[#7E8296]">Manual Drop Slots</div>
+                        </div>
+                        <input type="number" min="0" id="stock-input-drop"
+                            class="w-20 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/[0.12] text-xs text-white text-right tabular-nums" />
+                    </div>
+                    <div
+                        class="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-semibold text-white">Pavo Service Script</div>
+                            <div class="text-[11px] text-[#7E8296]">Available Keys</div>
+                        </div>
+                        <input type="number" min="0" id="stock-input-script"
+                            class="w-20 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/[0.12] text-xs text-white text-right tabular-nums" />
+                    </div>
+                    <button type="button" onclick="saveStoreStock()"
+                        class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#E8E6F0] text-[#09080D] text-xs font-semibold transition-colors">
+                        Save Stock Changes
+                    </button>
+                    <div id="stock-save-msg" class="hidden text-xs text-mint text-center">Stock updated!</div>
+                </div>
             </div>
         </div>
     </div>
@@ -1168,19 +2006,433 @@
 
         // Buy Modal
         const buyModal = document.getElementById('buy-modal');
-        function openBuyModal(name, price, sub) {
-            document.getElementById('modal-plan-name').textContent = name;
-            document.getElementById('modal-plan-price').textContent = price;
+        const defaultModalSteps = [
+            'Join <strong class="text-white">PAVO SERVICE</strong> on Discord and open the <strong class="text-white">#buy</strong> panel.',
+            'Click <strong class="text-white">Buy</strong> to open your private ticket and select your plan.',
+            'Receive your key, redeem it for your Customer Role, and download immediately.'
+        ];
+        const SELLAUTH_SHOP_ID = 282070;
+        const SELLAUTH_SHOP_URL = 'https://pavo-service.mysellauth.com';
+        const SELLAUTH_PRODUCTS = {
+            drop: {
+                productId: 996486,
+                variants: {
+                    '5M DROP': 2094930,
+                    '10M DROP': 2094931,
+                    '20M DROP': 2094932,
+                    '30M DROP': 2094933,
+                    '40M DROP': 2094934
+                }
+            },
+            script: {
+                productId: 996852,
+                variants: {
+                    '1 Day Key': 2098751,
+                    '30 Days Key': 2098752,
+                    'Lifetime Key': 2098753
+                }
+            },
+            rpg: { productId: 1038275, variantId: 2235351 },
+            anaconda: { productId: 1038276, variantId: 2235352 }
+        };
+
+        let pendingOrder = null;
+        let modalBaseName = '';
+        let modalUnitPrice = 0;
+        let modalQty = 1;
+        let modalMaxQty = 99;
+        let modalSellAuthItem = null;
+
+        const FEE_RATE = 0.007;
+
+        function updateBuyModalQtyUI() {
+            const subtotal = modalUnitPrice * modalQty;
+            const fee = subtotal * FEE_RATE;
+            const total = (subtotal + fee).toFixed(2);
+            document.getElementById('modal-plan-qty').textContent = String(modalQty);
+            document.getElementById('modal-plan-subtotal').textContent = `$${subtotal.toFixed(2)}`;
+            document.getElementById('modal-plan-fee').textContent = `$${fee.toFixed(2)}`;
+            document.getElementById('modal-plan-price').textContent = `$${total}`;
+            document.getElementById('modal-plan-name').textContent = modalQty > 1 ? `${modalQty}x ${modalBaseName}` : modalBaseName;
+            if (pendingOrder) {
+                pendingOrder.name = modalQty > 1 ? `${modalQty}x ${modalBaseName}` : modalBaseName;
+                pendingOrder.price = `$${total}`;
+                pendingOrder.qty = modalQty;
+            }
+        }
+
+        function changeModalQty(delta) {
+            const next = modalQty + delta;
+            if (next < 1 || next > modalMaxQty) return;
+            modalQty = next;
+            updateBuyModalQtyUI();
+        }
+
+        function openBuyModal(name, price, sub, customSteps, stockKey, sellAuthItem) {
+            modalBaseName = name;
+            modalUnitPrice = parseFloat(String(price).replace(/[^0-9.]/g, '')) || 0;
+            modalQty = 1;
+            modalSellAuthItem = sellAuthItem || null;
+            const stock = typeof getStoreStock === 'function' ? getStoreStock() : {};
+            modalMaxQty = stockKey && stock[stockKey] != null ? Math.max(1, Number(stock[stockKey])) : 99;
+            const hintEl = document.getElementById('modal-stock-hint');
+            if (hintEl) {
+                hintEl.textContent = stockKey ? `Max available: ${modalMaxQty}` : 'Select amount to order';
+            }
+            const saBtn = document.getElementById('modal-sellauth-btn');
+            const dcBtn = document.getElementById('modal-discord-buy-btn');
+            const crToggle = document.getElementById('modal-crypto-toggle');
+            const crBox = document.getElementById('modal-crypto-box');
+            if (saBtn && dcBtn) {
+                saBtn.classList.toggle('hidden', !modalSellAuthItem);
+                dcBtn.classList.toggle('hidden', Boolean(modalSellAuthItem));
+            }
+            if (crToggle) crToggle.classList.toggle('hidden', !modalSellAuthItem);
+            if (crBox) crBox.classList.add('hidden');
+            pendingOrder = { name, price, sub, qty: 1, date: new Date().toLocaleDateString() };
             document.getElementById('modal-plan-sub').textContent = sub;
+            updateBuyModalQtyUI();
+            const steps = Array.isArray(customSteps) && customSteps.length ? customSteps : defaultModalSteps;
+            const listEl = document.getElementById('modal-steps-list');
+            if (listEl) {
+                listEl.innerHTML = steps.map((html, idx) => `
+                    <li class="flex items-start gap-3">
+                        <span class="w-5 h-5 rounded-full bg-lavender/15 border border-lavender/35 text-lavender font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                        <span>${html}</span>
+                    </li>
+                `).join('');
+            }
             buyModal.classList.remove('hidden');
             buyModal.classList.add('flex');
             document.body.style.overflow = 'hidden';
+        }
+        function toggleCryptoManualBox() {
+            const box = document.getElementById('modal-crypto-box');
+            if (box) box.classList.toggle('hidden');
+        }
+        function copyWalletAddr(btn, addr) {
+            navigator.clipboard?.writeText(addr).catch(() => {});
+            const prev = btn.textContent;
+            btn.textContent = 'Copied!';
+            setTimeout(() => { btn.textContent = prev; }, 1500);
+        }
+        function launchSellAuthCheckout() {
+            if (!modalSellAuthItem) return;
+            recordCurrentOrder();
+            const { productId, variantId } = modalSellAuthItem;
+            const qty = Math.max(1, modalQty || 1);
+            closeBuyModal();
+            if (window.sellAuth && typeof window.sellAuth.open === 'function') {
+                window.sellAuth.open({
+                    shopId: SELLAUTH_SHOP_ID,
+                    shopUrl: SELLAUTH_SHOP_URL,
+                    cart: [{ productId, variantId, quantity: qty }],
+                    theme: 'dark'
+                });
+            } else {
+                window.open(`${SELLAUTH_SHOP_URL}/product/${productId}`, '_blank', 'noopener');
+            }
         }
         function closeBuyModal() {
             buyModal.classList.add('hidden');
             buyModal.classList.remove('flex');
             document.body.style.overflow = '';
         }
+
+        // Live Stock & Discord Account / Orders Store
+        const STOCK_STORAGE_KEY = 'pavo_store_stock_v1';
+        const USER_STORAGE_KEY = 'pavo_discord_user_v1';
+        const ORDERS_STORAGE_KEY = 'pavo_user_orders_v1';
+        const DEFAULT_STOCK = { drop: 25, script: 40, rpg: 12, anaconda: 8 };
+        // Add your Discord User ID (and/or exact Discord username) here to auto-unlock Manage Stock on Discord login
+        const OWNER_DISCORD_IDS = [];
+        const OWNER_DISCORD_USERNAMES = ['pavo'];
+
+        function isStoreOwner(user) {
+            if (!user) return false;
+            const idMatch = user.discordId && OWNER_DISCORD_IDS.includes(String(user.discordId));
+            const nameMatch = user.username && OWNER_DISCORD_USERNAMES.some(u => u.toLowerCase() === String(user.username).toLowerCase());
+            return Boolean(idMatch || nameMatch);
+        }
+
+        function getStoreStock() {
+            try {
+                const raw = localStorage.getItem(STOCK_STORAGE_KEY);
+                return raw ? { ...DEFAULT_STOCK, ...JSON.parse(raw) } : { ...DEFAULT_STOCK };
+            } catch {
+                return { ...DEFAULT_STOCK };
+            }
+        }
+
+        function applyStoreStockUI() {
+            const stock = getStoreStock();
+            const map = [
+                { key: 'drop', badge: 'stock-badge-drop', btn: 'bs-drop-buy-btn' },
+                { key: 'script', badge: 'stock-badge-script', btn: 'bs-script-buy-btn' },
+                { key: 'rpg', badge: 'stock-badge-rpg', btn: 'bs-rpg-buy-btn' },
+                { key: 'anaconda', badge: 'stock-badge-anaconda', btn: 'bs-anaconda-buy-btn' }
+            ];
+            map.forEach(({ key, badge, btn }) => {
+                const count = Number(stock[key] ?? 0);
+                const badgeEl = document.getElementById(badge);
+                const btnEl = document.getElementById(btn);
+                if (badgeEl) {
+                    if (count > 0) {
+                        badgeEl.textContent = `Stock: ${count}`;
+                        badgeEl.classList.remove('text-red-400', 'border-red-400/30');
+                        badgeEl.classList.add('text-mint');
+                    } else {
+                        badgeEl.textContent = 'Out of Stock';
+                        badgeEl.classList.remove('text-mint');
+                        badgeEl.classList.add('text-red-400', 'border-red-400/30');
+                    }
+                }
+                if (btnEl) {
+                    btnEl.disabled = count <= 0;
+                    btnEl.classList.toggle('opacity-45', count <= 0);
+                    btnEl.classList.toggle('pointer-events-none', count <= 0);
+                }
+            });
+            const rIn = document.getElementById('stock-input-rpg');
+            const aIn = document.getElementById('stock-input-anaconda');
+            const dIn = document.getElementById('stock-input-drop');
+            const sIn = document.getElementById('stock-input-script');
+            if (rIn) rIn.value = stock.rpg;
+            if (aIn) aIn.value = stock.anaconda;
+            if (dIn) dIn.value = stock.drop;
+            if (sIn) sIn.value = stock.script;
+        }
+
+        function getStoreUser() {
+            try { return JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || 'null'); } catch { return null; }
+        }
+
+        function getUserOrders(username) {
+            try {
+                const all = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '{}');
+                return Array.isArray(all[username]) ? all[username] : [];
+            } catch { return []; }
+        }
+
+        function recordCurrentOrder() {
+            if (!pendingOrder) return;
+            const user = getStoreUser();
+            if (!user || !user.username) return;
+            try {
+                const all = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '{}');
+                const list = Array.isArray(all[user.username]) ? all[user.username] : [];
+                list.unshift(pendingOrder);
+                all[user.username] = list.slice(0, 30);
+                localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(all));
+                renderAccountState();
+            } catch { }
+        }
+
+        function renderAccountState() {
+            const user = getStoreUser();
+            const navLabel = document.getElementById('nav-discord-label');
+            const loggedOutEl = document.getElementById('acc-logged-out');
+            const loggedInEl = document.getElementById('acc-logged-in');
+            const tabsBar = document.getElementById('acc-tabs-bar');
+            const owner = isStoreOwner(user);
+            if (tabsBar) tabsBar.classList.toggle('hidden', !owner);
+            if (!owner) switchAccountTab('orders');
+
+            if (!user || !user.username) {
+                if (navLabel) navLabel.textContent = 'Login with Discord';
+                if (loggedOutEl) loggedOutEl.classList.remove('hidden');
+                if (loggedInEl) loggedInEl.classList.add('hidden');
+                return;
+            }
+            const orders = getUserOrders(user.username);
+            if (navLabel) navLabel.textContent = `${user.username} (${orders.length})`;
+            if (loggedOutEl) loggedOutEl.classList.add('hidden');
+            if (loggedInEl) loggedInEl.classList.remove('hidden');
+            document.getElementById('acc-user-name').textContent = user.username;
+            document.getElementById('acc-avatar-initial').textContent = user.username.charAt(0).toUpperCase();
+            document.getElementById('acc-orders-count').textContent = String(orders.length);
+            const total = orders.reduce((acc, o) => acc + (parseFloat(String(o.price || '0').replace(/[^0-9.]/g, '')) || 0), 0);
+            document.getElementById('acc-orders-spent').textContent = `$${total.toFixed(2)}`;
+        }
+
+        const accountModal = document.getElementById('account-modal');
+        function openAccountModal() {
+            renderAccountState();
+            applyStoreStockUI();
+            accountModal.classList.remove('hidden');
+            accountModal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeAccountModal() {
+            accountModal.classList.add('hidden');
+            accountModal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        function switchAccountTab(tab) {
+            const isOrders = tab === 'orders';
+            document.getElementById('acc-panel-orders').classList.toggle('hidden', !isOrders);
+            document.getElementById('acc-panel-stock').classList.toggle('hidden', isOrders);
+            document.getElementById('acc-tab-orders').className = isOrders
+                ? 'py-2 px-3 rounded-lg bg-white text-[#09080D] text-xs font-semibold transition-colors'
+                : 'py-2 px-3 rounded-lg text-[#9EA2B5] hover:text-white text-xs font-semibold transition-colors';
+            document.getElementById('acc-tab-stock').className = !isOrders
+                ? 'py-2 px-3 rounded-lg bg-white text-[#09080D] text-xs font-semibold transition-colors'
+                : 'py-2 px-3 rounded-lg text-[#9EA2B5] hover:text-white text-xs font-semibold transition-colors';
+        }
+
+        function logoutStoreAccount() {
+            localStorage.removeItem(USER_STORAGE_KEY);
+            switchAccountTab('orders');
+            renderAccountState();
+        }
+
+        let storeDiscordPoll = null;
+        function startStoreDiscordLogin() {
+            if (storeDiscordPoll) { clearInterval(storeDiscordPoll); storeDiscordPoll = null; }
+            const statusEl = document.getElementById('acc-login-status');
+            statusEl.classList.remove('hidden');
+            statusEl.textContent = 'Opening Discord authorization popup...';
+            const randHex = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
+            const state = `tweakweb_${randHex}`;
+            window.open(`https://pavo-bot-tg5r.onrender.com/api/tweak/discord/start?state=${encodeURIComponent(state)}`, 'pavo_store_discord', 'width=520,height=720,noopener=no');
+            let tries = 0;
+            storeDiscordPoll = setInterval(async () => {
+                if (++tries > 120) { clearInterval(storeDiscordPoll); storeDiscordPoll = null; return; }
+                try {
+                    const res = await fetch(`https://pavo-bot-tg5r.onrender.com/api/tweak/discord/poll?state=${encodeURIComponent(state)}`);
+                    const data = await res.json();
+                    if (data.status === 'done' || data.status === 'complete') {
+                        clearInterval(storeDiscordPoll); storeDiscordPoll = null;
+                        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({
+                            discordId: data.discordId || '',
+                            username: data.username || data.discordUsername || 'DiscordUser',
+                            avatarUrl: data.avatarUrl || ''
+                        }));
+                        statusEl.classList.add('hidden');
+                        renderAccountState();
+                    }
+                } catch { }
+            }, 1500);
+        }
+
+        function saveStoreStock() {
+            const next = {
+                rpg: Math.max(0, parseInt(document.getElementById('stock-input-rpg').value || '0', 10)),
+                anaconda: Math.max(0, parseInt(document.getElementById('stock-input-anaconda').value || '0', 10)),
+                drop: Math.max(0, parseInt(document.getElementById('stock-input-drop').value || '0', 10)),
+                script: Math.max(0, parseInt(document.getElementById('stock-input-script').value || '0', 10))
+            };
+            localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(next));
+            applyStoreStockUI();
+            const msg = document.getElementById('stock-save-msg');
+            msg.classList.remove('hidden');
+            setTimeout(() => msg.classList.add('hidden'), 2000);
+        }
+
+        function openBlockspinWeaponModal(weapon) {
+            if (weapon === 'rpg') {
+                openBuyModal(
+                    'BlockSpin 1x RPG',
+                    '$0.95',
+                    'BlockSpin Weapon / In-Game Trade',
+                    [
+                        'Complete checkout directly via <strong class="text-white">SellAuth</strong>.',
+                        'You will be redirected to our <strong class="text-white">Discord server</strong> after payment.',
+                        'Send your <strong class="text-white">BlockSpin username</strong> in a ticket to receive your <strong class="text-white">1x RPG</strong>.'
+                    ],
+                    'rpg',
+                    SELLAUTH_PRODUCTS.rpg
+                );
+            } else {
+                openBuyModal(
+                    'BlockSpin 1x Anaconda',
+                    '$5.00',
+                    'BlockSpin Weapon / In-Game Trade',
+                    [
+                        'Complete checkout directly via <strong class="text-white">SellAuth</strong>.',
+                        'You will be redirected to our <strong class="text-white">Discord server</strong> after payment.',
+                        'Send your <strong class="text-white">BlockSpin username</strong> in a ticket to receive your <strong class="text-white">1x Anaconda</strong>.'
+                    ],
+                    'anaconda',
+                    SELLAUTH_PRODUCTS.anaconda
+                );
+            }
+        }
+
+        applyStoreStockUI();
+        renderAccountState();
+
+        // BlockSpin Product Variant Selectors
+        let selectedBsDrop = { label: '5M DROP', price: '$7.50' };
+        let selectedBsScript = { label: '1 Day Key', price: '$1.00' };
+
+        document.querySelectorAll('.bs-drop-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.bs-drop-btn').forEach(b => b.classList.remove('is-active'));
+                btn.classList.add('is-active');
+                selectedBsDrop = { label: btn.dataset.label, price: btn.dataset.price };
+                document.getElementById('bs-drop-price').textContent = selectedBsDrop.price;
+                document.getElementById('bs-drop-cta-label').textContent = `Order ${selectedBsDrop.label}`;
+                document.getElementById('bs-drop-cta-price').textContent = selectedBsDrop.price;
+            });
+        });
+
+        document.querySelectorAll('.bs-script-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.bs-script-btn').forEach(b => b.classList.remove('is-active'));
+                btn.classList.add('is-active');
+                selectedBsScript = { label: btn.dataset.label, price: btn.dataset.price };
+                document.getElementById('bs-script-price').textContent = selectedBsScript.price;
+                document.getElementById('bs-script-cta-label').textContent = `Get ${selectedBsScript.label}`;
+                document.getElementById('bs-script-cta-price').textContent = selectedBsScript.price;
+            });
+        });
+
+        function openBlockspinDropModal() {
+            openBuyModal(
+                `BlockSpin ${selectedBsDrop.label}`,
+                selectedBsDrop.price,
+                'Manual BlockSpin Money Drop · Discord Ticket',
+                [
+                    'Complete your purchase directly via <strong class="text-white">SellAuth</strong>.',
+                    'After payment you will be redirected to our <strong class="text-white">Discord server</strong>.',
+                    'Open a ticket with your <strong class="text-white">BlockSpin username and password</strong> to receive the drop.'
+                ],
+                'drop',
+                {
+                    productId: SELLAUTH_PRODUCTS.drop.productId,
+                    variantId: SELLAUTH_PRODUCTS.drop.variants[selectedBsDrop.label]
+                }
+            );
+        }
+
+        function openBlockspinScriptModal() {
+            openBuyModal(
+                `Pavo Service Script — ${selectedBsScript.label}`,
+                selectedBsScript.price,
+                'PC & Mobile | Xbox & PlayStation Servers',
+                [
+                    'Complete checkout directly via <strong class="text-white">SellAuth</strong>.',
+                    'Receive your license key and get redirected to our <strong class="text-white">Discord server</strong>.',
+                    'Run the script on Xeno, Delta, Volt, Real or Madium.'
+                ],
+                'script',
+                {
+                    productId: SELLAUTH_PRODUCTS.script.productId,
+                    variantId: SELLAUTH_PRODUCTS.script.variants[selectedBsScript.label]
+                }
+            );
+        }
+
+        // Mouse-Tracking Spotlight on Transparent BlockSpin Cards
+        document.querySelectorAll('.bs-glass-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+                card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+            });
+        });
 
         // Download Loader Modal + Real Discord OAuth2 & License Key Gate
         const API_BASE = 'https://pavo-bot-tg5r.onrender.com';
@@ -1386,6 +2638,51 @@
                 requestAnimationFrame(animate);
             }
             animate();
+        })();
+
+        // Custom Animated Ring + Dot Cursor
+        (function initCustomCursor() {
+            if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+            const dot = document.getElementById('pavo-cursor-dot');
+            const ring = document.getElementById('pavo-cursor-ring');
+            if (!dot || !ring) return;
+
+            document.body.classList.add('has-custom-cursor');
+            let mouseX = -100, mouseY = -100;
+            let ringX = -100, ringY = -100;
+            let visible = false;
+
+            window.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+                dot.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
+                if (!visible) {
+                    ringX = mouseX;
+                    ringY = mouseY;
+                    dot.style.opacity = '1';
+                    ring.style.opacity = '1';
+                    visible = true;
+                }
+                const interactive = e.target && e.target.closest('a, button, [role="button"], input, textarea, select');
+                ring.classList.toggle('is-hover', !!interactive);
+            }, { passive: true });
+
+            document.addEventListener('mouseleave', () => {
+                dot.style.opacity = '0';
+                ring.style.opacity = '0';
+                visible = false;
+            });
+
+            window.addEventListener('mousedown', () => ring.classList.add('is-down'));
+            window.addEventListener('mouseup', () => ring.classList.remove('is-down'));
+
+            function loop() {
+                ringX += (mouseX - ringX) * 0.18;
+                ringY += (mouseY - ringY) * 0.18;
+                ring.style.transform = `translate3d(${ringX.toFixed(2)}px, ${ringY.toFixed(2)}px, 0)`;
+                requestAnimationFrame(loop);
+            }
+            loop();
         })();
     </script>
 </body>

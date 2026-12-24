@@ -534,6 +534,7 @@ class OAuthServer {
           valid: webValid,
           code: webCode,
           message: webMessage,
+          discordId: userData.id,
           username: displayName,
           avatarUrl,
           keyMasked: maskedKey,

@@ -2330,33 +2330,37 @@
             setTimeout(() => msg.classList.add('hidden'), 2000);
         }
 
+        function openSellAuthDirect(name, price, stockKey, sellAuthItem) {
+            if (!sellAuthItem) return;
+            const user = typeof getStoreUser === 'function' ? getStoreUser() : null;
+            if (user && user.username) {
+                try {
+                    const all = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '{}');
+                    const list = Array.isArray(all[user.username]) ? all[user.username] : [];
+                    list.unshift({ name, price, qty: 1, date: new Date().toLocaleDateString() });
+                    all[user.username] = list.slice(0, 30);
+                    localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(all));
+                    renderAccountState();
+                } catch { }
+            }
+            const { productId, variantId } = sellAuthItem;
+            if (window.sellAuth && typeof window.sellAuth.open === 'function') {
+                window.sellAuth.open({
+                    shopId: SELLAUTH_SHOP_ID,
+                    shopUrl: SELLAUTH_SHOP_URL,
+                    cart: [{ productId, variantId, quantity: 1 }],
+                    theme: 'dark'
+                });
+            } else {
+                window.open(`${SELLAUTH_SHOP_URL}/product/${productId}`, '_blank', 'noopener');
+            }
+        }
+
         function openBlockspinWeaponModal(weapon) {
             if (weapon === 'rpg') {
-                openBuyModal(
-                    'BlockSpin 1x RPG',
-                    '$0.95',
-                    'BlockSpin Weapon / In-Game Trade',
-                    [
-                        'Complete checkout directly via <strong class="text-white">SellAuth</strong>.',
-                        'You will be redirected to our <strong class="text-white">Discord server</strong> after payment.',
-                        'Send your <strong class="text-white">BlockSpin username</strong> in a ticket to receive your <strong class="text-white">1x RPG</strong>.'
-                    ],
-                    'rpg',
-                    SELLAUTH_PRODUCTS.rpg
-                );
+                openSellAuthDirect('BlockSpin 1x RPG', '$0.95', 'rpg', SELLAUTH_PRODUCTS.rpg);
             } else {
-                openBuyModal(
-                    'BlockSpin 1x Anaconda',
-                    '$5.00',
-                    'BlockSpin Weapon / In-Game Trade',
-                    [
-                        'Complete checkout directly via <strong class="text-white">SellAuth</strong>.',
-                        'You will be redirected to our <strong class="text-white">Discord server</strong> after payment.',
-                        'Send your <strong class="text-white">BlockSpin username</strong> in a ticket to receive your <strong class="text-white">1x Anaconda</strong>.'
-                    ],
-                    'anaconda',
-                    SELLAUTH_PRODUCTS.anaconda
-                );
+                openSellAuthDirect('BlockSpin 1x Anaconda', '$5.00', 'anaconda', SELLAUTH_PRODUCTS.anaconda);
             }
         }
 
@@ -2390,15 +2394,9 @@
         });
 
         function openBlockspinDropModal() {
-            openBuyModal(
+            openSellAuthDirect(
                 `BlockSpin ${selectedBsDrop.label}`,
                 selectedBsDrop.price,
-                'Manual BlockSpin Money Drop · Discord Ticket',
-                [
-                    'Complete your purchase directly via <strong class="text-white">SellAuth</strong>.',
-                    'After payment you will be redirected to our <strong class="text-white">Discord server</strong>.',
-                    'Open a ticket with your <strong class="text-white">BlockSpin username and password</strong> to receive the drop.'
-                ],
                 'drop',
                 {
                     productId: SELLAUTH_PRODUCTS.drop.productId,
@@ -2408,15 +2406,9 @@
         }
 
         function openBlockspinScriptModal() {
-            openBuyModal(
+            openSellAuthDirect(
                 `Pavo Service Script — ${selectedBsScript.label}`,
                 selectedBsScript.price,
-                'PC & Mobile | Xbox & PlayStation Servers',
-                [
-                    'Complete checkout directly via <strong class="text-white">SellAuth</strong>.',
-                    'Receive your license key and get redirected to our <strong class="text-white">Discord server</strong>.',
-                    'Run the script on Xeno, Delta, Volt, Real or Madium.'
-                ],
                 'script',
                 {
                     productId: SELLAUTH_PRODUCTS.script.productId,

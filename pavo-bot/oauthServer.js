@@ -22,19 +22,19 @@ class OAuthServer {
     return crypto.createHmac('sha256', secret).update(signPayload).digest('hex');
   }
 
-  isStoreOwnerUser(discordId, username, globalName) {
+  isStoreOwnerUser(discordId) {
+    if (!discordId) return false;
+    const uid = String(discordId).trim();
     const envIds = String(process.env.STORE_OWNER_DISCORD_IDS || '')
       .split(',')
       .map(s => s.trim())
       .filter(Boolean);
-    if (discordId && envIds.includes(String(discordId))) return true;
-    const names = [username, globalName].map(s => String(s || '').trim().toLowerCase());
-    if (names.includes('pavo')) return true;
+    if (envIds.includes(uid)) return true;
     try {
-      if (discordId && this.client?.guilds?.cache) {
-        for (const g of this.client.guilds.cache.values()) {
-          if (String(g.ownerId) === String(discordId)) return true;
-        }
+      const mainGuildId = String(this.config?.guildId || process.env.GUILD_ID || '1532173407158800464');
+      const mainGuild = this.client?.guilds?.cache?.get(mainGuildId);
+      if (mainGuild && mainGuild.ownerId && String(mainGuild.ownerId) === uid) {
+        return true;
       }
     } catch { }
     return false;
@@ -42,9 +42,9 @@ class OAuthServer {
 
   signStoreOwnerToken(discordId, username) {
     const secret = process.env.PAVO_TWEAK_HMAC_SECRET || 'PAVO_TWEAK_V2_HMAC_9F4C2A7E1B8D6035';
-    const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
-    const payload = Buffer.from(JSON.stringify({ id: String(discordId || ''), u: String(username || ''), exp })).toString('base64url');
-    const sig = crypto.createHmac('sha256', secret).update(`store_owner|${payload}`).digest('hex');
+    const exp = Date.now() + 7 * 24 * 60 * 60 * 1000;
+    const payload = Buffer.from(JSON.stringify({ id: String(discordId || ''), u: String(username || ''), exp, v: 2 })).toString('base64url');
+    const sig = crypto.createHmac('sha256', secret).update(`store_owner_v2|${payload}`).digest('hex');
     return `${payload}.${sig}`;
   }
 
@@ -53,10 +53,11 @@ class OAuthServer {
       const [payload, sig] = String(token || '').split('.');
       if (!payload || !sig) return null;
       const secret = process.env.PAVO_TWEAK_HMAC_SECRET || 'PAVO_TWEAK_V2_HMAC_9F4C2A7E1B8D6035';
-      const expected = crypto.createHmac('sha256', secret).update(`store_owner|${payload}`).digest('hex');
+      const expected = crypto.createHmac('sha256', secret).update(`store_owner_v2|${payload}`).digest('hex');
       if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
       const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-      if (!data || !data.exp || Date.now() > Number(data.exp)) return null;
+      if (!data || data.v !== 2 || !data.id || !data.exp || Date.now() > Number(data.exp)) return null;
+      if (!this.isStoreOwnerUser(data.id)) return null;
       return data;
     } catch {
       return null;
@@ -627,7 +628,7 @@ class OAuthServer {
           ? rec.key.slice(0, 9) + '-****-' + rec.key.slice(-4)
           : '';
 
-        const isOwner = this.isStoreOwnerUser(userData.id, userData.username, userData.global_name);
+        const isOwner = this.isStoreOwnerUser(userData.id);
         const ownerToken = isOwner ? this.signStoreOwnerToken(userData.id, displayName) : '';
 
         sess.status = 'done';

@@ -2201,16 +2201,13 @@
         const USER_STORAGE_KEY = 'pavo_discord_user_v1';
         const ORDERS_STORAGE_KEY = 'pavo_user_orders_v1';
         const DEFAULT_STOCK = { drop: 25, script: 40, rpg: 12, anaconda: 8 };
-        // Add your Discord User ID (and/or exact Discord username) here to auto-unlock Manage Stock on Discord login
-        const OWNER_DISCORD_IDS = [];
-        const OWNER_DISCORD_USERNAMES = ['pavo'];
-
         function isStoreOwner(user) {
-            if (!user) return false;
-            if (user.isOwner) return true;
-            const idMatch = user.discordId && OWNER_DISCORD_IDS.includes(String(user.discordId));
-            const nameMatch = user.username && OWNER_DISCORD_USERNAMES.some(u => u.toLowerCase() === String(user.username).toLowerCase());
-            return Boolean(idMatch || nameMatch);
+            return Boolean(
+                user &&
+                user.isOwner === true &&
+                typeof user.ownerToken === 'string' &&
+                user.ownerToken.includes('.')
+            );
         }
 
         async function fetchGlobalStoreStock() {
@@ -2341,6 +2338,7 @@
         }
 
         function switchAccountTab(tab) {
+            if (tab === 'stock' && !isStoreOwner(getStoreUser())) tab = 'orders';
             const isOrders = tab === 'orders';
             document.getElementById('acc-panel-orders').classList.toggle('hidden', !isOrders);
             document.getElementById('acc-panel-stock').classList.toggle('hidden', isOrders);
@@ -2398,12 +2396,9 @@
             };
             const msg = document.getElementById('stock-save-msg');
             const user = getStoreUser();
-            if (!user || !user.ownerToken) {
-                if (msg) {
-                    msg.textContent = 'Logout and Login with Discord once to sync stock globally.';
-                    msg.className = 'text-xs text-amber-400 text-center';
-                    msg.classList.remove('hidden');
-                }
+            if (!isStoreOwner(user)) {
+                switchAccountTab('orders');
+                renderAccountState();
                 return;
             }
             if (msg) {
@@ -2422,8 +2417,18 @@
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) {
+                    if (res.status === 403) {
+                        const cur = getStoreUser();
+                        if (cur) {
+                            cur.isOwner = false;
+                            cur.ownerToken = '';
+                            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(cur));
+                        }
+                        switchAccountTab('orders');
+                        renderAccountState();
+                    }
                     if (msg) {
-                        msg.textContent = data.error || 'Failed to save global stock. Re-login with Discord.';
+                        msg.textContent = data.error || 'Unauthorized: owner Discord login required.';
                         msg.className = 'text-xs text-red-400 text-center';
                     }
                     return;

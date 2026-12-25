@@ -40,28 +40,100 @@ class OAuthServer {
     return false;
   }
 
-  signStoreOwnerToken(discordId, username) {
+  signStoreSessionToken(discordId, username) {
     const secret = process.env.PAVO_TWEAK_HMAC_SECRET || 'PAVO_TWEAK_V2_HMAC_9F4C2A7E1B8D6035';
     const exp = Date.now() + 7 * 24 * 60 * 60 * 1000;
-    const payload = Buffer.from(JSON.stringify({ id: String(discordId || ''), u: String(username || ''), exp, v: 2 })).toString('base64url');
-    const sig = crypto.createHmac('sha256', secret).update(`store_owner_v2|${payload}`).digest('hex');
+    const payload = Buffer.from(JSON.stringify({ id: String(discordId || ''), u: String(username || ''), exp, v: 3 })).toString('base64url');
+    const sig = crypto.createHmac('sha256', secret).update(`store_session_v3|${payload}`).digest('hex');
     return `${payload}.${sig}`;
   }
 
-  verifyStoreOwnerToken(token) {
+  verifyStoreSessionToken(token) {
     try {
       const [payload, sig] = String(token || '').split('.');
       if (!payload || !sig) return null;
       const secret = process.env.PAVO_TWEAK_HMAC_SECRET || 'PAVO_TWEAK_V2_HMAC_9F4C2A7E1B8D6035';
-      const expected = crypto.createHmac('sha256', secret).update(`store_owner_v2|${payload}`).digest('hex');
+      const expected = crypto.createHmac('sha256', secret).update(`store_session_v3|${payload}`).digest('hex');
       if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
       const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-      if (!data || data.v !== 2 || !data.id || !data.exp || Date.now() > Number(data.exp)) return null;
-      if (!this.isStoreOwnerUser(data.id)) return null;
-      return data;
+      if (!data || data.v !== 3 || !data.id || !data.exp || Date.now() > Number(data.exp)) return null;
+      return {
+        id: String(data.id),
+        username: String(data.u || 'DiscordUser'),
+        isOwner: this.isStoreOwnerUser(data.id)
+      };
     } catch {
       return null;
     }
+  }
+
+  parseCookies(req) {
+    const out = {};
+    const raw = String(req.headers.cookie || '');
+    if (!raw) return out;
+    for (const part of raw.split(';')) {
+      const idx = part.indexOf('=');
+      if (idx === -1) continue;
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      if (k) out[k] = decodeURIComponent(v);
+    }
+    return out;
+  }
+
+  getAllowedStoreOrigin(req) {
+    const origin = String(req.headers.origin || '').trim();
+    const allowed = new Set([
+      'https://pavoservice.xyz',
+      'https://www.pavoservice.xyz'
+    ]);
+    return allowed.has(origin) ? origin : null;
+  }
+
+  applyStoreCors(req, res, methods = 'GET, POST, OPTIONS') {
+    const allowedOrigin = this.getAllowedStoreOrigin(req);
+    if (allowedOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Vary', 'Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', methods);
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    return allowedOrigin;
+  }
+
+  getClientIp(req) {
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    return xff || req.socket?.remoteAddress || 'unknown';
+  }
+
+  hashIp(ip) {
+    const secret = process.env.PAVO_TWEAK_HMAC_SECRET || 'PAVO_TWEAK_V2_HMAC_9F4C2A7E1B8D6035';
+    return crypto.createHmac('sha256', secret).update(String(ip || 'unknown')).digest('hex').slice(0, 16);
+  }
+
+  checkRateLimit(ip, bucket, maxReq, windowMs) {
+    if (!this._rateLimits) this._rateLimits = new Map();
+    const now = Date.now();
+    // Bounded map cleanup to prevent memory exhaustion under DDoS
+    if (this._rateLimits.size > 5000) {
+      for (const [k, entry] of this._rateLimits.entries()) {
+        if (now > entry.resetAt) this._rateLimits.delete(k);
+      }
+      if (this._rateLimits.size > 5000) this._rateLimits.clear();
+    }
+    const key = `${bucket}:${ip}`;
+    let entry = this._rateLimits.get(key);
+    if (!entry || now > entry.resetAt) {
+      entry = { count: 1, resetAt: now + windowMs };
+      this._rateLimits.set(key, entry);
+      return { ok: true, remaining: maxReq - 1 };
+    }
+    entry.count++;
+    if (entry.count > maxReq) {
+      return { ok: false, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+    }
+    return { ok: true, remaining: maxReq - entry.count };
   }
 
   setBotStatus(statusObj) {
@@ -120,10 +192,28 @@ class OAuthServer {
 
   async handleRequest(req, res) {
     try {
+      // Global security headers
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Frame-Options', 'DENY');
+      res.setHeader('Referrer-Policy', 'no-referrer');
+      res.setHeader('X-XSS-Protection', '0');
+
       const host = req.headers.host || 'localhost';
       const parsedUrl = new URL(req.url, `http://${host}`);
       const pathname = parsedUrl.pathname;
       const query = Object.fromEntries(parsedUrl.searchParams.entries());
+      const clientIp = this.getClientIp(req);
+
+      // Per-IP L7 rate limiting (skip /health)
+      if (pathname !== '/health') {
+        const isStrict = (pathname === '/api/store/stock' && req.method === 'POST') || pathname === '/api/tweak/discord/start';
+        const rl = this.checkRateLimit(clientIp, isStrict ? 'strict' : 'global', isStrict ? 15 : 120, 60 * 1000);
+        if (!rl.ok) {
+          res.setHeader('Retry-After', String(rl.retryAfter));
+          res.writeHead(429, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ ok: false, error: 'Too many requests. Please slow down.' }));
+        }
+      }
 
       // 1. Health check endpoint
       if (pathname === '/health') {
@@ -262,11 +352,50 @@ class OAuthServer {
         return this.handleRevoke(req, res, query);
       }
 
-      // 5.3 Global Store Stock API (public GET, owner-authenticated POST)
+      // 5.25 Store Session Verification & Logout (HttpOnly cookie — never stored in localStorage)
+      if (pathname === '/api/store/session') {
+        this.applyStoreCors(req, res, 'GET, OPTIONS');
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204);
+          return res.end();
+        }
+        if (req.method === 'GET') {
+          const cookies = this.parseCookies(req);
+          const session = this.verifyStoreSessionToken(cookies.pavo_store_session);
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          if (!session) {
+            return res.end(JSON.stringify({ ok: true, authenticated: false, isOwner: false }));
+          }
+          return res.end(JSON.stringify({
+            ok: true,
+            authenticated: true,
+            discordId: session.id,
+            username: session.username,
+            isOwner: session.isOwner
+          }));
+        }
+      }
+
+      if (pathname === '/api/store/logout') {
+        const allowedOrigin = this.applyStoreCors(req, res, 'POST, OPTIONS');
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204);
+          return res.end();
+        }
+        if (req.method === 'POST') {
+          if (!allowedOrigin) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: 'Forbidden origin' }));
+          }
+          res.setHeader('Set-Cookie', 'pavo_store_session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0');
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({ ok: true }));
+        }
+      }
+
+      // 5.3 Global Store Stock API (public GET, server-verified HttpOnly cookie + Origin-locked POST)
       if (pathname === '/api/store/stock') {
-        res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        const allowedOrigin = this.applyStoreCors(req, res, 'GET, POST, OPTIONS');
         if (req.method === 'OPTIONS') {
           res.writeHead(204);
           return res.end();
@@ -284,16 +413,30 @@ class OAuthServer {
           return res.end(JSON.stringify({ ok: true, stock }));
         }
         if (req.method === 'POST') {
-          const authHeader = String(req.headers.authorization || '');
-          const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-          const verified = this.verifyStoreOwnerToken(token);
-          if (!verified) {
+          if (!allowedOrigin) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: 'Forbidden origin' }));
+          }
+          const cookies = this.parseCookies(req);
+          const verified = this.verifyStoreSessionToken(cookies.pavo_store_session);
+          if (!verified || !verified.isOwner) {
             res.writeHead(403, { 'Content-Type': 'application/json' });
             return res.end(JSON.stringify({ ok: false, error: 'Unauthorized: owner Discord login required' }));
           }
           let raw = '';
-          req.on('data', chunk => { if (raw.length < 16384) raw += chunk; });
+          let aborted = false;
+          req.on('data', chunk => {
+            if (aborted) return;
+            raw += chunk;
+            if (raw.length > 4096) {
+              aborted = true;
+              res.writeHead(413, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ ok: false, error: 'Payload too large' }));
+              req.destroy();
+            }
+          });
           req.on('end', async () => {
+            if (aborted) return;
             try {
               const body = JSON.parse(raw || '{}');
               const clamp = (v, fb) => {
@@ -308,7 +451,7 @@ class OAuthServer {
                 anaconda: clamp(body.anaconda, cur?.anaconda ?? defaultStock.anaconda)
               };
               await db.setServerConfig('store_stock', next);
-              res.writeHead(200, { 'Content-Type': 'application/json' });
+              res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
               return res.end(JSON.stringify({ ok: true, stock: next }));
             } catch {
               res.writeHead(400, { 'Content-Type': 'application/json' });
@@ -422,17 +565,30 @@ class OAuthServer {
         const hwid = String(query.hwid || '').trim().toUpperCase();
         let pcInfo = {};
         try { if (query.pc) pcInfo = JSON.parse(Buffer.from(String(query.pc), 'base64url').toString('utf8')); } catch { }
-        if ((!state.startsWith('tweak_') && !isWeb) || (!isWeb && !hwid)) {
+        const validStateFormat = /^(tweakweb|tweak)_[a-zA-Z0-9_-]{16,80}$/.test(state);
+        if (!validStateFormat || (!isWeb && !hwid)) {
           res.writeHead(400, { 'Content-Type': 'text/plain' });
           return res.end('Invalid Discord login request.');
         }
 
-        // Pulisci sessioni scadute (>10 min)
+        // Pulisci sessioni scadute (>10 min) e limita il numero massimo (anti-flood)
         const now = Date.now();
         for (const [k, v] of this.tweakDiscordSessions.entries()) {
           if (now - v.createdAt > 10 * 60 * 1000) this.tweakDiscordSessions.delete(k);
         }
-        this.tweakDiscordSessions.set(state, { hwid, isWeb, pcInfo, status: 'pending', result: null, createdAt: now });
+        if (this.tweakDiscordSessions.size > 2000) {
+          res.writeHead(503, { 'Content-Type': 'text/plain' });
+          return res.end('Too many pending login sessions. Try again shortly.');
+        }
+        this.tweakDiscordSessions.set(state, {
+          hwid,
+          isWeb,
+          pcInfo,
+          ipHash: this.hashIp(clientIp),
+          status: 'pending',
+          result: null,
+          createdAt: now
+        });
 
         const clientId = this.getClientId();
         const redirectUri = this.getRedirectUri(req);
@@ -441,20 +597,44 @@ class OAuthServer {
         return res.end();
       }
 
-      if (pathname === '/api/tweak/discord/poll' && req.method === 'GET') {
+      if (pathname === '/api/tweak/discord/poll' && (req.method === 'GET' || req.method === 'OPTIONS')) {
         const state = String(query.state || '').trim();
+        const isWeb = state.startsWith('tweakweb_');
+        if (isWeb) {
+          this.applyStoreCors(req, res, 'GET, OPTIONS');
+          if (req.method === 'OPTIONS') {
+            res.writeHead(204);
+            return res.end();
+          }
+        } else {
+          res.setHeader('Access-Control-Allow-Origin', '*');
+        }
+        if (!/^(tweakweb|tweak)_[a-zA-Z0-9_-]{16,80}$/.test(state)) {
+          res.writeHead(400, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({ status: 'expired' }));
+        }
         const sess = this.tweakDiscordSessions.get(state);
-        res.writeHead(200, {
-          'Content-Type': 'application/json',
-          'Access-Control-Allow-Origin': '*'
-        });
-        if (!sess) {
+        if (!sess || (Date.now() - sess.createdAt > 10 * 60 * 1000)) {
+          if (sess) this.tweakDiscordSessions.delete(state);
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({ status: 'expired' }));
+        }
+        if (isWeb && sess.ipHash && sess.ipHash !== this.hashIp(clientIp)) {
+          res.writeHead(403, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
           return res.end(JSON.stringify({ status: 'expired' }));
         }
         if (sess.status === 'done') {
           this.tweakDiscordSessions.delete(state);
-          return res.end(JSON.stringify({ status: 'done', ...sess.result }));
+          const safeResult = { ...sess.result };
+          delete safeResult.ownerToken;
+          if (isWeb && safeResult.discordId) {
+            const sessionCookie = this.signStoreSessionToken(safeResult.discordId, safeResult.username || 'DiscordUser');
+            res.setHeader('Set-Cookie', `pavo_store_session=${encodeURIComponent(sessionCookie)}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=604800`);
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({ status: 'done', ...safeResult }));
         }
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         return res.end(JSON.stringify({ status: 'pending' }));
       }
 
@@ -629,7 +809,6 @@ class OAuthServer {
           : '';
 
         const isOwner = this.isStoreOwnerUser(userData.id);
-        const ownerToken = isOwner ? this.signStoreOwnerToken(userData.id, displayName) : '';
 
         sess.status = 'done';
         sess.result = {
@@ -640,7 +819,6 @@ class OAuthServer {
           username: displayName,
           avatarUrl,
           isOwner,
-          ownerToken,
           keyMasked: maskedKey,
           expiresAt: rec?.expiresAt || '',
           version: rel?.version || '1.0.0',

@@ -1824,7 +1824,7 @@
                 </button>
                 <a id="modal-discord-buy-btn"
                     href="https://discord.com/channels/1532173407158800464/1584208255339724951" target="_blank"
-                    rel="noopener" onclick="recordCurrentOrder()"
+                    rel="noopener"
                     class="btn-white-pill w-full py-3 px-5 text-sm flex items-center justify-center gap-2">
                     <span>Open Buy Channel</span>
                     <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
@@ -1950,17 +1950,12 @@
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                            <div class="text-[11px] text-[#7E8296]">Total Purchases</div>
-                            <div class="mt-1 font-display font-bold text-2xl text-white tabular-nums"
-                                id="acc-orders-count">0</div>
-                        </div>
-                        <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                            <div class="text-[11px] text-[#7E8296]">Total Spent</div>
-                            <div class="mt-1 font-display font-bold text-2xl text-lavender tabular-nums"
-                                id="acc-orders-spent">$0.00</div>
-                        </div>
+                    <div class="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] space-y-1.5">
+                        <div class="text-xs font-semibold text-white">Verified Orders & Receipts</div>
+                        <p class="text-[11px] text-[#9EA2B5] leading-relaxed">
+                            Order history is verified server-side only. Check your SellAuth confirmation email or open a
+                            ticket in Discord to claim your completed purchase.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -2174,7 +2169,6 @@
         }
         function launchSellAuthCheckout() {
             if (!modalSellAuthItem) return;
-            recordCurrentOrder();
             const { productId, variantId } = modalSellAuthItem;
             const qty = Math.max(1, modalQty || 1);
             closeBuyModal();
@@ -2195,19 +2189,42 @@
             document.body.style.overflow = '';
         }
 
-        // Live Stock & Discord Account / Orders Store (Global sync via Render backend)
-        const STORE_STOCK_API = 'https://pavo-bot-tg5r.onrender.com/api/store/stock';
+        // Live Stock & Server-Verified Discord Session (HttpOnly cookie — zero secrets in localStorage)
+        const STORE_API_BASE = 'https://pavo-bot-tg5r.onrender.com';
+        const STORE_STOCK_API = `${STORE_API_BASE}/api/store/stock`;
+        const STORE_SESSION_API = `${STORE_API_BASE}/api/store/session`;
+        const STORE_LOGOUT_API = `${STORE_API_BASE}/api/store/logout`;
         const STOCK_STORAGE_KEY = 'pavo_store_stock_v1';
-        const USER_STORAGE_KEY = 'pavo_discord_user_v1';
-        const ORDERS_STORAGE_KEY = 'pavo_user_orders_v1';
         const DEFAULT_STOCK = { drop: 25, script: 40, rpg: 12, anaconda: 8 };
-        function isStoreOwner(user) {
-            return Boolean(
-                user &&
-                user.isOwner === true &&
-                typeof user.ownerToken === 'string' &&
-                user.ownerToken.includes('.')
-            );
+        let currentStoreSession = null;
+
+        // Purge legacy client-side auth/order keys if present
+        try {
+            localStorage.removeItem('pavo_discord_user_v1');
+            localStorage.removeItem('pavo_user_orders_v1');
+        } catch { }
+
+        function isStoreOwner(session) {
+            return Boolean(session && session.authenticated === true && session.isOwner === true);
+        }
+
+        async function refreshStoreSession() {
+            try {
+                const res = await fetch(`${STORE_SESSION_API}?t=${Date.now()}`, {
+                    credentials: 'include',
+                    cache: 'no-store'
+                });
+                if (!res.ok) {
+                    currentStoreSession = null;
+                } else {
+                    const data = await res.json();
+                    currentStoreSession = (data && data.ok && data.authenticated) ? data : null;
+                }
+            } catch {
+                currentStoreSession = null;
+            }
+            renderAccountState();
+            return currentStoreSession;
         }
 
         async function fetchGlobalStoreStock() {
@@ -2271,32 +2288,11 @@
         }
 
         function getStoreUser() {
-            try { return JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || 'null'); } catch { return null; }
-        }
-
-        function getUserOrders(username) {
-            try {
-                const all = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '{}');
-                return Array.isArray(all[username]) ? all[username] : [];
-            } catch { return []; }
-        }
-
-        function recordCurrentOrder() {
-            if (!pendingOrder) return;
-            const user = getStoreUser();
-            if (!user || !user.username) return;
-            try {
-                const all = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '{}');
-                const list = Array.isArray(all[user.username]) ? all[user.username] : [];
-                list.unshift(pendingOrder);
-                all[user.username] = list.slice(0, 30);
-                localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(all));
-                renderAccountState();
-            } catch { }
+            return currentStoreSession;
         }
 
         function renderAccountState() {
-            const user = getStoreUser();
+            const user = currentStoreSession;
             const navLabel = document.getElementById('nav-discord-label');
             const loggedOutEl = document.getElementById('acc-logged-out');
             const loggedInEl = document.getElementById('acc-logged-in');
@@ -2305,27 +2301,24 @@
             if (tabsBar) tabsBar.classList.toggle('hidden', !owner);
             if (!owner) switchAccountTab('orders');
 
-            if (!user || !user.username) {
+            if (!user || !user.authenticated || !user.username) {
                 if (navLabel) navLabel.textContent = 'Login with Discord';
                 if (loggedOutEl) loggedOutEl.classList.remove('hidden');
                 if (loggedInEl) loggedInEl.classList.add('hidden');
                 return;
             }
-            const orders = getUserOrders(user.username);
-            if (navLabel) navLabel.textContent = `${user.username} (${orders.length})`;
+            if (navLabel) navLabel.textContent = user.username;
             if (loggedOutEl) loggedOutEl.classList.add('hidden');
             if (loggedInEl) loggedInEl.classList.remove('hidden');
             document.getElementById('acc-user-name').textContent = user.username;
             document.getElementById('acc-avatar-initial').textContent = user.username.charAt(0).toUpperCase();
-            document.getElementById('acc-orders-count').textContent = String(orders.length);
-            const total = orders.reduce((acc, o) => acc + (parseFloat(String(o.price || '0').replace(/[^0-9.]/g, '')) || 0), 0);
-            document.getElementById('acc-orders-spent').textContent = `$${total.toFixed(2)}`;
         }
 
         const accountModal = document.getElementById('account-modal');
         function openAccountModal() {
             renderAccountState();
             applyStoreStockUI();
+            refreshStoreSession();
             fetchGlobalStoreStock();
             accountModal.classList.remove('hidden');
             accountModal.classList.add('flex');
@@ -2338,7 +2331,7 @@
         }
 
         function switchAccountTab(tab) {
-            if (tab === 'stock' && !isStoreOwner(getStoreUser())) tab = 'orders';
+            if (tab === 'stock' && !isStoreOwner(currentStoreSession)) tab = 'orders';
             const isOrders = tab === 'orders';
             document.getElementById('acc-panel-orders').classList.toggle('hidden', !isOrders);
             document.getElementById('acc-panel-stock').classList.toggle('hidden', isOrders);
@@ -2350,8 +2343,11 @@
                 : 'py-2 px-3 rounded-lg text-[#9EA2B5] hover:text-white text-xs font-semibold transition-colors';
         }
 
-        function logoutStoreAccount() {
-            localStorage.removeItem(USER_STORAGE_KEY);
+        async function logoutStoreAccount() {
+            try {
+                await fetch(STORE_LOGOUT_API, { method: 'POST', credentials: 'include' });
+            } catch { }
+            currentStoreSession = null;
             switchAccountTab('orders');
             renderAccountState();
         }
@@ -2362,26 +2358,22 @@
             const statusEl = document.getElementById('acc-login-status');
             statusEl.classList.remove('hidden');
             statusEl.textContent = 'Opening Discord authorization popup...';
-            const randHex = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
+            const randHex = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('');
             const state = `tweakweb_${randHex}`;
-            window.open(`https://pavo-bot-tg5r.onrender.com/api/tweak/discord/start?state=${encodeURIComponent(state)}`, 'pavo_store_discord', 'width=520,height=720,noopener=no');
+            window.open(`${STORE_API_BASE}/api/tweak/discord/start?state=${encodeURIComponent(state)}`, 'pavo_store_discord', 'width=520,height=720,noopener=no');
             let tries = 0;
             storeDiscordPoll = setInterval(async () => {
                 if (++tries > 120) { clearInterval(storeDiscordPoll); storeDiscordPoll = null; return; }
                 try {
-                    const res = await fetch(`https://pavo-bot-tg5r.onrender.com/api/tweak/discord/poll?state=${encodeURIComponent(state)}`);
+                    const res = await fetch(`${STORE_API_BASE}/api/tweak/discord/poll?state=${encodeURIComponent(state)}`, {
+                        credentials: 'include',
+                        cache: 'no-store'
+                    });
                     const data = await res.json();
                     if (data.status === 'done' || data.status === 'complete') {
                         clearInterval(storeDiscordPoll); storeDiscordPoll = null;
-                        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({
-                            discordId: data.discordId || '',
-                            username: data.username || data.discordUsername || 'DiscordUser',
-                            avatarUrl: data.avatarUrl || '',
-                            isOwner: Boolean(data.isOwner),
-                            ownerToken: data.ownerToken || ''
-                        }));
                         statusEl.classList.add('hidden');
-                        renderAccountState();
+                        await refreshStoreSession();
                     }
                 } catch { }
             }, 1500);
@@ -2395,8 +2387,7 @@
                 script: Math.max(0, parseInt(document.getElementById('stock-input-script').value || '0', 10))
             };
             const msg = document.getElementById('stock-save-msg');
-            const user = getStoreUser();
-            if (!isStoreOwner(user)) {
+            if (!isStoreOwner(currentStoreSession)) {
                 switchAccountTab('orders');
                 renderAccountState();
                 return;
@@ -2409,21 +2400,14 @@
             try {
                 const res = await fetch(STORE_STOCK_API, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${user.ownerToken}`
-                    },
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(next)
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) {
                     if (res.status === 403) {
-                        const cur = getStoreUser();
-                        if (cur) {
-                            cur.isOwner = false;
-                            cur.ownerToken = '';
-                            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(cur));
-                        }
+                        currentStoreSession = null;
                         switchAccountTab('orders');
                         renderAccountState();
                     }
@@ -2485,20 +2469,6 @@
         function openSellAuthDirect(name, price, stockKey, sellAuthItem) {
             if (!sellAuthItem) return;
             const qty = Math.max(1, cardQty[stockKey] || 1);
-            const unit = parseFloat(String(price).replace(/[^0-9.]/g, '')) || 0;
-            const totalPrice = `$${(unit * qty).toFixed(2)}`;
-            const orderName = qty > 1 ? `${qty}x ${name}` : name;
-            const user = typeof getStoreUser === 'function' ? getStoreUser() : null;
-            if (user && user.username) {
-                try {
-                    const all = JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '{}');
-                    const list = Array.isArray(all[user.username]) ? all[user.username] : [];
-                    list.unshift({ name: orderName, price: totalPrice, qty, date: new Date().toLocaleDateString() });
-                    all[user.username] = list.slice(0, 30);
-                    localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(all));
-                    renderAccountState();
-                } catch { }
-            }
             const { productId, variantId } = sellAuthItem;
             if (window.sellAuth && typeof window.sellAuth.open === 'function') {
                 window.sellAuth.open({
@@ -2522,6 +2492,7 @@
 
         applyStoreStockUI();
         renderAccountState();
+        refreshStoreSession();
         fetchGlobalStoreStock();
 
         // BlockSpin Product Variant Selectors

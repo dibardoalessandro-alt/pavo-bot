@@ -465,7 +465,6 @@ function buildMoneyDropPanelPayload(config) {
   const anaLabel = anaEm ? `${anaEm} Anacondas` : 'Anacondas';
   const anaSingle = anaEm ? `${anaEm} Anaconda` : 'Anaconda';
 
-  const buyBtnEmoji = btnEmojiKeywords(['money', 'cash', 'dollar', 'cart', 'buy'], undefined);
   const weaponBtnEmoji = btnEmoji('pavo_rpg', btnEmojiKeywords(['rpg', 'anaconda'], undefined));
   const claimBtnEmoji = btnEmojiKeywords(['pavo_claim', 'claim', 'check', 'cart', 'pavo_vouch'], undefined);
 
@@ -485,20 +484,21 @@ function buildMoneyDropPanelPayload(config) {
   );
 
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
-  const buyBtn = new ButtonBuilder()
-    .setCustomId('ticket_md_buy')
-    .setLabel('Buy Money Drop')
-    .setStyle(ButtonStyle.Primary);
-  if (buyBtnEmoji) buyBtn.setEmoji(buyBtnEmoji);
+  const websiteBtn = new ButtonBuilder()
+    .setLabel('Buy on Website')
+    .setEmoji('🌐')
+    .setStyle(ButtonStyle.Link)
+    .setURL('https://pavoservice.xyz/');
   container.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
-          `**Buy Money Drop**  \`DIRECT\`\n` +
-          `> Open a private ticket to buy BlockSpin cash directly.`
+          `**🌐 Buy from Website**  \`INSTANT CHECKOUT\`\n` +
+          `> 💳 **Card** • 🍎 **Apple Pay** • 🪙 **Crypto** • 📱 **Google Pay**\n` +
+          `> Official Store: https://pavoservice.xyz/`
         )
       )
-      .setButtonAccessory(buyBtn)
+      .setButtonAccessory(websiteBtn)
   );
 
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
@@ -948,13 +948,19 @@ module.exports = {
       const messages = await channel.messages.fetch({ limit: 30 });
       const oldPanels = messages.filter(msg =>
         msg.author.id === client.user.id &&
-        (msg.components || []).some(c => JSON.stringify(c.toJSON ? c.toJSON() : c).includes('ticket_md_buy'))
+        (msg.components || []).some(c => {
+          const s = JSON.stringify(c.toJSON ? c.toJSON() : c);
+          return s.includes('ticket_md_buy') || s.includes('ticket_md_weapons');
+        })
       );
 
-      const alreadyUpgraded = oldPanels.some(msg =>
-        JSON.stringify((msg.components || []).map(c => c.toJSON ? c.toJSON() : c)).includes('pavo_moneydrop_banner.gif') ||
-        (msg.attachments && msg.attachments.some(a => a.name === 'pavo_moneydrop_banner.gif'))
-      );
+      const alreadyUpgraded = oldPanels.some(msg => {
+        const s = JSON.stringify((msg.components || []).map(c => c.toJSON ? c.toJSON() : c));
+        return s.includes('https://pavoservice.xyz/') && (
+          s.includes('pavo_moneydrop_banner.gif') ||
+          (msg.attachments && msg.attachments.some(a => a.name === 'pavo_moneydrop_banner.gif'))
+        );
+      });
 
       if (!options.forceRefresh && oldPanels.size > 0 && alreadyUpgraded) {
         console.log(`✅ Money Drop panel already up-to-date in #${channel.name} — skipping repost.`);

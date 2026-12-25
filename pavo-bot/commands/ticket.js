@@ -252,8 +252,8 @@ const TICKET_MENU_ORDER = [
 
 // Money Drop weapon trade packages (English)
 const MONEY_DROP_WEAPON_TIERS = {
-  '5M': { amount: '5M', label: '5M Money Drop', price: '7 RPGs or 1 Anaconda + 2 RPGs' },
-  '10M': { amount: '10M', label: '10M Money Drop', price: '15 RPGs or 4 Anacondas' },
+  '5M': { amount: '5M', label: '5M Money Drop', price: '11 RPGs or 2 Anacondas' },
+  '10M': { amount: '10M', label: '10M Money Drop', price: '20 RPGs or 4 Anacondas' },
   '20M': { amount: '20M', label: '20M Money Drop', price: '35 RPGs or 7 Anacondas' },
   '30M': { amount: '30M', label: '30M Money Drop', price: '50 RPGs or 10 Anacondas' }
 };
@@ -430,7 +430,7 @@ async function buildTicketPanelPayload(client, guild, config) {
 async function ensureCustomPanelEmojis(guild) {
   if (!guild || !guild.emojis) return;
   try {
-    await guild.emojis.fetch().catch(() => {});
+    await guild.emojis.fetch().catch(() => { });
     const assetsDir = path.join(__dirname, '..', 'assets');
     const wanted = [
       { name: 'pavo_rpg', file: path.join(assetsDir, 'pavo_rpg.gif') },
@@ -452,7 +452,7 @@ async function ensureCustomPanelEmojis(guild) {
         console.warn(`[EMOJIS] Could not upload :${item.name}: (${uploadErr.message})`);
       }
     }
-    await guild.emojis.fetch().catch(() => {});
+    await guild.emojis.fetch().catch(() => { });
   } catch (err) {
     console.warn('[EMOJIS] ensureCustomPanelEmojis error:', err.message);
   }
@@ -520,8 +520,8 @@ function buildMoneyDropPanelPayload(config) {
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
           `**Buy with RPG or Anaconda**  \`TRADE\`\n` +
-          `> **5M**  —  **7** ${rpgLabel}  or  **1** ${anaSingle} + **2** ${rpgLabel}\n` +
-          `> **10M**  —  **15** ${rpgLabel}  or  **4** ${anaLabel}\n` +
+          `> **5M**  —  **11** ${rpgLabel}  or  **2** ${anaLabel}\n` +
+          `> **10M**  —  **20** ${rpgLabel}  or  **4** ${anaLabel}\n` +
           `> **20M**  —  **35** ${rpgLabel}  or  **7** ${anaLabel}\n` +
           `> **30M**  —  **50** ${rpgLabel}  or  **10** ${anaLabel}`
         )
@@ -931,7 +931,7 @@ module.exports = {
       }
 
       for (const old of oldPanels.values()) {
-        await old.delete().catch(() => {});
+        await old.delete().catch(() => { });
       }
 
       const panelPayload = await buildTicketPanelPayload(client, channel.guild, config);
@@ -964,7 +964,7 @@ module.exports = {
 
       const alreadyUpgraded = oldPanels.some(msg => {
         const s = JSON.stringify((msg.components || []).map(c => c.toJSON ? c.toJSON() : c));
-        return s.includes('https://pavoservice.xyz/') && (
+        return s.includes('https://pavoservice.xyz/') && s.includes('**11**') && s.includes('**20**') && (
           s.includes('pavo_moneydrop_banner_v2.gif') ||
           (msg.attachments && msg.attachments.some(a => a.name === 'pavo_moneydrop_banner_v2.gif'))
         );
@@ -976,7 +976,7 @@ module.exports = {
       }
 
       for (const old of oldPanels.values()) {
-        await old.delete().catch(() => {});
+        await old.delete().catch(() => { });
       }
 
       const payload = buildMoneyDropPanelPayload(config);
@@ -1015,7 +1015,7 @@ module.exports = {
       }
 
       for (const old of oldPanels.values()) {
-        await old.delete().catch(() => {});
+        await old.delete().catch(() => { });
       }
 
       const payload = buildPavoScriptPanelPayload(config);
@@ -1118,7 +1118,7 @@ module.exports = {
           const after = JSON.stringify(rows.map(r => r.toJSON()));
           if (before === after) continue;
 
-          await welcomeMsg.edit({ components: rows }).catch(() => {});
+          await welcomeMsg.edit({ components: rows }).catch(() => { });
           updatedCount++;
         }
       }
@@ -1291,8 +1291,8 @@ module.exports = {
         .setCustomId('ticket_md_weapons_select')
         .setPlaceholder('Select your Money Drop package...')
         .addOptions(
-          new StringSelectMenuOptionBuilder().setLabel('5M Money Drop').setValue('5M').setDescription('7 RPGs or 1 Anaconda + 2 RPGs').setEmoji('💵'),
-          new StringSelectMenuOptionBuilder().setLabel('10M Money Drop').setValue('10M').setDescription('15 RPGs or 4 Anacondas').setEmoji('💵'),
+          new StringSelectMenuOptionBuilder().setLabel('5M Money Drop').setValue('5M').setDescription('11 RPGs or 2 Anacondas').setEmoji('💵'),
+          new StringSelectMenuOptionBuilder().setLabel('10M Money Drop').setValue('10M').setDescription('20 RPGs or 4 Anacondas').setEmoji('💵'),
           new StringSelectMenuOptionBuilder().setLabel('20M Money Drop').setValue('20M').setDescription('35 RPGs or 7 Anacondas').setEmoji('💵'),
           new StringSelectMenuOptionBuilder().setLabel('30M Money Drop').setValue('30M').setDescription('50 RPGs or 10 Anacondas').setEmoji('💵')
         );

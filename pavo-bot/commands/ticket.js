@@ -15,6 +15,7 @@ const {
   MediaGalleryBuilder,
   MediaGalleryItemBuilder,
   SectionBuilder,
+  ThumbnailBuilder,
   TextDisplayBuilder,
   SeparatorBuilder,
   SeparatorSpacingSize,
@@ -24,7 +25,7 @@ const {
 const path = require('path');
 const fs = require('fs');
 const db = require('../database');
-const { btnEmoji } = require('../utils/buttonEmoji');
+const { btnEmoji, btnEmojiKeywords, textEmoji } = require('../utils/buttonEmoji');
 const { createChannelWithOverflow } = require('../utils/channelCategory');
 const dmNotifier = require('../utils/dmNotifier');
 const staffPanels = require('./staffPanels');
@@ -426,132 +427,209 @@ async function buildTicketPanelPayload(client, guild, config) {
   return payload;
 }
 
+async function ensureCustomPanelEmojis(guild) {
+  if (!guild || !guild.emojis) return;
+  try {
+    await guild.emojis.fetch().catch(() => {});
+    const assetsDir = path.join(__dirname, '..', 'assets');
+    const wanted = [
+      { name: 'pavo_rpg', file: path.join(assetsDir, 'pavo_rpg.gif') },
+      { name: 'pavo_anaconda', file: path.join(assetsDir, 'pavo_anaconda.gif') },
+      { name: 'pavo_logo_spin', file: path.join(assetsDir, 'pavo_logo_spin.gif') }
+    ];
+    for (const item of wanted) {
+      if (!fs.existsSync(item.file)) continue;
+      const existing = guild.emojis.cache.find(e => e.name && e.name.toLowerCase() === item.name);
+      if (existing) continue;
+      try {
+        await guild.emojis.create({ attachment: item.file, name: item.name });
+        console.log(`✨ [EMOJIS] Uploaded animated server emoji :${item.name}:`);
+      } catch (uploadErr) {
+        console.warn(`[EMOJIS] Could not upload :${item.name}: (${uploadErr.message})`);
+      }
+    }
+    await guild.emojis.fetch().catch(() => {});
+  } catch (err) {
+    console.warn('[EMOJIS] ensureCustomPanelEmojis error:', err.message);
+  }
+}
+
 function buildMoneyDropPanelPayload(config) {
-  const accent = parseInt(String(config.embedColor || '#4f46e5').replace('#', ''), 16);
+  const accent = parseInt(String(config.embedColor || '#6d28d9').replace('#', ''), 16);
+  const logoSpinPath = path.join(__dirname, '..', 'assets', 'pavo_logo_spin.gif');
+  const hasLogoSpin = fs.existsSync(logoSpinPath);
+
+  const logoEm = textEmoji('pavo_logo_spin', '');
+  const rpgEm = textEmoji('pavo_rpg', '');
+  const anaEm = textEmoji('pavo_anaconda', '');
+  const rpgLabel = rpgEm ? `${rpgEm} RPGs` : 'RPGs';
+  const anaLabel = anaEm ? `${anaEm} Anacondas` : 'Anacondas';
+  const anaSingle = anaEm ? `${anaEm} Anaconda` : 'Anaconda';
+
+  const buyBtnEmoji = btnEmojiKeywords(['money', 'cash', 'dollar', 'cart', 'buy', 'pavo_logo_spin'], btnEmoji('pavo_logo_spin', undefined));
+  const weaponBtnEmoji = btnEmoji('pavo_rpg', btnEmojiKeywords(['rpg', 'anaconda', 'pavo_logo_spin'], undefined));
+  const claimBtnEmoji = btnEmojiKeywords(['pavo_claim', 'claim', 'check', 'cart', 'pavo_vouch', 'pavo_logo_spin'], btnEmoji('pavo_logo_spin', undefined));
+
   const container = new ContainerBuilder().setAccentColor(accent);
 
-  container.addTextDisplayComponents(
+  const headerSection = new SectionBuilder().addTextDisplayComponents(
     new TextDisplayBuilder().setContent(
-      '## 💸 BlockSpin Money Drop\n' +
-      'Choose an option below to buy a Money Drop or redeem your website purchase in-game.'
+      `## ${logoEm ? `${logoEm} ` : ''}BlockSpin Money Drop\n` +
+      `-# Fast & Safe Manual Delivery • Direct In-Game Cash\n` +
+      `Select an option below to buy a Money Drop or redeem your website order.`
     )
   );
+  if (hasLogoSpin) {
+    headerSection.setThumbnailAccessory(new ThumbnailBuilder().setURL('attachment://pavo_logo_spin.gif'));
+  }
+  container.addSectionComponents(headerSection);
 
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const buyBtn = new ButtonBuilder()
+    .setCustomId('ticket_md_buy')
+    .setLabel('Buy Money Drop')
+    .setStyle(ButtonStyle.Primary);
+  if (buyBtnEmoji) buyBtn.setEmoji(buyBtnEmoji);
   container.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
-          '**Buy Money Drop**\nOpen a ticket to purchase a BlockSpin Money Drop directly.'
+          `### Buy Money Drop\n` +
+          `> Open a private ticket to purchase a BlockSpin Money Drop directly.`
         )
       )
-      .setButtonAccessory(
-        new ButtonBuilder()
-          .setCustomId('ticket_md_buy')
-          .setLabel('Buy Money Drop')
-          .setEmoji('💵')
-          .setStyle(ButtonStyle.Primary)
-      )
+      .setButtonAccessory(buyBtn)
   );
 
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const weaponBtn = new ButtonBuilder()
+    .setCustomId('ticket_md_weapons')
+    .setLabel('Buy with RPG / Anaconda')
+    .setStyle(ButtonStyle.Secondary);
+  if (weaponBtnEmoji) weaponBtn.setEmoji(weaponBtnEmoji);
   container.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
-          '**Buy Money Drop with RPG or Anaconda**\n' +
-          '• **5M** — 7 RPGs or 1 Anaconda + 2 RPGs\n' +
-          '• **10M** — 15 RPGs or 4 Anacondas\n' +
-          '• **20M** — 35 RPGs or 7 Anacondas\n' +
-          '• **30M** — 50 RPGs or 10 Anacondas'
+          `### Buy with RPG or Anaconda\n` +
+          `> **5M** — 7 ${rpgLabel} or 1 ${anaSingle} + 2 ${rpgLabel}\n` +
+          `> **10M** — 15 ${rpgLabel} or 4 ${anaLabel}\n` +
+          `> **20M** — 35 ${rpgLabel} or 7 ${anaLabel}\n` +
+          `> **30M** — 50 ${rpgLabel} or 10 ${anaLabel}`
         )
       )
-      .setButtonAccessory(
-        new ButtonBuilder()
-          .setCustomId('ticket_md_weapons')
-          .setLabel('Buy with RPG / Anaconda')
-          .setEmoji('🔫')
-          .setStyle(ButtonStyle.Secondary)
-      )
+      .setButtonAccessory(weaponBtn)
   );
 
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const claimBtn = new ButtonBuilder()
+    .setCustomId('ticket_md_claim')
+    .setLabel('Claim Website Drop')
+    .setStyle(ButtonStyle.Success);
+  if (claimBtnEmoji) claimBtn.setEmoji(claimBtnEmoji);
   container.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
-          '**Claim Website Money Drop**\nAlready purchased a Money Drop on **pavoservice.xyz**? Open a ticket to redeem your money in-game.'
+          `### Claim Website Money Drop\n` +
+          `> Already purchased on **pavoservice.xyz**? Open a ticket to redeem your cash in-game.`
         )
       )
-      .setButtonAccessory(
-        new ButtonBuilder()
-          .setCustomId('ticket_md_claim')
-          .setLabel('Claim Website Drop')
-          .setEmoji('🛒')
-          .setStyle(ButtonStyle.Success)
-      )
+      .setButtonAccessory(claimBtn)
   );
 
-  return { components: [container], flags: MessageFlags.IsComponentsV2 };
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(false).setSpacing(SeparatorSpacingSize.Small));
+  container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent('-# Pavo Service • Private Ticket Delivery')
+  );
+
+  const payload = { components: [container], flags: MessageFlags.IsComponentsV2 };
+  if (hasLogoSpin) payload.files = [new AttachmentBuilder(logoSpinPath, { name: 'pavo_logo_spin.gif' })];
+  return payload;
 }
 
 function buildPavoScriptPanelPayload(config) {
-  const accent = parseInt(String(config.embedColor || '#4f46e5').replace('#', ''), 16);
+  const accent = parseInt(String(config.embedColor || '#6d28d9').replace('#', ''), 16);
+  const logoSpinPath = path.join(__dirname, '..', 'assets', 'pavo_logo_spin.gif');
+  const hasLogoSpin = fs.existsSync(logoSpinPath);
+
+  const logoEm = textEmoji('pavo_logo_spin', '');
+  const rpgEm = textEmoji('pavo_rpg', '');
+  const anaEm = textEmoji('pavo_anaconda', '');
+  const rpgOne = rpgEm ? `${rpgEm} **1 RPG**` : '**1 RPG**';
+  const rpgSix = rpgEm ? `${rpgEm} **6 RPGs**` : '**6 RPGs**';
+  const rpgSixteen = rpgEm ? `${rpgEm} **16 RPGs**` : '**16 RPGs**';
+  const anaOne = anaEm ? `${anaEm} **1 Anaconda**` : '**1 Anaconda**';
+  const anaFour = anaEm ? `${anaEm} **4 Anacondas**` : '**4 Anacondas**';
+
+  const dayEmoji = btnEmoji('pavo_rpg', btnEmojiKeywords(['rpg', 'key', 'pavo_logo_spin'], undefined));
+  const monthEmoji = btnEmoji('pavo_anaconda', btnEmojiKeywords(['anaconda', 'hub', 'script', 'pavo_logo_spin'], undefined));
+  const lifeEmoji = btnEmoji('pavo_logo_spin', btnEmojiKeywords(['dashboardpavobestalneonanimato', 'crown', 'vip', 'hub', 'pavo_vouch'], undefined));
+
   const container = new ContainerBuilder().setAccentColor(accent);
 
-  container.addTextDisplayComponents(
+  const headerSection = new SectionBuilder().addTextDisplayComponents(
     new TextDisplayBuilder().setContent(
-      '## 🟦 Buy Pavo Service Script (BlockSpin)\n' +
-      'Select your plan below to open a purchase ticket.'
+      `## ${logoEm ? `${logoEm} ` : ''}Buy Pavo Service Script (BlockSpin)\n` +
+      `-# Undetected High-FPS PvP Script • Instant Key Delivery\n` +
+      `Select your plan below to open a private purchase ticket.`
     )
   );
+  if (hasLogoSpin) {
+    headerSection.setThumbnailAccessory(new ThumbnailBuilder().setURL('attachment://pavo_logo_spin.gif'));
+  }
+  container.addSectionComponents(headerSection);
 
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const btnDay = new ButtonBuilder()
+    .setCustomId('ticket_ps_buy:1day')
+    .setLabel('1 Day')
+    .setStyle(ButtonStyle.Secondary);
+  if (dayEmoji) btnDay.setEmoji(dayEmoji);
   container.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(
-        new TextDisplayBuilder().setContent('**1 Day**\n1 RPG')
+        new TextDisplayBuilder().setContent(`### 1 Day\n> ${rpgOne}`)
       )
-      .setButtonAccessory(
-        new ButtonBuilder()
-          .setCustomId('ticket_ps_buy:1day')
-          .setLabel('1 Day')
-          .setEmoji('⏱️')
-          .setStyle(ButtonStyle.Secondary)
-      )
+      .setButtonAccessory(btnDay)
   );
 
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const btnMonth = new ButtonBuilder()
+    .setCustomId('ticket_ps_buy:1month')
+    .setLabel('1 Month')
+    .setStyle(ButtonStyle.Primary);
+  if (monthEmoji) btnMonth.setEmoji(monthEmoji);
   container.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(
-        new TextDisplayBuilder().setContent('**1 Month**\n1 Anaconda or 6 RPGs')
+        new TextDisplayBuilder().setContent(`### 1 Month\n> ${anaOne}  or  ${rpgSix}`)
       )
-      .setButtonAccessory(
-        new ButtonBuilder()
-          .setCustomId('ticket_ps_buy:1month')
-          .setLabel('1 Month')
-          .setEmoji('📅')
-          .setStyle(ButtonStyle.Primary)
-      )
+      .setButtonAccessory(btnMonth)
   );
 
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const btnLife = new ButtonBuilder()
+    .setCustomId('ticket_ps_buy:lifetime')
+    .setLabel('Lifetime')
+    .setStyle(ButtonStyle.Success);
+  if (lifeEmoji) btnLife.setEmoji(lifeEmoji);
   container.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(
-        new TextDisplayBuilder().setContent('**Lifetime**\n16 RPGs or 4 Anacondas')
+        new TextDisplayBuilder().setContent(`### Lifetime\n> ${rpgSixteen}  or  ${anaFour}`)
       )
-      .setButtonAccessory(
-        new ButtonBuilder()
-          .setCustomId('ticket_ps_buy:lifetime')
-          .setLabel('Lifetime')
-          .setEmoji('♾️')
-          .setStyle(ButtonStyle.Success)
-      )
+      .setButtonAccessory(btnLife)
   );
 
-  return { components: [container], flags: MessageFlags.IsComponentsV2 };
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(false).setSpacing(SeparatorSpacingSize.Small));
+  container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent('-# Pavo Service • Official BlockSpin Script Store')
+  );
+
+  const payload = { components: [container], flags: MessageFlags.IsComponentsV2 };
+  if (hasLogoSpin) payload.files = [new AttachmentBuilder(logoSpinPath, { name: 'pavo_logo_spin.gif' })];
+  return payload;
 }
 
 // Lazy-loaded to avoid a circular require between ticket.js and applications.js
@@ -847,7 +925,7 @@ module.exports = {
     }
   },
 
-  // Setup the Money Drop ticket panel in channel 1572440932194975744 (idempotent on startup)
+  // Setup the Money Drop ticket panel in channel 1572440932194975744 (auto-upgrades old plain panel once, then idempotent)
   async sendMoneyDropPanel(client, config, options = {}) {
     const channelId = config.moneyDropPanel?.channelId || '1572440932194975744';
     const channel = await client.channels.fetch(channelId).catch(() => null);
@@ -857,14 +935,20 @@ module.exports = {
     }
 
     try {
+      await ensureCustomPanelEmojis(channel.guild);
       const messages = await channel.messages.fetch({ limit: 30 });
       const oldPanels = messages.filter(msg =>
         msg.author.id === client.user.id &&
         (msg.components || []).some(c => JSON.stringify(c.toJSON ? c.toJSON() : c).includes('ticket_md_buy'))
       );
 
-      if (!options.forceRefresh && oldPanels.size > 0) {
-        console.log(`✅ Money Drop panel already exists in #${channel.name} — skipping repost.`);
+      const alreadyUpgraded = oldPanels.some(msg =>
+        JSON.stringify((msg.components || []).map(c => c.toJSON ? c.toJSON() : c)).includes('pavo_logo_spin.gif') ||
+        (msg.attachments && msg.attachments.some(a => a.name === 'pavo_logo_spin.gif'))
+      );
+
+      if (!options.forceRefresh && oldPanels.size > 0 && alreadyUpgraded) {
+        console.log(`✅ Money Drop panel already up-to-date in #${channel.name} — skipping repost.`);
         return oldPanels.first();
       }
 
@@ -874,13 +958,13 @@ module.exports = {
 
       const payload = buildMoneyDropPanelPayload(config);
       await channel.send(payload);
-      console.log('🆕 Created Money Drop ticket panel in channel: ' + channel.name);
+      console.log('🆕 Created upgraded Money Drop ticket panel in channel: ' + channel.name);
     } catch (err) {
       console.error('Error during Money Drop panel initialization:', err);
     }
   },
 
-  // Setup the Pavo Service Script (BlockSpin) buy panel in channel 1586121853318074519 (idempotent on startup)
+  // Setup the Pavo Service Script (BlockSpin) buy panel in channel 1586121853318074519 (auto-upgrades old plain panel once, then idempotent)
   async sendPavoScriptPanel(client, config, options = {}) {
     const channelId = config.pavoScriptPanel?.channelId || '1586121853318074519';
     const channel = await client.channels.fetch(channelId).catch(() => null);
@@ -890,14 +974,20 @@ module.exports = {
     }
 
     try {
+      await ensureCustomPanelEmojis(channel.guild);
       const messages = await channel.messages.fetch({ limit: 30 });
       const oldPanels = messages.filter(msg =>
         msg.author.id === client.user.id &&
         (msg.components || []).some(c => JSON.stringify(c.toJSON ? c.toJSON() : c).includes('ticket_ps_buy:'))
       );
 
-      if (!options.forceRefresh && oldPanels.size > 0) {
-        console.log(`✅ Pavo Script panel already exists in #${channel.name} — skipping repost.`);
+      const alreadyUpgraded = oldPanels.some(msg =>
+        JSON.stringify((msg.components || []).map(c => c.toJSON ? c.toJSON() : c)).includes('pavo_logo_spin.gif') ||
+        (msg.attachments && msg.attachments.some(a => a.name === 'pavo_logo_spin.gif'))
+      );
+
+      if (!options.forceRefresh && oldPanels.size > 0 && alreadyUpgraded) {
+        console.log(`✅ Pavo Script panel already up-to-date in #${channel.name} — skipping repost.`);
         return oldPanels.first();
       }
 
@@ -907,7 +997,7 @@ module.exports = {
 
       const payload = buildPavoScriptPanelPayload(config);
       await channel.send(payload);
-      console.log('🆕 Created Pavo Service Script panel in channel: ' + channel.name);
+      console.log('🆕 Created upgraded Pavo Service Script panel in channel: ' + channel.name);
     } catch (err) {
       console.error('Error during Pavo Script panel initialization:', err);
     }

@@ -435,7 +435,11 @@ async function ensureCustomPanelEmojis(guild) {
     const wanted = [
       { name: 'pavo_rpg', file: path.join(assetsDir, 'pavo_rpg.gif') },
       { name: 'pavo_anaconda', file: path.join(assetsDir, 'pavo_anaconda.gif') },
-      { name: 'pavo_logo_spin', file: path.join(assetsDir, 'pavo_logo_spin.gif') }
+      { name: 'pavo_logo_spin', file: path.join(assetsDir, 'pavo_logo_spin.gif') },
+      { name: 'pavo_card', file: path.join(assetsDir, 'pavo_card.gif') },
+      { name: 'pavo_applepay', file: path.join(assetsDir, 'pavo_applepay.gif') },
+      { name: 'pavo_crypto', file: path.join(assetsDir, 'pavo_crypto.gif') },
+      { name: 'pavo_gpay', file: path.join(assetsDir, 'pavo_gpay.gif') }
     ];
     for (const item of wanted) {
       if (!fs.existsSync(item.file)) continue;
@@ -456,11 +460,15 @@ async function ensureCustomPanelEmojis(guild) {
 
 function buildMoneyDropPanelPayload(config) {
   const accent = 0x10b981;
-  const bannerPath = path.join(__dirname, '..', 'assets', 'pavo_moneydrop_banner.gif');
+  const bannerPath = path.join(__dirname, '..', 'assets', 'pavo_moneydrop_banner_v2.gif');
   const hasBanner = fs.existsSync(bannerPath);
 
   const rpgEm = textEmoji('pavo_rpg', '');
   const anaEm = textEmoji('pavo_anaconda', '');
+  const cardEm = textEmoji('pavo_card', '💳');
+  const appleEm = textEmoji('pavo_applepay', '🍎');
+  const cryptoEm = textEmoji('pavo_crypto', '🪙');
+  const gpayEm = textEmoji('pavo_gpay', '📱');
   const rpgLabel = rpgEm ? `${rpgEm} RPGs` : 'RPGs';
   const anaLabel = anaEm ? `${anaEm} Anacondas` : 'Anacondas';
   const anaSingle = anaEm ? `${anaEm} Anaconda` : 'Anaconda';
@@ -472,13 +480,13 @@ function buildMoneyDropPanelPayload(config) {
 
   if (hasBanner) {
     container.addMediaGalleryComponents(
-      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://pavo_moneydrop_banner.gif'))
+      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://pavo_moneydrop_banner_v2.gif'))
     );
   }
 
   container.addTextDisplayComponents(
     new TextDisplayBuilder().setContent(
-      `### Select Your Option\n` +
+      `### BlockSpin Money Drop\n` +
       `-# Choose how you want to purchase or redeem your BlockSpin Money Drop below.`
     )
   );
@@ -486,15 +494,15 @@ function buildMoneyDropPanelPayload(config) {
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
   const websiteBtn = new ButtonBuilder()
     .setLabel('Buy on Website')
-    .setEmoji('🌐')
+    .setEmoji(btnEmoji('pavo_card', '🌐'))
     .setStyle(ButtonStyle.Link)
     .setURL('https://pavoservice.xyz/');
   container.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
-          `**🌐 Buy from Website**  \`INSTANT CHECKOUT\`\n` +
-          `> 💳 **Card** • 🍎 **Apple Pay** • 🪙 **Crypto** • 📱 **Google Pay**\n` +
+          `**Buy from Website**  \`INSTANT CHECKOUT\`\n` +
+          `> ${cardEm} **Card**  •  ${appleEm} **Apple Pay**  •  ${cryptoEm} **Crypto**  •  ${gpayEm} **Google Pay**\n` +
           `> Official Store: https://pavoservice.xyz/`
         )
       )
@@ -544,13 +552,13 @@ function buildMoneyDropPanelPayload(config) {
   );
 
   const payload = { components: [container], flags: MessageFlags.IsComponentsV2 };
-  if (hasBanner) payload.files = [new AttachmentBuilder(bannerPath, { name: 'pavo_moneydrop_banner.gif' })];
+  if (hasBanner) payload.files = [new AttachmentBuilder(bannerPath, { name: 'pavo_moneydrop_banner_v2.gif' })];
   return payload;
 }
 
 function buildPavoScriptPanelPayload(config) {
   const accent = 0x7c3aed;
-  const bannerPath = path.join(__dirname, '..', 'assets', 'pavo_script_banner.gif');
+  const bannerPath = path.join(__dirname, '..', 'assets', 'pavo_script_banner_v2.gif');
   const hasBanner = fs.existsSync(bannerPath);
 
   const rpgEm = textEmoji('pavo_rpg', '');
@@ -569,13 +577,13 @@ function buildPavoScriptPanelPayload(config) {
 
   if (hasBanner) {
     container.addMediaGalleryComponents(
-      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://pavo_script_banner.gif'))
+      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://pavo_script_banner_v2.gif'))
     );
   }
 
   container.addTextDisplayComponents(
     new TextDisplayBuilder().setContent(
-      `### Choose Your Plan\n` +
+      `### Buy Pavo Service Script (BlockSpin)\n` +
       `-# Select a plan below to open a private purchase ticket.`
     )
   );
@@ -637,7 +645,7 @@ function buildPavoScriptPanelPayload(config) {
   );
 
   const payload = { components: [container], flags: MessageFlags.IsComponentsV2 };
-  if (hasBanner) payload.files = [new AttachmentBuilder(bannerPath, { name: 'pavo_script_banner.gif' })];
+  if (hasBanner) payload.files = [new AttachmentBuilder(bannerPath, { name: 'pavo_script_banner_v2.gif' })];
   return payload;
 }
 
@@ -957,8 +965,8 @@ module.exports = {
       const alreadyUpgraded = oldPanels.some(msg => {
         const s = JSON.stringify((msg.components || []).map(c => c.toJSON ? c.toJSON() : c));
         return s.includes('https://pavoservice.xyz/') && (
-          s.includes('pavo_moneydrop_banner.gif') ||
-          (msg.attachments && msg.attachments.some(a => a.name === 'pavo_moneydrop_banner.gif'))
+          s.includes('pavo_moneydrop_banner_v2.gif') ||
+          (msg.attachments && msg.attachments.some(a => a.name === 'pavo_moneydrop_banner_v2.gif'))
         );
       });
 
@@ -997,8 +1005,8 @@ module.exports = {
       );
 
       const alreadyUpgraded = oldPanels.some(msg =>
-        JSON.stringify((msg.components || []).map(c => c.toJSON ? c.toJSON() : c)).includes('pavo_script_banner.gif') ||
-        (msg.attachments && msg.attachments.some(a => a.name === 'pavo_script_banner.gif'))
+        JSON.stringify((msg.components || []).map(c => c.toJSON ? c.toJSON() : c)).includes('pavo_script_banner_v2.gif') ||
+        (msg.attachments && msg.attachments.some(a => a.name === 'pavo_script_banner_v2.gif'))
       );
 
       if (!options.forceRefresh && oldPanels.size > 0 && alreadyUpgraded) {

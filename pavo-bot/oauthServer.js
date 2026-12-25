@@ -22,6 +22,47 @@ class OAuthServer {
     return crypto.createHmac('sha256', secret).update(signPayload).digest('hex');
   }
 
+  isStoreOwnerUser(discordId, username, globalName) {
+    const envIds = String(process.env.STORE_OWNER_DISCORD_IDS || '')
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (discordId && envIds.includes(String(discordId))) return true;
+    const names = [username, globalName].map(s => String(s || '').trim().toLowerCase());
+    if (names.includes('pavo')) return true;
+    try {
+      if (discordId && this.client?.guilds?.cache) {
+        for (const g of this.client.guilds.cache.values()) {
+          if (String(g.ownerId) === String(discordId)) return true;
+        }
+      }
+    } catch { }
+    return false;
+  }
+
+  signStoreOwnerToken(discordId, username) {
+    const secret = process.env.PAVO_TWEAK_HMAC_SECRET || 'PAVO_TWEAK_V2_HMAC_9F4C2A7E1B8D6035';
+    const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
+    const payload = Buffer.from(JSON.stringify({ id: String(discordId || ''), u: String(username || ''), exp })).toString('base64url');
+    const sig = crypto.createHmac('sha256', secret).update(`store_owner|${payload}`).digest('hex');
+    return `${payload}.${sig}`;
+  }
+
+  verifyStoreOwnerToken(token) {
+    try {
+      const [payload, sig] = String(token || '').split('.');
+      if (!payload || !sig) return null;
+      const secret = process.env.PAVO_TWEAK_HMAC_SECRET || 'PAVO_TWEAK_V2_HMAC_9F4C2A7E1B8D6035';
+      const expected = crypto.createHmac('sha256', secret).update(`store_owner|${payload}`).digest('hex');
+      if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+      const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+      if (!data || !data.exp || Date.now() > Number(data.exp)) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
   setBotStatus(statusObj) {
     this.botStatus = statusObj;
   }
@@ -218,6 +259,63 @@ class OAuthServer {
       // 5. Revoke / Disconnect account
       if (pathname === '/oauth/revoke') {
         return this.handleRevoke(req, res, query);
+      }
+
+      // 5.3 Global Store Stock API (public GET, owner-authenticated POST)
+      if (pathname === '/api/store/stock') {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204);
+          return res.end();
+        }
+        const defaultStock = { drop: 25, script: 40, rpg: 12, anaconda: 8 };
+        if (req.method === 'GET') {
+          const saved = await db.getServerConfig('store_stock', null);
+          const stock = {
+            drop: Number.isFinite(Number(saved?.drop)) ? Math.max(0, Math.floor(Number(saved.drop))) : defaultStock.drop,
+            script: Number.isFinite(Number(saved?.script)) ? Math.max(0, Math.floor(Number(saved.script))) : defaultStock.script,
+            rpg: Number.isFinite(Number(saved?.rpg)) ? Math.max(0, Math.floor(Number(saved.rpg))) : defaultStock.rpg,
+            anaconda: Number.isFinite(Number(saved?.anaconda)) ? Math.max(0, Math.floor(Number(saved.anaconda))) : defaultStock.anaconda
+          };
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({ ok: true, stock }));
+        }
+        if (req.method === 'POST') {
+          const authHeader = String(req.headers.authorization || '');
+          const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+          const verified = this.verifyStoreOwnerToken(token);
+          if (!verified) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: 'Unauthorized: owner Discord login required' }));
+          }
+          let raw = '';
+          req.on('data', chunk => { if (raw.length < 16384) raw += chunk; });
+          req.on('end', async () => {
+            try {
+              const body = JSON.parse(raw || '{}');
+              const clamp = (v, fb) => {
+                const n = Number(v);
+                return Number.isFinite(n) ? Math.min(99999, Math.max(0, Math.floor(n))) : fb;
+              };
+              const cur = await db.getServerConfig('store_stock', defaultStock);
+              const next = {
+                drop: clamp(body.drop, cur?.drop ?? defaultStock.drop),
+                script: clamp(body.script, cur?.script ?? defaultStock.script),
+                rpg: clamp(body.rpg, cur?.rpg ?? defaultStock.rpg),
+                anaconda: clamp(body.anaconda, cur?.anaconda ?? defaultStock.anaconda)
+              };
+              await db.setServerConfig('store_stock', next);
+              res.writeHead(200, { 'Content-Type': 'application/json' });
+              return res.end(JSON.stringify({ ok: true, stock: next }));
+            } catch {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              return res.end(JSON.stringify({ ok: false, error: 'Invalid JSON body' }));
+            }
+          });
+          return;
+        }
       }
 
       // 5.4 Pavo Tweak Auto-Updater Version Endpoint
@@ -529,6 +627,9 @@ class OAuthServer {
           ? rec.key.slice(0, 9) + '-****-' + rec.key.slice(-4)
           : '';
 
+        const isOwner = this.isStoreOwnerUser(userData.id, userData.username, userData.global_name);
+        const ownerToken = isOwner ? this.signStoreOwnerToken(userData.id, displayName) : '';
+
         sess.status = 'done';
         sess.result = {
           valid: webValid,
@@ -537,6 +638,8 @@ class OAuthServer {
           discordId: userData.id,
           username: displayName,
           avatarUrl,
+          isOwner,
+          ownerToken,
           keyMasked: maskedKey,
           expiresAt: rec?.expiresAt || '',
           version: rel?.version || '1.0.0',

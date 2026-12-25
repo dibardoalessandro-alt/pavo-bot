@@ -2165,7 +2165,8 @@
             document.body.style.overflow = '';
         }
 
-        // Live Stock & Discord Account / Orders Store
+        // Live Stock & Discord Account / Orders Store (Global sync via Render backend)
+        const STORE_STOCK_API = 'https://pavo-bot-tg5r.onrender.com/api/store/stock';
         const STOCK_STORAGE_KEY = 'pavo_store_stock_v1';
         const USER_STORAGE_KEY = 'pavo_discord_user_v1';
         const ORDERS_STORAGE_KEY = 'pavo_user_orders_v1';
@@ -2176,9 +2177,22 @@
 
         function isStoreOwner(user) {
             if (!user) return false;
+            if (user.isOwner) return true;
             const idMatch = user.discordId && OWNER_DISCORD_IDS.includes(String(user.discordId));
             const nameMatch = user.username && OWNER_DISCORD_USERNAMES.some(u => u.toLowerCase() === String(user.username).toLowerCase());
             return Boolean(idMatch || nameMatch);
+        }
+
+        async function fetchGlobalStoreStock() {
+            try {
+                const res = await fetch(`${STORE_STOCK_API}?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.ok && data.stock) {
+                    localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(data.stock));
+                    applyStoreStockUI();
+                }
+            } catch { }
         }
 
         function getStoreStock() {
@@ -2285,6 +2299,7 @@
         function openAccountModal() {
             renderAccountState();
             applyStoreStockUI();
+            fetchGlobalStoreStock();
             accountModal.classList.remove('hidden');
             accountModal.classList.add('flex');
             document.body.style.overflow = 'hidden';
@@ -2333,7 +2348,9 @@
                         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify({
                             discordId: data.discordId || '',
                             username: data.username || data.discordUsername || 'DiscordUser',
-                            avatarUrl: data.avatarUrl || ''
+                            avatarUrl: data.avatarUrl || '',
+                            isOwner: Boolean(data.isOwner),
+                            ownerToken: data.ownerToken || ''
                         }));
                         statusEl.classList.add('hidden');
                         renderAccountState();
@@ -2342,18 +2359,58 @@
             }, 1500);
         }
 
-        function saveStoreStock() {
+        async function saveStoreStock() {
             const next = {
                 rpg: Math.max(0, parseInt(document.getElementById('stock-input-rpg').value || '0', 10)),
                 anaconda: Math.max(0, parseInt(document.getElementById('stock-input-anaconda').value || '0', 10)),
                 drop: Math.max(0, parseInt(document.getElementById('stock-input-drop').value || '0', 10)),
                 script: Math.max(0, parseInt(document.getElementById('stock-input-script').value || '0', 10))
             };
-            localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(next));
-            applyStoreStockUI();
             const msg = document.getElementById('stock-save-msg');
-            msg.classList.remove('hidden');
-            setTimeout(() => msg.classList.add('hidden'), 2000);
+            const user = getStoreUser();
+            if (!user || !user.ownerToken) {
+                if (msg) {
+                    msg.textContent = 'Logout and Login with Discord once to sync stock globally.';
+                    msg.className = 'text-xs text-amber-400 text-center';
+                    msg.classList.remove('hidden');
+                }
+                return;
+            }
+            if (msg) {
+                msg.textContent = 'Saving global stock...';
+                msg.className = 'text-xs text-lavender text-center';
+                msg.classList.remove('hidden');
+            }
+            try {
+                const res = await fetch(STORE_STOCK_API, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${user.ownerToken}`
+                    },
+                    body: JSON.stringify(next)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    if (msg) {
+                        msg.textContent = data.error || 'Failed to save global stock. Re-login with Discord.';
+                        msg.className = 'text-xs text-red-400 text-center';
+                    }
+                    return;
+                }
+                localStorage.setItem(STOCK_STORAGE_KEY, JSON.stringify(data.stock || next));
+                applyStoreStockUI();
+                if (msg) {
+                    msg.textContent = 'Global stock updated for everyone!';
+                    msg.className = 'text-xs text-mint text-center';
+                    setTimeout(() => msg.classList.add('hidden'), 2500);
+                }
+            } catch {
+                if (msg) {
+                    msg.textContent = 'Network error saving stock. Try again.';
+                    msg.className = 'text-xs text-red-400 text-center';
+                }
+            }
         }
 
         const cardQty = { drop: 1, script: 1, rpg: 1, anaconda: 1 };
@@ -2430,6 +2487,7 @@
 
         applyStoreStockUI();
         renderAccountState();
+        fetchGlobalStoreStock();
 
         // BlockSpin Product Variant Selectors
         let selectedBsDrop = { label: '5M DROP', price: '$7.50' };

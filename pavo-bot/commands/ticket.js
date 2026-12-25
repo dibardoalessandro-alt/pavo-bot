@@ -74,7 +74,7 @@ async function createTicketChannel(interaction, config, productName, channelSuff
     throw new Error('You already have an open ticket.');
   }
 
-  const ticketName = sanitizeChannelName(`${user.username}-${channelSuffix}`);
+  const ticketName = sanitizeChannelName(options.customChannelName || `${user.username}-${channelSuffix}`);
 
   // Build Permission Overwrites
   const permissionOverwrites = [
@@ -131,8 +131,8 @@ async function createTicketChannel(interaction, config, productName, channelSuff
 
   // Welcome Embed
   const welcomeEmbed = new EmbedBuilder()
-    .setTitle(`🎟️ ${productName} Support Ticket`)
-    .setDescription(`Welcome to your support ticket, <@${user.id}>!\n\nA member of our official staff team will assist you shortly. Please clarify your purchase request or details.`)
+    .setTitle(options.customTitle || `🎟️ ${productName} Support Ticket`)
+    .setDescription(options.customDescription || `Welcome to your support ticket, <@${user.id}>!\n\nA member of our official staff team will assist you shortly. Please clarify your purchase request or details.`)
     .setColor(config.embedColor || '#4f46e5')
     .addFields(
       { name: '👤 Creator', value: `<@${user.id}> (${user.username})`, inline: true },
@@ -240,15 +240,44 @@ const SUPPORT_TYPES = {
   mm_service: { title: 'MM Service', suffix: 'mm', label: 'MM Service', emoji: '🤝', description: 'Official Middleman (MM) service request' }
 };
 
-// Exact ticket menu order
+// Exact ticket menu order (Buy Pavo's Hub Script moved to its own dedicated channel panel)
 const TICKET_MENU_ORDER = [
   'key_license',
   'report_issue',
   'other_support',
-  'pavo_hub_script',
   'general_support',
   'mm_service'
 ];
+
+// Money Drop weapon trade packages (English)
+const MONEY_DROP_WEAPON_TIERS = {
+  '5M': { amount: '5M', label: '5M Money Drop', price: '7 RPGs or 1 Anaconda + 2 RPGs' },
+  '10M': { amount: '10M', label: '10M Money Drop', price: '15 RPGs or 4 Anacondas' },
+  '20M': { amount: '20M', label: '20M Money Drop', price: '35 RPGs or 7 Anacondas' },
+  '30M': { amount: '30M', label: '30M Money Drop', price: '50 RPGs or 10 Anacondas' }
+};
+
+// Pavo Service Script (BlockSpin) plans (English)
+const PAVO_SCRIPT_PLANS = {
+  '1day': {
+    label: '1 Day',
+    productName: '1 Day Pavo Hub Script',
+    channelPrefix: '1-day-pavo-hub-script',
+    price: '1 RPG'
+  },
+  '1month': {
+    label: '1 Month',
+    productName: '1 Month Pavo Hub Script',
+    channelPrefix: '1-month-pavo-hub-script',
+    price: '1 Anaconda or 6 RPGs'
+  },
+  'lifetime': {
+    label: 'Lifetime',
+    productName: 'Lifetime Pavo Hub Script',
+    channelPrefix: 'lifetime-pavo-hub-script',
+    price: '16 RPGs or 4 Anacondas'
+  }
+};
 
 // Resolve the target Discord category ID for each ticket type
 function resolveTicketCategoryId(typeValue, config) {
@@ -395,6 +424,134 @@ async function buildTicketPanelPayload(client, guild, config) {
   const payload = { components: [container], flags: MessageFlags.IsComponentsV2 };
   if (hasBanner) payload.files = [new AttachmentBuilder(bannerPath, { name: 'ticket-banner.gif' })];
   return payload;
+}
+
+function buildMoneyDropPanelPayload(config) {
+  const accent = parseInt(String(config.embedColor || '#4f46e5').replace('#', ''), 16);
+  const container = new ContainerBuilder().setAccentColor(accent);
+
+  container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent(
+      '## 💸 BlockSpin Money Drop\n' +
+      'Choose an option below to buy a Money Drop or redeem your website purchase in-game.'
+    )
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          '**Buy Money Drop**\nOpen a ticket to purchase a BlockSpin Money Drop directly.'
+        )
+      )
+      .setButtonAccessory(
+        new ButtonBuilder()
+          .setCustomId('ticket_md_buy')
+          .setLabel('Buy Money Drop')
+          .setEmoji('💵')
+          .setStyle(ButtonStyle.Primary)
+      )
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          '**Buy Money Drop with RPG or Anaconda**\n' +
+          '• **5M** — 7 RPGs or 1 Anaconda + 2 RPGs\n' +
+          '• **10M** — 15 RPGs or 4 Anacondas\n' +
+          '• **20M** — 35 RPGs or 7 Anacondas\n' +
+          '• **30M** — 50 RPGs or 10 Anacondas'
+        )
+      )
+      .setButtonAccessory(
+        new ButtonBuilder()
+          .setCustomId('ticket_md_weapons')
+          .setLabel('Buy with RPG / Anaconda')
+          .setEmoji('🔫')
+          .setStyle(ButtonStyle.Secondary)
+      )
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          '**Claim Website Money Drop**\nAlready purchased a Money Drop on **pavoservice.xyz**? Open a ticket to redeem your money in-game.'
+        )
+      )
+      .setButtonAccessory(
+        new ButtonBuilder()
+          .setCustomId('ticket_md_claim')
+          .setLabel('Claim Website Drop')
+          .setEmoji('🛒')
+          .setStyle(ButtonStyle.Success)
+      )
+  );
+
+  return { components: [container], flags: MessageFlags.IsComponentsV2 };
+}
+
+function buildPavoScriptPanelPayload(config) {
+  const accent = parseInt(String(config.embedColor || '#4f46e5').replace('#', ''), 16);
+  const container = new ContainerBuilder().setAccentColor(accent);
+
+  container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent(
+      '## 🟦 Buy Pavo Service Script (BlockSpin)\n' +
+      'Select your plan below to open a purchase ticket.'
+    )
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent('**1 Day**\n1 RPG')
+      )
+      .setButtonAccessory(
+        new ButtonBuilder()
+          .setCustomId('ticket_ps_buy:1day')
+          .setLabel('1 Day')
+          .setEmoji('⏱️')
+          .setStyle(ButtonStyle.Secondary)
+      )
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent('**1 Month**\n1 Anaconda or 6 RPGs')
+      )
+      .setButtonAccessory(
+        new ButtonBuilder()
+          .setCustomId('ticket_ps_buy:1month')
+          .setLabel('1 Month')
+          .setEmoji('📅')
+          .setStyle(ButtonStyle.Primary)
+      )
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent('**Lifetime**\n16 RPGs or 4 Anacondas')
+      )
+      .setButtonAccessory(
+        new ButtonBuilder()
+          .setCustomId('ticket_ps_buy:lifetime')
+          .setLabel('Lifetime')
+          .setEmoji('♾️')
+          .setStyle(ButtonStyle.Success)
+      )
+  );
+
+  return { components: [container], flags: MessageFlags.IsComponentsV2 };
 }
 
 // Lazy-loaded to avoid a circular require between ticket.js and applications.js
@@ -669,8 +826,11 @@ module.exports = {
         )
       );
 
-      // If panel already exists and not explicitly forced, leave it untouched (prevents reposting on Render deploys!)
-      if (!options.forceRefresh && oldPanels.size > 0) {
+      // If panel already exists and does not still contain the removed pavo_hub_script button, leave it untouched
+      const hasStaleHubButton = oldPanels.some(msg =>
+        (msg.components || []).some(c => JSON.stringify(c.toJSON ? c.toJSON() : c).includes('ticket_cat:pavo_hub_script'))
+      );
+      if (!options.forceRefresh && oldPanels.size > 0 && !hasStaleHubButton) {
         console.log(`✅ Ticket panel already exists in #${channel.name} — skipping repost.`);
         return oldPanels.first();
       }
@@ -687,6 +847,72 @@ module.exports = {
     }
   },
 
+  // Setup the Money Drop ticket panel in channel 1572440932194975744 (idempotent on startup)
+  async sendMoneyDropPanel(client, config, options = {}) {
+    const channelId = config.moneyDropPanel?.channelId || '1572440932194975744';
+    const channel = await client.channels.fetch(channelId).catch(() => null);
+    if (!channel) {
+      console.warn(`⚠️ Money Drop panel channel ${channelId} not found.`);
+      return;
+    }
+
+    try {
+      const messages = await channel.messages.fetch({ limit: 30 });
+      const oldPanels = messages.filter(msg =>
+        msg.author.id === client.user.id &&
+        (msg.components || []).some(c => JSON.stringify(c.toJSON ? c.toJSON() : c).includes('ticket_md_buy'))
+      );
+
+      if (!options.forceRefresh && oldPanels.size > 0) {
+        console.log(`✅ Money Drop panel already exists in #${channel.name} — skipping repost.`);
+        return oldPanels.first();
+      }
+
+      for (const old of oldPanels.values()) {
+        await old.delete().catch(() => {});
+      }
+
+      const payload = buildMoneyDropPanelPayload(config);
+      await channel.send(payload);
+      console.log('🆕 Created Money Drop ticket panel in channel: ' + channel.name);
+    } catch (err) {
+      console.error('Error during Money Drop panel initialization:', err);
+    }
+  },
+
+  // Setup the Pavo Service Script (BlockSpin) buy panel in channel 1586121853318074519 (idempotent on startup)
+  async sendPavoScriptPanel(client, config, options = {}) {
+    const channelId = config.pavoScriptPanel?.channelId || '1586121853318074519';
+    const channel = await client.channels.fetch(channelId).catch(() => null);
+    if (!channel) {
+      console.warn(`⚠️ Pavo Script panel channel ${channelId} not found.`);
+      return;
+    }
+
+    try {
+      const messages = await channel.messages.fetch({ limit: 30 });
+      const oldPanels = messages.filter(msg =>
+        msg.author.id === client.user.id &&
+        (msg.components || []).some(c => JSON.stringify(c.toJSON ? c.toJSON() : c).includes('ticket_ps_buy:'))
+      );
+
+      if (!options.forceRefresh && oldPanels.size > 0) {
+        console.log(`✅ Pavo Script panel already exists in #${channel.name} — skipping repost.`);
+        return oldPanels.first();
+      }
+
+      for (const old of oldPanels.values()) {
+        await old.delete().catch(() => {});
+      }
+
+      const payload = buildPavoScriptPanelPayload(config);
+      await channel.send(payload);
+      console.log('🆕 Created Pavo Service Script panel in channel: ' + channel.name);
+    } catch (err) {
+      console.error('Error during Pavo Script panel initialization:', err);
+    }
+  },
+
   // Ensure every existing ticket channel (any category/type) has the Vouch button on its welcome message
   async ensureVouchButtonInExistingTickets(client, config) {
     try {
@@ -694,6 +920,7 @@ module.exports = {
         config.ticketCategoryId,
         config.ticketCategories?.orbsPcCategoryId,
         config.ticketCategories?.pavoHubCategoryId,
+        config.ticketCategories?.moneyDropCategoryId,
         config.ticketCategories?.supportCategoryId,
         config.ticketCategories?.mmServiceCategoryId,
         config.ticketCategories?.awaitingVouchCategoryId,
@@ -701,6 +928,7 @@ module.exports = {
         '1554856591239544913',
         '1571585376815030272',
         '1571585519270498429',
+        '1584209726525280286',
         '1571586158452932729',
         '1571944513335857283',
         '1571597907537297499',
@@ -851,6 +1079,51 @@ module.exports = {
     }
   },
 
+  // Handle Money Drop weapon trade dropdown selection
+  async handleMoneyDropWeaponsSelect(interaction, config) {
+    const tierKey = interaction.values[0];
+    const tier = MONEY_DROP_WEAPON_TIERS[tierKey];
+    if (!tier) {
+      return interaction.reply({ content: '❌ Invalid Money Drop option selected.', ephemeral: true });
+    }
+    if (await hasActiveTicket(interaction.guild, interaction.user.id)) {
+      return interaction.reply({
+        content: '❌ You already have an open ticket. Please use your existing ticket before opening another one.',
+        ephemeral: true
+      });
+    }
+
+    const categoryId = config.moneyDropPanel?.categoryId || config.ticketCategories?.moneyDropCategoryId || '1584209726525280286';
+    await interaction.reply({ content: `⏳ Creating your **Money Drop ${tier.amount}** ticket...`, ephemeral: true });
+
+    try {
+      const fields = [
+        { name: '💵 Amount', value: tier.amount, inline: true },
+        { name: '🔫 Weapon Price', value: tier.price, inline: true },
+        { name: '📋 Type', value: 'Buy Money Drop with RPG / Anaconda', inline: false }
+      ];
+      const ticketChannel = await createTicketChannel(
+        interaction,
+        config,
+        `Money Drop ${tier.amount} (RPG / Anaconda)`,
+        `money-drop-${tier.amount}`,
+        fields,
+        {
+          kind: 'purchase',
+          categoryId,
+          customChannelName: `money-drop-${tier.amount}-${interaction.user.username}`,
+          customTitle: `💸 Money Drop ${tier.amount} — Weapon Trade Ticket`,
+          customDescription: `Welcome <@${interaction.user.id}>!\n\nPlease confirm whether you are paying with **RPGs** or **Anacondas** (${tier.price}) and share your Roblox username so our team can assist you.`,
+          footerText: 'Pavo Service · BlockSpin Money Drop'
+        }
+      );
+      await interaction.editReply({ content: `✅ Ticket created successfully: <#${ticketChannel.id}>` });
+    } catch (err) {
+      console.error('Error creating Money Drop weapons ticket:', err);
+      await interaction.editReply({ content: `❌ Failed to create ticket: ${err.message}` });
+    }
+  },
+
   // Handle all button clicks (ticket channel buttons and OS selection buttons)
   async handleButton(interaction, config) {
     const member = interaction.member;
@@ -859,6 +1132,138 @@ module.exports = {
 
     const staffRoleName = getStaffRoleName(member, config);
     const isStaff = staffRoleName !== null;
+
+    // BUTTON: Money Drop — Buy Money Drop -> Modal
+    if (customId === 'ticket_md_buy') {
+      if (await hasActiveTicket(interaction.guild, interaction.user.id)) {
+        return interaction.reply({
+          content: '❌ You already have an open ticket. Please use your existing ticket before opening another one.',
+          ephemeral: true
+        });
+      }
+      const modal = new ModalBuilder()
+        .setCustomId('ticket_md_buy_modal')
+        .setTitle('Buy BlockSpin Money Drop');
+
+      const amountInput = new TextInputBuilder()
+        .setCustomId('md_amount')
+        .setLabel('How much Money Drop do you want to buy?')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('e.g. 5M, 10M, 20M, 30M, 40M')
+        .setRequired(true);
+
+      const methodInput = new TextInputBuilder()
+        .setCustomId('md_payment')
+        .setLabel('Preferred Payment Method')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('e.g. PayPal, Card, Crypto')
+        .setRequired(true);
+
+      modal.addComponents(
+        new ActionRowBuilder().addComponents(amountInput),
+        new ActionRowBuilder().addComponents(methodInput)
+      );
+      return interaction.showModal(modal);
+    }
+
+    // BUTTON: Money Drop — Buy with RPG or Anaconda -> Select Menu
+    if (customId === 'ticket_md_weapons') {
+      if (await hasActiveTicket(interaction.guild, interaction.user.id)) {
+        return interaction.reply({
+          content: '❌ You already have an open ticket. Please use your existing ticket before opening another one.',
+          ephemeral: true
+        });
+      }
+      const selectMenu = new StringSelectMenuBuilder()
+        .setCustomId('ticket_md_weapons_select')
+        .setPlaceholder('Select your Money Drop package...')
+        .addOptions(
+          new StringSelectMenuOptionBuilder().setLabel('5M Money Drop').setValue('5M').setDescription('7 RPGs or 1 Anaconda + 2 RPGs').setEmoji('💵'),
+          new StringSelectMenuOptionBuilder().setLabel('10M Money Drop').setValue('10M').setDescription('15 RPGs or 4 Anacondas').setEmoji('💵'),
+          new StringSelectMenuOptionBuilder().setLabel('20M Money Drop').setValue('20M').setDescription('35 RPGs or 7 Anacondas').setEmoji('💵'),
+          new StringSelectMenuOptionBuilder().setLabel('30M Money Drop').setValue('30M').setDescription('50 RPGs or 10 Anacondas').setEmoji('💵')
+        );
+      return interaction.reply({
+        content: '🔫 **Buy Money Drop with RPG or Anaconda**\nChoose your package from the menu below:',
+        components: [new ActionRowBuilder().addComponents(selectMenu)],
+        ephemeral: true
+      });
+    }
+
+    // BUTTON: Money Drop — Claim Website Purchase -> Modal
+    if (customId === 'ticket_md_claim') {
+      if (await hasActiveTicket(interaction.guild, interaction.user.id)) {
+        return interaction.reply({
+          content: '❌ You already have an open ticket. Please use your existing ticket before opening another one.',
+          ephemeral: true
+        });
+      }
+      const modal = new ModalBuilder()
+        .setCustomId('ticket_md_claim_modal')
+        .setTitle('Claim Website Money Drop');
+
+      const amountInput = new TextInputBuilder()
+        .setCustomId('md_claim_amount')
+        .setLabel('How much Money Drop did you purchase?')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('e.g. 10M')
+        .setRequired(true);
+
+      const orderInput = new TextInputBuilder()
+        .setCustomId('md_claim_order')
+        .setLabel('Website Order ID or Email (optional)')
+        .setStyle(TextInputStyle.Short)
+        .setPlaceholder('e.g. Order #12345 or your email')
+        .setRequired(false);
+
+      modal.addComponents(
+        new ActionRowBuilder().addComponents(amountInput),
+        new ActionRowBuilder().addComponents(orderInput)
+      );
+      return interaction.showModal(modal);
+    }
+
+    // BUTTON: Buy Pavo Service Script (BlockSpin) — 1 Day / 1 Month / Lifetime
+    if (customId.startsWith('ticket_ps_buy:')) {
+      if (await hasActiveTicket(interaction.guild, interaction.user.id)) {
+        return interaction.reply({
+          content: '❌ You already have an open ticket. Please use your existing ticket before opening another one.',
+          ephemeral: true
+        });
+      }
+      const planKey = customId.slice('ticket_ps_buy:'.length);
+      const plan = PAVO_SCRIPT_PLANS[planKey];
+      if (!plan) {
+        return interaction.reply({ content: '❌ Invalid script plan.', ephemeral: true });
+      }
+      const categoryId = config.pavoScriptPanel?.categoryId || config.ticketCategories?.pavoHubCategoryId || '1571585519270498429';
+      await interaction.reply({ content: `⏳ Creating your **${plan.productName}** ticket...`, ephemeral: true });
+      try {
+        const fields = [
+          { name: '📦 Plan', value: plan.label, inline: true },
+          { name: '🔫 Price', value: plan.price, inline: true }
+        ];
+        const ticketChannel = await createTicketChannel(
+          interaction,
+          config,
+          plan.productName,
+          plan.channelPrefix,
+          fields,
+          {
+            kind: 'purchase',
+            categoryId,
+            customChannelName: `${plan.channelPrefix}-${interaction.user.username}`,
+            customTitle: `🟦 ${plan.productName} Ticket`,
+            customDescription: `Welcome <@${interaction.user.id}>!\n\nYou selected **${plan.label}** (${plan.price}). A staff member will assist you shortly to complete your purchase.`,
+            footerText: 'Pavo Service · BlockSpin Script'
+          }
+        );
+        return interaction.editReply({ content: `✅ Ticket created successfully: <#${ticketChannel.id}>` });
+      } catch (err) {
+        console.error(`Error creating ${plan.productName} ticket:`, err);
+        return interaction.editReply({ content: `❌ Failed to create ticket: ${err.message}` });
+      }
+    }
 
     // BUTTON: category button on the banner panel -> open that ticket type directly
     if (customId.startsWith('ticket_cat:')) {
@@ -1322,8 +1727,79 @@ module.exports = {
   async handleModal(interaction, config) {
     const customId = interaction.customId;
 
+    // 0. MONEY DROP MODALS (Buy Money Drop & Claim Website Money Drop)
+    if (customId === 'ticket_md_buy_modal') {
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        const rawAmount = interaction.fields.getTextInputValue('md_amount').trim();
+        const paymentMethod = interaction.fields.getTextInputValue('md_payment').trim();
+        const cleanAmount = rawAmount.replace(/\s+/g, '');
+        const categoryId = config.moneyDropPanel?.categoryId || config.ticketCategories?.moneyDropCategoryId || '1584209726525280286';
+        const fields = [
+          { name: '💵 Amount Requested', value: rawAmount, inline: true },
+          { name: '💳 Payment Method', value: paymentMethod, inline: true },
+          { name: '📋 Type', value: 'Buy Money Drop', inline: false }
+        ];
+        const ticketChannel = await createTicketChannel(
+          interaction,
+          config,
+          `Money Drop ${rawAmount}`,
+          `money-drop-${cleanAmount}`,
+          fields,
+          {
+            kind: 'purchase',
+            categoryId,
+            customChannelName: `money-drop-${cleanAmount}-${interaction.user.username}`,
+            customTitle: `💸 Money Drop ${rawAmount} — Purchase Ticket`,
+            customDescription: `Welcome <@${interaction.user.id}>!\n\nA staff member will assist you with your **${rawAmount} Money Drop** purchase shortly.`,
+            footerText: 'Pavo Service · BlockSpin Money Drop'
+          }
+        );
+        return interaction.editReply({ content: `✅ Ticket created successfully: <#${ticketChannel.id}>` });
+      } catch (err) {
+        console.error('Error creating Money Drop buy ticket:', err);
+        return interaction.editReply({ content: `❌ Failed to create ticket: ${err.message}` });
+      }
+    }
+
+    else if (customId === 'ticket_md_claim_modal') {
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        const rawAmount = interaction.fields.getTextInputValue('md_claim_amount').trim();
+        const orderProof = (interaction.fields.getTextInputValue('md_claim_order') || '').trim();
+        const cleanAmount = rawAmount.replace(/\s+/g, '');
+        const categoryId = config.moneyDropPanel?.categoryId || config.ticketCategories?.moneyDropCategoryId || '1584209726525280286';
+        const fields = [
+          { name: '💵 Amount Purchased', value: rawAmount, inline: true },
+          { name: '🛒 Source', value: 'Website (pavoservice.xyz)', inline: true }
+        ];
+        if (orderProof) {
+          fields.push({ name: '🧾 Order ID / Email', value: orderProof, inline: false });
+        }
+        const ticketChannel = await createTicketChannel(
+          interaction,
+          config,
+          `Money Drop ${rawAmount} (Website Claim)`,
+          `money-drop-${cleanAmount}`,
+          fields,
+          {
+            kind: 'purchase',
+            categoryId,
+            customChannelName: `money-drop-${cleanAmount}-${interaction.user.username}`,
+            customTitle: `🛒 Money Drop ${rawAmount} — Website Claim`,
+            customDescription: `Welcome <@${interaction.user.id}>!\n\nPlease send proof of your website purchase (if not provided above) and your BlockSpin account details so our team can deliver your **${rawAmount} Money Drop** in-game.`,
+            footerText: 'Pavo Service · BlockSpin Money Drop'
+          }
+        );
+        return interaction.editReply({ content: `✅ Ticket created successfully: <#${ticketChannel.id}>` });
+      } catch (err) {
+        console.error('Error creating Money Drop claim ticket:', err);
+        return interaction.editReply({ content: `❌ Failed to create ticket: ${err.message}` });
+      }
+    }
+
     // 1. SPECIFICATION MODALS (Pavo Tweak)
-    if (customId.startsWith('tweak_specs_modal:')) {
+    else if (customId.startsWith('tweak_specs_modal:')) {
       await interaction.deferReply({ ephemeral: true });
 
       try {

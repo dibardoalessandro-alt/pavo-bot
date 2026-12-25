@@ -63,25 +63,23 @@
   "ticketCategories": {
     "orbsPcCategoryId": "1571585376815030272",
     "pavoHubCategoryId": "1571585519270498429",
+    "moneyDropCategoryId": "1584209726525280286",
     "supportCategoryId": "1571944513335857283",
     "awaitingVouchCategoryId": "1571588433288106194",
     "mmServiceCategoryId": "1571597907537297499"
   },
+  "moneyDropPanel": {
+    "channelId": "1572440932194975744",
+    "categoryId": "1584209726525280286"
+  },
+  "pavoScriptPanel": {
+    "channelId": "1586121853318074519",
+    "categoryId": "1571585519270498429"
+  },
   "purchaseTickets": {
     "panelChannelId": "1532385731513815170",
     "showSupportCategories": true,
-    "categories": [
-      {
-        "value": "pavo_hub_script",
-        "label": "Buy Pavo's Hub Script",
-        "emoji": "🟦",
-        "description": "Purchase access to the Pavo Hub script",
-        "productName": "Pavo's Hub Script",
-        "channelSuffix": "hub-script",
-        "categoryId": "1571585519270498429",
-        "footerText": "Pavo Hub · Premium Support"
-      }
-    ]
+    "categories": []
   },
   "applications": {
     "panelChannelId": "1570192629466013737",

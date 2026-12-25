@@ -212,9 +212,11 @@ client.once('ready', async () => {
     }
   } catch (_) {}
 
-  // Send support ticket panel if configured & backfill Vouch + Confirm Purchase buttons on existing open tickets
+  // Send support ticket panel + Money Drop & Pavo Script panels & backfill Vouch + Confirm Purchase buttons
   try {
     await ticketCmd.sendTicketPanel(client, config);
+    await ticketCmd.sendMoneyDropPanel(client, config);
+    await ticketCmd.sendPavoScriptPanel(client, config);
     await ticketCmd.ensureVouchButtonInExistingTickets(client, config);
   } catch (panelErr) {
     console.error('❌ Failed to initialize support ticket panel:', panelErr);
@@ -628,6 +630,7 @@ client.on('interactionCreate', async interaction => {
     else if (
       customId === 'ticket_purchase_modal' ||
       customId.startsWith('tweak_specs_modal') ||
+      customId.startsWith('ticket_md_') ||
       customId === 'ticket_add_user_modal' ||
       customId === 'ticket_remove_user_modal'
     ) {
@@ -652,6 +655,18 @@ client.on('interactionCreate', async interaction => {
         await ticketCmd.handleSelectProduct(interaction, config);
       } catch (err) {
         console.error(`Error handling string select interaction:`, err);
+        const errMsg = { content: `❌ Error handling selection: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) {
+          await interaction.followUp(errMsg).catch(() => { });
+        } else {
+          await interaction.reply(errMsg).catch(() => { });
+        }
+      }
+    } else if (interaction.customId === 'ticket_md_weapons_select') {
+      try {
+        await ticketCmd.handleMoneyDropWeaponsSelect(interaction, config);
+      } catch (err) {
+        console.error(`Error handling money drop weapons select interaction:`, err);
         const errMsg = { content: `❌ Error handling selection: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) {
           await interaction.followUp(errMsg).catch(() => { });

@@ -21,8 +21,8 @@ const PRODUCTS = [
     ],
     tiers: [
       { id: "drop_1m", name: "1M Money Drop", price: 2.50, variantId: 2094929 },
-      { id: "drop_5m", name: "5M Money Drop", price: 9.99, variantId: 2094930 },
-      { id: "drop_10m", name: "10M Money Drop", price: 15.40, variantId: 2094931 },
+      { id: "drop_5m", name: "5M Money Drop", price: 7.50, variantId: 2094930 },
+      { id: "drop_10m", name: "10M Money Drop", price: 15.00, variantId: 2094931 },
       { id: "drop_20m", name: "20M Money Drop", price: 35.00, variantId: 2094932 },
       { id: "drop_30m", name: "30M Money Drop", price: 50.00, variantId: 2094933 },
       { id: "drop_40m", name: "40M Money Drop", price: 60.00, variantId: 2094934 },

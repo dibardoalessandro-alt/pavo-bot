@@ -992,10 +992,18 @@
             box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(255, 255, 255, 0.05);
         }
 
-        #pt-bet-input {
+        #pt-bet-input,
+        #pc-bet-input {
             border: none !important;
             outline: none !important;
             box-shadow: none !important;
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+        #pc-bet-input::-webkit-outer-spin-button,
+        #pc-bet-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
 
         .pt-inline-btn {
@@ -1502,9 +1510,13 @@
             100% { transform: translateY(560px); opacity: 0.9; }
         }
         @keyframes pcBarrierDrop {
-            0%   { transform: translateY(-24px) scaleY(0.4); opacity: 0; }
-            70%  { transform: translateY(2px) scaleY(1.05); opacity: 1; }
+            0%   { transform: translateY(-28px) scaleY(0.5); opacity: 0; }
+            70%  { transform: translateY(2px) scaleY(1.04); opacity: 1; }
             100% { transform: translateY(0) scaleY(1); opacity: 1; }
+        }
+        @keyframes pcBeaconFlash {
+            0%, 100% { opacity: 1; box-shadow: 0 0 12px 3px rgba(245, 158, 11, 0.95); }
+            50%      { opacity: 0.28; box-shadow: 0 0 4px 1px rgba(245, 158, 11, 0.35); }
         }
         .pc-game-tab {
             background: transparent;
@@ -1517,14 +1529,26 @@
             color: #FFFFFF;
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
         }
-        .pc-road-stage {
-            position: relative;
-            height: 520px;
+        /* =============================================================== */
+        /* PAVO CROSS — 1:1 SHUFFLE UNIFIED CHICKEN HIGHWAY FRAME          */
+        /* =============================================================== */
+        .pc-unified-frame {
             border-radius: 14px;
             overflow: hidden;
-            background: #10131C;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), inset 0 0 60px rgba(0, 0, 0, 0.65);
+            background: #101118;
+            border: 1px solid #222536;
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.82);
+        }
+        .pc-sidebar-1to1 {
+            background: #111218;
+            border-right: 1px solid #1E2030;
+        }
+        .pc-road-stage {
+            position: relative;
+            min-height: 540px;
+            height: 100%;
+            overflow: hidden;
+            background: #141523;
             user-select: none;
         }
         .pc-road-stage.is-shaking {
@@ -1544,139 +1568,317 @@
             transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: transform;
         }
-        /* Left Safe Sidewalk Curb */
+        /* 1:1 Shuffle Sidewalk: Lush Grass/Bushes, Lavender Curb, Signal Post, Crosswalk, Yellow Diamond Sign */
         .pc-sidewalk {
             position: relative;
-            width: 168px;
+            width: 192px;
             flex-shrink: 0;
             height: 100%;
             background:
-                repeating-linear-gradient(180deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 64px, rgba(0,0,0,0.35) 64px, rgba(0,0,0,0.35) 66px),
-                linear-gradient(90deg, #161A24 0%, #242938 82%, #333A4D 92%, #191D29 100%);
-            border-right: 4px solid #3B4256;
-            box-shadow: 12px 0 30px rgba(0, 0, 0, 0.6);
+                repeating-linear-gradient(180deg, transparent 0px, transparent 106px, rgba(20, 22, 36, 0.42) 106px, rgba(20, 22, 36, 0.42) 109px),
+                linear-gradient(90deg, #434962 0%, #525975 82%, #3B4057 95%, #FFFFFF 95%, #FFFFFF 100%);
             z-index: 2;
         }
         .pc-grass-strip {
             position: absolute;
-            left: 0; top: 0; bottom: 0; width: 32px;
+            left: 0; top: 0; bottom: 0; width: 54px;
             background:
-                radial-gradient(circle at 60% 25%, rgba(34, 197, 94, 0.25), transparent 60%),
-                radial-gradient(circle at 40% 75%, rgba(16, 185, 129, 0.22), transparent 60%),
-                linear-gradient(90deg, #0B2618 0%, #123824 80%, #1E2534 100%);
-            border-right: 2px solid #2A3244;
+                radial-gradient(circle at 20px 38px, #167942 0 22px, transparent 23px),
+                radial-gradient(circle at 30px 76px, #1E9E55 0 24px, transparent 25px),
+                radial-gradient(circle at 16px 124px, #15803D 0 25px, transparent 26px),
+                radial-gradient(circle at 28px 168px, #1E9E55 0 21px, transparent 22px),
+                radial-gradient(circle at 22px 418px, #167942 0 24px, transparent 25px),
+                radial-gradient(circle at 30px 466px, #1E9E55 0 26px, transparent 27px),
+                radial-gradient(circle at 18px 516px, #15803D 0 24px, transparent 25px),
+                linear-gradient(90deg, #1E9E55 0%, #22B560 88%, #8B5E3C 88%, #8B5E3C 95%, #2B3044 95%);
+        }
+        .pc-signal-post {
+            position: absolute;
+            top: 24px;
+            right: 26px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 4;
+            pointer-events: none;
+        }
+        .pc-signal-box {
+            width: 42px;
+            padding: 6px 5px;
+            border-radius: 10px;
+            background: #181A28;
+            border: 3px solid #7C84A6;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .pc-signal-lamp {
+            width: 26px;
+            height: 24px;
+            border-radius: 6px;
+            background: #10121E;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pc-signal-lamp.is-green {
+            background: rgba(16, 185, 129, 0.16);
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+        }
+        .pc-signal-lamp.is-red {
+            background: rgba(239, 68, 68, 0.25);
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.75);
+        }
+        .pc-signal-pole {
+            width: 9px;
+            height: 76px;
+            background: linear-gradient(90deg, #646C8C 0%, #99A2C4 50%, #4E5570 100%);
+        }
+        .pc-signal-base {
+            width: 32px;
+            height: 13px;
+            border-radius: 50%;
+            background: linear-gradient(180deg, #8890B2 0%, #565D7A 100%);
+            margin-top: -4px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.55);
         }
         .pc-crosswalk-stripes {
             position: absolute;
-            right: 12px;
+            left: 56px;
+            right: 16px;
             top: 50%;
-            transform: translateY(-50%);
-            width: 44px;
-            height: 132px;
-            background: repeating-linear-gradient(180deg, rgba(226, 232, 240, 0.16) 0px, rgba(226, 232, 240, 0.16) 14px, transparent 14px, transparent 28px);
-            border-radius: 2px;
+            transform: translateY(-56%);
+            height: 146px;
+            background: repeating-linear-gradient(90deg, #2B2F44 0px, #2B2F44 26px, transparent 26px, transparent 40px);
+            border-radius: 4px;
         }
-        /* Realistic Wet Asphalt Highway Lane */
+        .pc-warning-sign {
+            position: absolute;
+            bottom: 0;
+            right: 26px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 4;
+            pointer-events: none;
+        }
+        .pc-diamond-sign {
+            width: 52px;
+            height: 52px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #FDE047 0%, #F59E0B 100%);
+            border: 3px solid #141522;
+            box-shadow: 0 0 0 3px #FACC15, 0 8px 18px rgba(0, 0, 0, 0.65);
+            transform: rotate(45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .pc-diamond-sign svg {
+            transform: rotate(-45deg);
+            width: 28px;
+            height: 28px;
+            color: #141522;
+        }
+        .pc-sign-pole {
+            width: 8px;
+            height: 58px;
+            margin-top: 8px;
+            background: linear-gradient(90deg, #646C8C 0%, #99A2C4 50%, #4E5570 100%);
+        }
+        /* 1:1 Shuffle Deep Midnight-Indigo Asphalt Lane + Subtle Wet Texture */
         .pc-lane {
             position: relative;
-            width: 132px;
+            width: 142px;
             flex-shrink: 0;
             height: 100%;
-            background:
-                radial-gradient(ellipse 90% 40% at 50% 50%, rgba(255, 255, 255, 0.03), transparent 70%),
-                repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 2px, transparent 2px, transparent 6px),
-                linear-gradient(90deg, #11141D 0%, #151924 50%, #11141D 100%);
-            border-right: 2px dashed rgba(148, 163, 184, 0.2);
+            background-image:
+                linear-gradient(180deg, rgba(20, 21, 36, 0.88) 0%, rgba(22, 23, 38, 0.84) 50%, rgba(18, 19, 32, 0.9) 100%),
+                url('pavo_asphalt.jpg');
+            background-size: 100% 100%, 260px 260px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             overflow: hidden;
-            transition: background 0.2s ease;
+            transition: filter 0.2s ease;
+        }
+        .pc-lane::after {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0; right: 0;
+            width: 4px;
+            background: repeating-linear-gradient(180deg, #2D314A 0px, #2D314A 30px, transparent 30px, transparent 62px);
+            pointer-events: none;
         }
         .pc-lane.is-unlock-boundary {
-            border-left: 3px solid rgba(16, 185, 129, 0.7);
-            box-shadow: inset 12px 0 24px -10px rgba(16, 185, 129, 0.28);
+            border-left: 3px solid rgba(16, 185, 129, 0.78);
+            box-shadow: inset 18px 0 28px -12px rgba(16, 185, 129, 0.28);
         }
         .pc-lane.is-next {
             cursor: pointer;
-            background:
-                radial-gradient(ellipse 80% 45% at 50% 52%, rgba(139, 92, 246, 0.18), transparent 72%),
-                linear-gradient(90deg, #131624 0%, #1A1F33 50%, #131624 100%);
+            box-shadow: inset 0 0 42px rgba(124, 58, 237, 0.16);
         }
         .pc-lane.is-next:hover {
-            background:
-                radial-gradient(ellipse 85% 48% at 50% 52%, rgba(167, 139, 250, 0.28), transparent 72%),
-                linear-gradient(90deg, #161A2B 0%, #212740 50%, #161A2B 100%);
+            filter: brightness(1.12);
+            box-shadow: inset 0 0 54px rgba(139, 92, 246, 0.28);
         }
         .pc-lane.is-cleared {
-            background:
-                radial-gradient(ellipse 80% 45% at 50% 52%, rgba(16, 185, 129, 0.14), transparent 70%),
-                linear-gradient(90deg, #0E1618 0%, #111E20 50%, #0E1618 100%);
+            box-shadow: inset 0 0 38px rgba(16, 185, 129, 0.18);
         }
         .pc-lane.is-crashed {
-            background:
-                radial-gradient(ellipse 80% 45% at 50% 52%, rgba(239, 68, 68, 0.3), transparent 72%),
-                linear-gradient(90deg, #1E1014 0%, #2B1318 50%, #1E1014 100%);
+            box-shadow: inset 0 0 54px rgba(220, 38, 38, 0.42);
         }
-        /* Realistic Cast-Iron Manhole Cover */
+        /* 1:1 Shuffle Sewer Grate: Clean dark-slate on upcoming lanes, vibrant purple glow on active chicken lane */
         .pc-manhole {
             position: relative;
             z-index: 3;
-            width: 72px;
-            height: 72px;
+            width: 80px;
+            height: 70px;
             border-radius: 50%;
-            background:
-                repeating-linear-gradient(90deg, rgba(0,0,0,0.5) 0px, rgba(0,0,0,0.5) 4px, rgba(255,255,255,0.06) 4px, rgba(255,255,255,0.06) 9px),
-                radial-gradient(circle at 35% 30%, #333A4D 0%, #1B1F2C 62%, #0E1017 100%);
-            border: 3px solid #2A3142;
-            box-shadow:
-                0 6px 14px rgba(0, 0, 0, 0.75),
-                inset 0 2px 4px rgba(255, 255, 255, 0.14),
-                inset 0 -4px 8px rgba(0, 0, 0, 0.8);
+            background: radial-gradient(circle at 50% 45%, #23263A 0%, #151726 75%, #0D0E18 100%);
+            border: 2.5px solid #2F334C;
+            box-shadow: 0 5px 0 #0B0C14, inset 0 2px 3px rgba(255, 255, 255, 0.08);
             display: flex;
             align-items: center;
             justify-content: center;
+            gap: 5px;
             transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
         }
-        .pc-lane.is-next .pc-manhole {
-            border-color: rgba(196, 181, 253, 0.85);
-            box-shadow: 0 0 22px rgba(139, 92, 246, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.22);
+        .pc-grate-slot {
+            width: 5px;
+            height: 28px;
+            border-radius: 999px;
+            background: #0B0C14;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9);
+        }
+        .pc-grate-slot.is-short { height: 17px; }
+        .pc-lane.is-current .pc-manhole {
+            border-color: #8B5CF6;
+            box-shadow: 0 5px 0 #0A0B14, 0 0 26px rgba(139, 92, 246, 0.65), inset 0 2px 5px rgba(196, 181, 253, 0.3);
+        }
+        .pc-lane.is-current .pc-manhole::before {
+            content: '';
+            position: absolute;
+            top: -18px;
+            left: 12px;
+            right: 12px;
+            height: 20px;
+            background:
+                linear-gradient(0deg, rgba(139, 92, 246, 0.65), transparent) 14% 100% / 2px 14px no-repeat,
+                linear-gradient(0deg, rgba(167, 139, 250, 0.8), transparent) 46% 100% / 2px 19px no-repeat,
+                linear-gradient(0deg, rgba(139, 92, 246, 0.55), transparent) 82% 100% / 2px 13px no-repeat;
+            pointer-events: none;
+        }
+        .pc-lane.is-current .pc-grate-slot {
+            background: linear-gradient(180deg, #C4B5FD 0%, #7C3AED 100%);
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.85);
         }
         .pc-lane.is-next:hover .pc-manhole {
             transform: scale(1.06);
+            border-color: #6D5CE7;
         }
-        .pc-lane.is-cleared .pc-manhole {
-            border-color: #10B981;
-            background: radial-gradient(circle at 40% 35%, #065F46 0%, #052E23 70%, #031A14 100%);
-            box-shadow: 0 0 20px rgba(16, 185, 129, 0.45);
+        .pc-lane.is-cleared:not(.is-current) .pc-manhole {
+            border-color: #22C55E;
+            background: radial-gradient(circle at 40% 35%, rgba(34, 197, 94, 0.35) 0%, rgba(12, 34, 28, 0.92) 72%, #071612 100%);
+            box-shadow: 0 5px 0 #051A12, 0 0 16px rgba(34, 197, 94, 0.35);
         }
         .pc-lane.is-crashed .pc-manhole {
             border-color: #EF4444;
-            background: radial-gradient(circle at 40% 35%, #7F1D1D 0%, #450A0A 70%, #1F0505 100%);
-            box-shadow: 0 0 24px rgba(239, 68, 68, 0.6);
+            background: radial-gradient(circle at 40% 35%, rgba(239, 68, 68, 0.55) 0%, rgba(69, 10, 10, 0.94) 72%, #1C0505 100%);
+            box-shadow: 0 5px 0 #280606, 0 0 26px rgba(239, 68, 68, 0.65);
         }
-        /* Traffic Barrier on Safe Cleared Lanes */
+        .pc-mult-pill {
+            position: relative;
+            z-index: 3;
+            margin-top: 14px;
+            min-width: 84px;
+            padding: 7px 10px;
+            border-radius: 6px;
+            background: #232638;
+            border: 1.5px solid #353954;
+            box-shadow: 0 4px 0 #121420;
+            text-align: center;
+        }
+        .pc-lane.is-cleared .pc-mult-pill {
+            border-color: #4ADE80;
+            background: #4ADE80;
+            box-shadow: 0 4px 0 #15803D;
+        }
+        .pc-lane.is-crashed .pc-mult-pill {
+            border-color: #EF4444;
+            background: #331016;
+        }
+        /* 1:1 Shuffle Action Buttons (White-bordered dark Go/Cross + Vibrant Purple Cashout) */
+        .pc-btn-go {
+            background: #141622;
+            color: #FFFFFF;
+            border: 1.5px solid rgba(255, 255, 255, 0.88);
+            transition: background 0.14s ease, transform 0.1s ease;
+        }
+        .pc-btn-go:hover:not(:disabled) {
+            background: #1E2133;
+        }
+        .pc-btn-go:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+        .pc-btn-cashout {
+            background: linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%);
+            color: #FFFFFF;
+            border: 1px solid rgba(196, 181, 253, 0.45);
+            box-shadow: 0 4px 18px rgba(124, 58, 237, 0.35);
+            transition: filter 0.14s ease, transform 0.1s ease;
+        }
+        .pc-btn-cashout:hover:not(:disabled) {
+            filter: brightness(1.1);
+        }
+        .pc-btn-cashout:disabled {
+            background: #25283B;
+            border-color: #32364F;
+            box-shadow: none;
+            color: #7E859B;
+            cursor: not-allowed;
+        }
+        /* Realistic Steel Highway Barricade positioned right behind the chicken (1:1 Shuffle) */
         .pc-barrier {
             position: absolute;
-            top: 96px;
-            left: 16px;
-            right: 16px;
-            height: 16px;
-            border-radius: 3px;
-            background: repeating-linear-gradient(-45deg, #F59E0B 0px, #F59E0B 10px, #11131A 10px, #11131A 20px);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.85);
+            top: calc(50% - 118px);
+            left: 22px;
+            right: 22px;
+            height: 22px;
+            border-radius: 4px;
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.22) 0%, transparent 40%, rgba(0,0,0,0.45) 100%),
+                repeating-linear-gradient(-45deg, #FACC15 0px, #FACC15 11px, #141622 11px, #141622 22px);
+            border: 2px solid #94A3B8;
+            box-shadow:
+                0 10px 18px rgba(0, 0, 0, 0.85),
+                0 4px 0 #475569;
             z-index: 4;
             animation: pcBarrierDrop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
-        /* Photorealistic Supercar Sprite */
+        .pc-barrier::before,
+        .pc-barrier::after {
+            content: '';
+            position: absolute;
+            top: -5px;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #FEF08A 0%, #F59E0B 60%, #B45309 100%);
+            animation: pcBeaconFlash 0.9s ease-in-out infinite;
+        }
+        .pc-barrier::before { left: 6px; }
+        .pc-barrier::after  { right: 6px; animation-delay: -0.45s; }
+        /* Photorealistic Supercar Sprite + Volumetric Soft Dual LED Headlights */
         .pc-car-wrap {
             position: absolute;
             top: 0;
             left: 50%;
-            width: 84px;
-            margin-left: -42px;
+            width: 86px;
+            margin-left: -43px;
             z-index: 5;
             pointer-events: none;
         }
@@ -1687,35 +1889,60 @@
             animation: pcCarCrash 0.72s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
         }
         .pc-car-wrap.is-stopped {
-            top: -28px;
-            opacity: 0.95;
+            top: -22px;
+            opacity: 0.98;
             transition: top 0.28s ease-out;
         }
         .pc-car-headlights {
             position: absolute;
-            bottom: -48px;
+            bottom: -76px;
             left: 50%;
             transform: translateX(-50%);
-            width: 96px;
-            height: 66px;
-            background: linear-gradient(180deg, rgba(226, 242, 255, 0.55) 0%, rgba(191, 219, 254, 0.14) 55%, transparent 100%);
-            clip-path: polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%);
+            width: 112px;
+            height: 92px;
+            background:
+                radial-gradient(ellipse 32% 72% at 32% 10%, rgba(224, 242, 254, 0.62) 0%, rgba(147, 197, 253, 0.18) 45%, transparent 80%),
+                radial-gradient(ellipse 32% 72% at 68% 10%, rgba(224, 242, 254, 0.62) 0%, rgba(147, 197, 253, 0.18) 45%, transparent 80%);
+            filter: blur(7px);
+            mix-blend-mode: screen;
+            pointer-events: none;
+        }
+        .pc-car-taillights {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 72px;
+            height: 26px;
+            background: radial-gradient(ellipse 70% 60% at 50% 65%, rgba(239, 68, 68, 0.72) 0%, rgba(220, 38, 38, 0.18) 55%, transparent 80%);
+            filter: blur(6px);
+            mix-blend-mode: screen;
             pointer-events: none;
         }
         .pc-car-img {
-            width: 84px;
-            height: 112px;
+            position: relative;
+            z-index: 2;
+            width: 86px;
+            height: 114px;
             object-fit: contain;
-            filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.88));
+            filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.92));
         }
-        /* Photorealistic Chicken Actor */
+        /* Asphalt Stencil Road Marking Text */
+        .pc-road-stencil {
+            position: relative;
+            z-index: 3;
+            margin-top: 10px;
+            text-align: center;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+        }
+        /* Photorealistic Chicken Actor — feet planted dead-center on the manhole */
         .pc-chicken-actor {
             position: absolute;
             top: 50%;
             left: 52px;
-            width: 88px;
-            height: 88px;
-            margin-top: -54px;
+            width: 86px;
+            height: 86px;
+            margin-top: -88px;
             z-index: 8;
             transition: left 0.36s cubic-bezier(0.22, 1, 0.36, 1);
             pointer-events: none;
@@ -2447,26 +2674,22 @@
                 </div>
 
                 <!-- =============================================================== -->
-                <!-- PAVO CROSS — REALISTIC CHICKEN HIGHWAY (MP5, REMI & RPG ONLY)   -->
+                <!-- PAVO CROSS — 1:1 SHUFFLE UNIFIED CHICKEN HIGHWAY FRAME          -->
                 <!-- =============================================================== -->
-                <div id="arena-cross-wrap" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <!-- LEFT: Clean Stake/Shuffle Style Sidebar (MP5, Remi, RPG only) -->
-                    <div class="lg:col-span-4 pt-console rounded-lg p-4 space-y-4">
-                        <!-- Mode Tabs + Audio -->
-                        <div class="flex items-center gap-2">
-                            <div class="flex-1 grid grid-cols-2 gap-1 p-1 rounded-md bg-[#0A0C11] border border-[#1E2230]">
-                                <button type="button" id="pc-mode-real" onclick="setCrossMode('real')"
-                                    class="py-1.5 px-2.5 rounded bg-[#222634] text-white text-xs font-semibold transition-colors">
-                                    Real
-                                </button>
-                                <button type="button" id="pc-mode-fun" onclick="setCrossMode('fun')"
-                                    class="py-1.5 px-2.5 rounded text-[#7E859B] hover:text-white text-xs font-semibold transition-colors">
-                                    Demo
-                                </button>
-                            </div>
-                            <button type="button" onclick="toggleTowerSound()" title="Toggle Sound"
-                                class="w-8 h-8 rounded-md bg-[#0A0C11] hover:bg-[#1B1F2B] border border-[#1E2230] flex items-center justify-center text-[#94A3B8] hover:text-white transition-colors shrink-0">
-                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                <div id="arena-cross-wrap" class="hidden pc-unified-frame">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch">
+                    <!-- LEFT: 1:1 Shuffle Sidebar flush against highway -->
+                    <div class="lg:col-span-4 pc-sidebar-1to1 p-4 space-y-3.5 flex flex-col justify-between">
+                        <div class="space-y-3.5">
+                        <!-- Top Bar: Real / Demo Tabs -->
+                        <div class="grid grid-cols-2 gap-1 p-1 rounded-md bg-[#0A0C11] border border-[#1E2230]">
+                            <button type="button" id="pc-mode-real" onclick="setCrossMode('real')"
+                                class="py-2 px-2 rounded bg-[#222634] text-white text-xs font-semibold transition-colors">
+                                Real
+                            </button>
+                            <button type="button" id="pc-mode-fun" onclick="setCrossMode('fun')"
+                                class="py-2 px-2 rounded text-[#7E859B] hover:text-white text-xs font-semibold transition-colors">
+                                Demo
                             </button>
                         </div>
 
@@ -2481,22 +2704,22 @@
                             </div>
                             <div class="grid grid-cols-3 gap-1.5">
                                 <button type="button" id="pc-w-mp5" onclick="selectCrossWeapon('mp5')"
-                                    class="pt-vault-card is-active px-2 py-2.5 rounded-md flex flex-col items-center text-center gap-1">
-                                    <img src="pavo_mp5.gif" alt="MP5" class="w-8 h-8 object-contain">
+                                    class="pt-vault-card is-active px-2 py-2 rounded-md flex flex-col items-center text-center gap-1">
+                                    <img src="pavo_mp5.gif" alt="MP5" class="w-7 h-7 object-contain">
                                     <div class="text-[10px] text-[#7E859B] leading-none">MP5</div>
-                                    <div id="pc-bal-mp5" class="font-display font-bold text-base text-white tabular-nums leading-none">0</div>
+                                    <div id="pc-bal-mp5" class="font-display font-bold text-sm text-white tabular-nums leading-none">0</div>
                                 </button>
                                 <button type="button" id="pc-w-remi" onclick="selectCrossWeapon('remi')"
-                                    class="pt-vault-card px-2 py-2.5 rounded-md flex flex-col items-center text-center gap-1">
-                                    <img src="pavo_remi.gif" alt="Remington" class="w-8 h-8 object-contain">
+                                    class="pt-vault-card px-2 py-2 rounded-md flex flex-col items-center text-center gap-1">
+                                    <img src="pavo_remi.gif" alt="Remington" class="w-7 h-7 object-contain">
                                     <div class="text-[10px] text-[#7E859B] leading-none">Remi</div>
-                                    <div id="pc-bal-remi" class="font-display font-bold text-base text-white tabular-nums leading-none">0</div>
+                                    <div id="pc-bal-remi" class="font-display font-bold text-sm text-white tabular-nums leading-none">0</div>
                                 </button>
                                 <button type="button" id="pc-w-rpg" onclick="selectCrossWeapon('rpg')"
-                                    class="pt-vault-card px-2 py-2.5 rounded-md flex flex-col items-center text-center gap-1">
-                                    <img src="pavo_rpg.gif" alt="RPG" class="w-8 h-8 object-contain">
+                                    class="pt-vault-card px-2 py-2 rounded-md flex flex-col items-center text-center gap-1">
+                                    <img src="pavo_rpg.gif" alt="RPG" class="w-7 h-7 object-contain">
                                     <div class="text-[10px] text-[#7E859B] leading-none">RPG</div>
-                                    <div id="pc-bal-rpg" class="font-display font-bold text-base text-white tabular-nums leading-none">0</div>
+                                    <div id="pc-bal-rpg" class="font-display font-bold text-sm text-white tabular-nums leading-none">0</div>
                                 </button>
                             </div>
                         </div>
@@ -2517,83 +2740,111 @@
                             </div>
                         </div>
 
-                        <!-- Primary Action Buttons -->
-                        <div class="space-y-2">
-                            <button type="button" id="pc-start-btn" onclick="startCrossGame()"
-                                class="pt-cta-primary w-full py-3 px-4 rounded-md font-display font-bold text-sm">
-                                Play Demo
+                        <!-- MANUAL CONTROLS -->
+                        <div id="pc-manual-panel" class="space-y-3">
+                            <div class="space-y-2">
+                                <button type="button" id="pc-start-btn" onclick="startCrossGame()"
+                                    class="pc-btn-go w-full py-3 px-4 rounded-md font-display font-bold text-sm">
+                                    Play Demo
+                                </button>
+                                <button type="button" id="pc-step-btn" onclick="stepCrossLane()"
+                                    class="hidden pc-btn-go w-full py-3 px-4 rounded-md font-display font-bold text-sm">
+                                    Cross Next Lane →
+                                </button>
+                                <button type="button" id="pc-cashout-btn" onclick="cashoutCrossGame()" disabled
+                                    class="hidden pc-btn-cashout w-full py-3 px-4 rounded-md font-display font-bold text-sm">
+                                    Reach 2.00x to Cashout
+                                </button>
+                            </div>
+
+                            <!-- Profit & Live Odds Breakdown -->
+                            <div class="rounded-lg bg-[#090B10] border border-white/[0.07] p-3 shadow-[inset_0_1px_3px_rgba(0,0,0,0.6)]">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <div class="text-[11px] text-[#7E859B]">Current Profit</div>
+                                        <div class="mt-0.5 flex items-center gap-1.5">
+                                            <img id="pc-cur-weapon-icon" src="pavo_mp5.gif" alt="" class="w-4 h-4 object-contain shrink-0">
+                                            <span id="pc-cur-payout" class="font-display font-bold text-sm text-white tabular-nums">0 MP5s</span>
+                                        </div>
+                                    </div>
+                                    <span id="pc-cur-mult" class="text-xs font-display font-bold text-[#64748B] tabular-nums">Locked (&lt; 2x)</span>
+                                </div>
+
+                                <div class="relative my-2.5 flex items-center justify-center">
+                                    <div class="w-full h-px bg-white/[0.07]"></div>
+                                    <span class="absolute w-5 h-5 rounded-full bg-[#151824] border border-white/[0.1] flex items-center justify-center text-[#7E859B]">
+                                        <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <div id="pc-next-label" class="text-[11px] text-[#7E859B]">Next Lane • 77.6% Step</div>
+                                        <div class="mt-0.5 flex items-center gap-1.5">
+                                            <img id="pc-next-weapon-icon" src="pavo_mp5.gif" alt="" class="w-4 h-4 object-contain shrink-0">
+                                            <span id="pc-next-payout" class="font-display font-bold text-sm text-white tabular-nums">2 MP5s</span>
+                                        </div>
+                                    </div>
+                                    <span id="pc-next-mult" class="text-xs font-display font-bold text-emerald-400 tabular-nums">1.25x</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AUTO CONTROLS (1:1 Shuffle Autobet) -->
+                        <div id="pc-auto-panel" class="hidden space-y-3">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label for="pc-auto-target" class="block text-[11px] font-medium text-[#8B92A7] mb-1">Target Lane</label>
+                                    <select id="pc-auto-target"
+                                        class="w-full px-2.5 py-2 rounded-md bg-[#080A0F] border border-white/[0.1] text-xs font-display font-bold text-white focus:outline-none">
+                                        <option value="3">Lane 3 · 2.00x (48.5%)</option>
+                                        <option value="4">Lane 4 · 3.00x (32.3%)</option>
+                                        <option value="5">Lane 5 · 4.00x (24.3%)</option>
+                                        <option value="6">Lane 6 · 5.00x (19.4%)</option>
+                                        <option value="7">Lane 7 · 6.00x (16.2%)</option>
+                                        <option value="8">Lane 8 · 7.00x (13.9%)</option>
+                                        <option value="9">Lane 9 · 8.00x (12.1%)</option>
+                                        <option value="10">Lane 10 · 9.00x (10.8%)</option>
+                                        <option value="11">Lane 11 · 10.00x (9.7%)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="pc-auto-bets" class="block text-[11px] font-medium text-[#8B92A7] mb-1">Number of Bets</label>
+                                    <div class="pt-wager-shell rounded-md p-0.5 flex items-center">
+                                        <input type="number" id="pc-auto-bets" min="0" step="1" value="0"
+                                            class="flex-1 min-w-0 w-full bg-transparent px-2 py-1.5 text-xs font-display font-bold text-white tabular-nums border-0 outline-none">
+                                        <button type="button" onclick="document.getElementById('pc-auto-bets').value='0'" title="Infinite bets"
+                                            class="pt-inline-btn px-2 py-1 rounded text-xs font-bold shrink-0">∞</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="rounded-lg bg-[#090B10] border border-white/[0.07] p-3 grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label for="pc-auto-stop-profit" class="block text-[10px] text-[#7E859B] mb-1">Stop on Profit</label>
+                                    <input type="number" id="pc-auto-stop-profit" min="0" step="1" value="0"
+                                        class="w-full px-2.5 py-1.5 rounded bg-[#11141E] border border-white/[0.08] text-xs font-display font-bold text-emerald-400 tabular-nums focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="pc-auto-stop-loss" class="block text-[10px] text-[#7E859B] mb-1">Stop on Loss</label>
+                                    <input type="number" id="pc-auto-stop-loss" min="0" step="1" value="0"
+                                        class="w-full px-2.5 py-1.5 rounded bg-[#11141E] border border-white/[0.08] text-xs font-display font-bold text-red-400 tabular-nums focus:outline-none">
+                                </div>
+                            </div>
+
+                            <button type="button" id="pc-autobet-btn" onclick="toggleCrossAutobet()"
+                                class="w-full py-3 px-4 rounded-md bg-[#7C3AED] hover:bg-[#8B5CF6] text-white font-display font-bold text-sm transition-colors">
+                                Start Autobet
                             </button>
-                            <button type="button" id="pc-step-btn" onclick="stepCrossLane()"
-                                class="hidden pt-cta-primary w-full py-3 px-4 rounded-md font-display font-bold text-sm">
-                                Cross Next Lane →
-                            </button>
-                            <button type="button" id="pc-cashout-btn" onclick="cashoutCrossGame()" disabled
-                                class="hidden pt-cta-cashout w-full py-3 px-4 rounded-md font-display font-bold text-sm">
-                                Reach 2.00x to Cashout
-                            </button>
+                            <div id="pc-auto-stats" class="hidden text-center text-[11px] text-[#94A3B8] font-mono tabular-nums"></div>
                         </div>
 
                         <!-- Status Banner -->
                         <div id="pc-status-msg" class="hidden px-3 py-2 rounded-md text-xs font-medium text-center border"></div>
 
-                        <!-- Profit & Live Odds Breakdown -->
-                        <div class="rounded-lg bg-[#090B10] border border-white/[0.07] p-3.5 shadow-[inset_0_1px_3px_rgba(0,0,0,0.6)]">
-                            <div class="flex items-center justify-between gap-2">
-                                <div>
-                                    <div class="text-[11px] text-[#7E859B]">Current Profit</div>
-                                    <div class="mt-0.5 flex items-center gap-1.5">
-                                        <img id="pc-cur-weapon-icon" src="pavo_mp5.gif" alt="" class="w-4 h-4 object-contain shrink-0">
-                                        <span id="pc-cur-payout" class="font-display font-bold text-sm text-white tabular-nums">0 MP5s</span>
-                                    </div>
-                                </div>
-                                <span id="pc-cur-mult" class="text-xs font-display font-bold text-[#64748B] tabular-nums">Locked (&lt; 2x)</span>
-                            </div>
-
-                            <div class="relative my-3 flex items-center justify-center">
-                                <div class="w-full h-px bg-white/[0.07]"></div>
-                                <span class="absolute w-5 h-5 rounded-full bg-[#151824] border border-white/[0.1] flex items-center justify-center text-[#7E859B]">
-                                    <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-                                </span>
-                            </div>
-
-                            <div class="flex items-center justify-between gap-2">
-                                <div>
-                                    <div id="pc-next-label" class="text-[11px] text-[#7E859B]">Next Lane • 77.6% Step</div>
-                                    <div class="mt-0.5 flex items-center gap-1.5">
-                                        <img id="pc-next-weapon-icon" src="pavo_mp5.gif" alt="" class="w-4 h-4 object-contain shrink-0">
-                                        <span id="pc-next-payout" class="font-display font-bold text-sm text-white tabular-nums">2 MP5s (at 2x)</span>
-                                    </div>
-                                </div>
-                                <span id="pc-next-mult" class="text-xs font-display font-bold text-emerald-400 tabular-nums">1.25x</span>
-                            </div>
                         </div>
-
-                        <!-- Exact Cumulative Odds Strip -->
-                        <div class="grid grid-cols-5 gap-1 text-center">
-                            <div class="py-1.5 rounded bg-[#090B10] border border-emerald-500/30">
-                                <div class="text-[10px] font-display font-bold text-emerald-400">2x</div>
-                                <div class="text-[9px] text-[#7E859B] tabular-nums">48.5%</div>
-                            </div>
-                            <div class="py-1.5 rounded bg-[#090B10] border border-white/[0.06]">
-                                <div class="text-[10px] font-display font-bold text-[#E2E8F0]">3x</div>
-                                <div class="text-[9px] text-[#7E859B] tabular-nums">32.3%</div>
-                            </div>
-                            <div class="py-1.5 rounded bg-[#090B10] border border-white/[0.06]">
-                                <div class="text-[10px] font-display font-bold text-[#E2E8F0]">4x</div>
-                                <div class="text-[9px] text-[#7E859B] tabular-nums">24.3%</div>
-                            </div>
-                            <div class="py-1.5 rounded bg-[#090B10] border border-white/[0.06]">
-                                <div class="text-[10px] font-display font-bold text-[#E2E8F0]">5x</div>
-                                <div class="text-[9px] text-[#7E859B] tabular-nums">19.4%</div>
-                            </div>
-                            <div class="py-1.5 rounded bg-[#090B10] border border-amber-400/30">
-                                <div class="text-[10px] font-display font-bold text-amber-300">10x</div>
-                                <div class="text-[9px] text-[#7E859B] tabular-nums">9.7%</div>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between text-[11px] text-[#64748B] pt-1 border-t border-[#1E2230]">
-                            <span>Cashout @ 2x · True Fair Odds</span>
+                        <div class="flex items-center justify-between text-[11px] text-[#64748B] pt-2 border-t border-[#1E2230]">
+                            <span>Cashout @ 2x · Fair Odds</span>
                             <a href="https://discord.com/channels/1532173407158800464/1586199437485805690" target="_blank" rel="noopener"
                                 class="font-medium text-[#CBD5E1] hover:text-white shrink-0 transition-colors">
                                 Deposit / Withdraw ↗
@@ -2601,26 +2852,31 @@
                         </div>
                     </div>
 
-                    <!-- RIGHT: Realistic Night Highway Stage -->
+                    <!-- RIGHT: 1:1 Shuffle Night Highway Stage (Unobstructed Traffic Light & Road) -->
                     <div id="pc-road-stage" class="lg:col-span-8 pc-road-stage">
-                        <!-- Top HUD Bar -->
-                        <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
-                            <div class="px-3 py-1.5 rounded-md bg-black/70 backdrop-blur border border-white/10 flex items-center gap-2">
-                                <img src="pavo_chicken.png" alt="" class="w-5 h-5 object-contain">
-                                <span class="font-display font-bold text-xs text-white tracking-wide">PAVO CROSS</span>
-                                <span class="text-[10px] text-[#8B92A7]">• 2x Min Cashout → 10x</span>
-                            </div>
-                            <span id="pc-mode-badge" class="px-2.5 py-1 rounded-md bg-black/75 border border-white/15 text-[10px] font-display font-bold text-lavender tracking-wider">REAL MODE</span>
-                        </div>
-
                         <div class="pc-track-viewport">
                             <div id="pc-track-world" class="pc-track-world">
-                                <!-- Sidewalk Start Zone -->
+                                <!-- Sidewalk Start Zone (1:1 Shuffle Grass, Traffic Signal, Crosswalk & Yellow Chicken Sign) -->
                                 <div class="pc-sidewalk">
                                     <div class="pc-grass-strip"></div>
+                                    <div class="pc-signal-post">
+                                        <div class="pc-signal-box">
+                                            <div id="pc-sig-top" class="pc-signal-lamp is-green">
+                                                <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8c-.6 0-1.1.2-1.6.5L15 7V5l-1.5 1L12 4.5 11 6.5c-2.5.4-4.5 2.5-4.5 5.2 0 1.4.6 2.7 1.5 3.6V19h2v-2h3v2h2v-2.4c1.9-.9 3.2-2.8 3.2-5.1 0-1-.3-1.9-.7-2.6L20 8.5 18 8Z"/></svg>
+                                            </div>
+                                            <div id="pc-sig-bot" class="pc-signal-lamp">
+                                                <svg class="w-3 h-3 text-white/15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>
+                                            </div>
+                                        </div>
+                                        <div class="pc-signal-pole"></div>
+                                        <div class="pc-signal-base"></div>
+                                    </div>
                                     <div class="pc-crosswalk-stripes"></div>
-                                    <div class="absolute bottom-4 left-10 right-3 text-center">
-                                        <span class="px-2 py-0.5 rounded bg-black/60 border border-white/10 text-[9px] font-mono uppercase tracking-widest text-[#94A3B8]">START</span>
+                                    <div class="pc-warning-sign">
+                                        <div class="pc-diamond-sign">
+                                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 8c-.6 0-1.1.2-1.6.5L15 7V5l-1.5 1L12 4.5 11 6.5c-2.5.4-4.5 2.5-4.5 5.2 0 1.4.6 2.7 1.5 3.6V19h2v-2h3v2h2v-2.4c1.9-.9 3.2-2.8 3.2-5.1 0-1-.3-1.9-.7-2.6L20 8.5 18 8Z"/></svg>
+                                        </div>
+                                        <div class="pc-sign-pole"></div>
                                     </div>
                                 </div>
                                 <!-- 11 Highway Lanes injected by JS -->
@@ -2640,6 +2896,31 @@
                         </div>
 
                         <canvas id="pc-fx-canvas" aria-hidden="true"></canvas>
+                    </div>
+                    </div>
+                    <!-- 1:1 Shuffle Bottom Utility Bar (Manual/Auto, Audio, Brand, Provably Fair) -->
+                    <div class="px-4 py-2.5 bg-[#0D0E14] border-t border-[#1E2030] flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <div class="inline-flex p-0.5 rounded bg-[#161824] border border-[#24283B]">
+                                <button type="button" id="pc-ctrl-manual" onclick="setCrossControl('manual')"
+                                    class="py-1 px-2.5 rounded text-[11px] font-semibold bg-[#25293D] text-white transition-colors">Manual</button>
+                                <button type="button" id="pc-ctrl-auto" onclick="setCrossControl('auto')"
+                                    class="py-1 px-2.5 rounded text-[11px] font-semibold text-[#7E859B] hover:text-white transition-colors">Auto</button>
+                            </div>
+                            <button type="button" onclick="toggleTowerSound()" title="Toggle Sound"
+                                class="w-7 h-7 rounded bg-[#161824] hover:bg-[#222638] border border-[#24283B] flex items-center justify-center text-[#94A3B8] hover:text-white transition-colors">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-display font-bold tracking-[0.18em] text-[#5B6078] uppercase">
+                            <img src="pavo_tweak_logo.png" alt="" class="w-4 h-4 object-contain opacity-80">
+                            <span>PAVO ORIGINALS</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[11px] font-medium text-[#8B92A7]">
+                            <span id="pc-mode-badge" class="text-[10px] font-bold text-emerald-400">2x MIN CASHOUT</span>
+                            <span>•</span>
+                            <span>Provably Fair ✓</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -4837,6 +5118,99 @@
         let crossWeapon = 'mp5';
         let crossGame = null;
         let crossBusy = false;
+        let crossControl = 'manual'; // 'manual' | 'auto'
+        let crossAutoRunning = false;
+        let crossAutoBetsDone = 0;
+        let crossAutoNet = 0;
+
+        function setCrossControl(ctrl) {
+            if (crossAutoRunning) return;
+            crossControl = ctrl === 'auto' ? 'auto' : 'manual';
+            const isAuto = crossControl === 'auto';
+            document.getElementById('pc-manual-panel')?.classList.toggle('hidden', isAuto);
+            document.getElementById('pc-auto-panel')?.classList.toggle('hidden', !isAuto);
+            const mBtn = document.getElementById('pc-ctrl-manual');
+            const aBtn = document.getElementById('pc-ctrl-auto');
+            if (mBtn) mBtn.className = !isAuto
+                ? 'py-1 px-2.5 rounded text-[11px] font-semibold bg-[#25293D] text-white transition-colors'
+                : 'py-1 px-2.5 rounded text-[11px] font-semibold text-[#7E859B] hover:text-white transition-colors';
+            if (aBtn) aBtn.className = isAuto
+                ? 'py-1 px-2.5 rounded text-[11px] font-semibold bg-[#25293D] text-white transition-colors'
+                : 'py-1 px-2.5 rounded text-[11px] font-semibold text-[#7E859B] hover:text-white transition-colors';
+        }
+
+        function stopCrossAutobet(reason) {
+            crossAutoRunning = false;
+            const btn = document.getElementById('pc-autobet-btn');
+            if (btn) {
+                btn.textContent = 'Start Autobet';
+                btn.className = 'w-full py-3 px-4 rounded-md bg-[#7C3AED] hover:bg-[#8B5CF6] text-white font-display font-bold text-sm transition-colors';
+            }
+            if (reason) setCrossStatus(reason, 'info');
+        }
+
+        async function toggleCrossAutobet() {
+            if (crossAutoRunning) {
+                stopCrossAutobet('Autobet stopped.');
+                return;
+            }
+            const targetLane = Math.max(3, Math.min(11, parseInt(document.getElementById('pc-auto-target')?.value || '3', 10) || 3));
+            const maxBets = Math.max(0, parseInt(document.getElementById('pc-auto-bets')?.value || '0', 10) || 0);
+            const stopProfit = Math.max(0, parseInt(document.getElementById('pc-auto-stop-profit')?.value || '0', 10) || 0);
+            const stopLoss = Math.max(0, parseInt(document.getElementById('pc-auto-stop-loss')?.value || '0', 10) || 0);
+
+            crossAutoRunning = true;
+            crossAutoBetsDone = 0;
+            crossAutoNet = 0;
+
+            const btn = document.getElementById('pc-autobet-btn');
+            const statsEl = document.getElementById('pc-auto-stats');
+            if (btn) {
+                btn.textContent = 'Stop Autobet';
+                btn.className = 'w-full py-3 px-4 rounded-md bg-red-600 hover:bg-red-500 text-white font-display font-bold text-sm transition-colors';
+            }
+            if (statsEl) statsEl.classList.remove('hidden');
+
+            const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+            while (crossAutoRunning) {
+                const betQty = Math.max(1, parseInt(document.getElementById('pc-bet-input')?.value || '1', 10) || 1);
+                await startCrossGame();
+                if (!crossGame || crossGame.status !== 'active') {
+                    stopCrossAutobet('Autobet stopped (insufficient balance or error).');
+                    break;
+                }
+                while (crossAutoRunning && crossGame && crossGame.status === 'active' && crossGame.laneIndex < targetLane) {
+                    await sleep(420);
+                    if (!crossAutoRunning) break;
+                    await stepCrossLane();
+                }
+                if (crossGame && crossGame.status === 'active' && crossGame.laneIndex >= targetLane) {
+                    await sleep(280);
+                    await cashoutCrossGame();
+                }
+                crossAutoBetsDone += 1;
+                if (crossGame && crossGame.status === 'won') crossAutoNet += (crossGame.payout - betQty);
+                else crossAutoNet -= betQty;
+
+                if (statsEl) {
+                    statsEl.textContent = `Bets: ${crossAutoBetsDone}${maxBets > 0 ? '/' + maxBets : ' (∞)'} • Net: ${crossAutoNet >= 0 ? '+' : ''}${crossAutoNet} ${crossWeaponLabel(crossWeapon, Math.abs(crossAutoNet))}`;
+                }
+                if (maxBets > 0 && crossAutoBetsDone >= maxBets) {
+                    stopCrossAutobet(`Autobet completed (${crossAutoBetsDone} bets).`);
+                    break;
+                }
+                if (stopProfit > 0 && crossAutoNet >= stopProfit) {
+                    stopCrossAutobet(`Autobet stopped — Profit target reached (+${crossAutoNet}).`);
+                    break;
+                }
+                if (stopLoss > 0 && -crossAutoNet >= stopLoss) {
+                    stopCrossAutobet(`Autobet stopped — Loss limit reached (${crossAutoNet}).`);
+                    break;
+                }
+                await sleep(650);
+            }
+        }
 
         function crossWeaponLabel(w, qty) {
             const base = w === 'rpg' ? 'RPG' : (w === 'remi' ? 'Remington' : 'MP5');
@@ -4939,6 +5313,7 @@
             for (let i = 0; i < CROSS_LANES.length; i++) {
                 const L = CROSS_LANES[i];
                 const isCleared = curLane >= L.lane && !(crashed && curLane === L.lane);
+                const isCurrent = curLane === L.lane && !crashed;
                 const isCrashedHere = crashed && curLane === L.lane;
                 const isNext = active && (curLane + 1 === L.lane);
                 const isUnlockStart = L.lane === 3; // 2.00x cashout unlock!
@@ -4946,56 +5321,67 @@
                 let laneCls = 'pc-lane';
                 if (isUnlockStart) laneCls += ' is-unlock-boundary';
                 if (isCleared) laneCls += ' is-cleared';
+                if (isCurrent) laneCls += ' is-current';
                 if (isCrashedHere) laneCls += ' is-crashed';
                 if (isNext) laneCls += ' is-next';
 
                 const clickAttr = isNext ? 'onclick="stepCrossLane()"' : '';
 
-                // Traffic car visual: ambient speeding cars on upcoming lanes, stopped car behind barrier on cleared, crash car on bust!
+                // Traffic car visual: ambient speeding cars on upcoming lanes, stopped car braking behind barrier on cleared, crash car on bust!
                 let carHtml = '';
                 if (isCrashedHere) {
-                    carHtml = `<div class="pc-car-wrap is-crash-car"><img src="pavo_car.png" alt="" class="pc-car-img"><div class="pc-car-headlights"></div></div>`;
+                    carHtml = `<div class="pc-car-wrap is-crash-car"><div class="pc-car-taillights"></div><img src="pavo_car.png" alt="" class="pc-car-img"><div class="pc-car-headlights"></div></div>`;
                 } else if (isCleared) {
-                    carHtml = `<div class="pc-barrier"></div><div class="pc-car-wrap is-stopped"><img src="pavo_car.png" alt="" class="pc-car-img"><div class="pc-car-headlights" style="opacity:0.45"></div></div>`;
+                    carHtml = `<div class="pc-barrier"></div><div class="pc-car-wrap is-stopped"><div class="pc-car-taillights" style="opacity:1"></div><img src="pavo_car.png" alt="" class="pc-car-img"><div class="pc-car-headlights" style="opacity:0.55"></div></div>`;
                 } else {
                     const dur = (1.65 + ((i * 0.43) % 1.45)).toFixed(2);
                     const delay = (-((i * 0.71) % 2.1)).toFixed(2);
-                    carHtml = `<div class="pc-car-wrap is-ambient" style="--dur:${dur}s;--delay:${delay}s"><img src="pavo_car.png" alt="" class="pc-car-img"><div class="pc-car-headlights"></div></div>`;
+                    carHtml = `<div class="pc-car-wrap is-ambient" style="--dur:${dur}s;--delay:${delay}s"><div class="pc-car-taillights" style="opacity:0.55"></div><img src="pavo_car.png" alt="" class="pc-car-img"><div class="pc-car-headlights"></div></div>`;
                 }
 
-                const manholeInner = isCleared
-                    ? `<svg class="w-7 h-7 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
-                    : (isCrashedHere
-                        ? `<svg class="w-7 h-7 text-red-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
-                        : `<span class="font-display font-bold text-xs ${L.lane === 11 ? 'text-amber-300' : (L.cashoutUnlocked ? 'text-white' : 'text-[#94A3B8]')}">${L.mult.toFixed(2)}x</span>`);
+                const manholeInner = isCrashedHere
+                    ? `<svg class="w-7 h-7 text-red-300 drop-shadow-[0_0_8px_rgba(239,68,68,0.9)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+                    : ((isCleared && !isCurrent)
+                        ? `<svg class="w-7 h-7 text-emerald-300 drop-shadow-[0_0_8px_rgba(16,185,129,0.9)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+                        : `<span class="pc-grate-slot is-short"></span><span class="pc-grate-slot"></span><span class="pc-grate-slot"></span><span class="pc-grate-slot"></span><span class="pc-grate-slot is-short"></span>`);
 
-                const badgeBg = L.lane === 11
-                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
-                    : (isCleared
-                        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
-                        : (L.cashoutUnlocked ? 'bg-black/75 border-emerald-400/35 text-white' : 'bg-black/70 border-white/10 text-[#94A3B8]'));
+                const pillTitleColor = isCleared
+                    ? 'text-[#071A10]'
+                    : (L.lane === 11 ? 'text-amber-300' : 'text-white');
+                const pillSubColor = isCleared
+                    ? 'text-[#064E3B]'
+                    : 'text-[#8B92A7]';
 
                 const unlockPill = isUnlockStart
-                    ? `<div class="absolute top-14 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-[9px] font-display font-bold text-emerald-300 tracking-wider z-10">CASHOUT 2X</div>`
+                    ? `<div class="absolute top-4 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded bg-black/80 border border-emerald-400/50 text-[9px] font-display font-bold text-emerald-300 tracking-widest z-10">CASHOUT 2X</div>`
                     : '';
 
-                html += `<div class="${laneCls}" ${clickAttr}>
+                const bgOffX = (i * 47) % 100;
+                const bgOffY = (i * 63) % 100;
+                html += `<div class="${laneCls}" style="background-position: center, ${bgOffX}% ${bgOffY}%" ${clickAttr}>
                     ${unlockPill}
                     ${carHtml}
                     <div class="pc-manhole">${manholeInner}</div>
-                    <div class="relative z-10 mt-3 px-2.5 py-1 rounded border text-center ${badgeBg}">
-                        <div class="font-display font-bold text-xs leading-none tabular-nums">${L.mult.toFixed(2)}x</div>
-                        <div class="text-[9px] text-[#94A3B8] mt-1 leading-none tabular-nums" title="Step survival: ${L.stepChance}% | Total chance to reach: ${L.cumChance}%">${L.cumChance.toFixed(1)}% odds</div>
+                    <div class="pc-mult-pill">
+                        <div class="font-display font-bold text-xs leading-none tabular-nums ${pillTitleColor}">${L.mult.toFixed(2)}x</div>
+                        <div class="text-[9px] font-semibold mt-1 leading-none tabular-nums ${pillSubColor}">${L.cumChance.toFixed(1)}% · s${L.stepChance.toFixed(0)}%</div>
                     </div>
-                    <div class="relative z-10 mt-1 text-[9px] font-mono text-[#64748B] tabular-nums">step ${L.stepChance.toFixed(0)}%</div>
                 </div>`;
             }
             mount.innerHTML = html;
 
-            // Position chicken cleanly on sidewalk (lane 0) or center of lane 1..11
-            const SIDEWALK_W = 168;
-            const LANE_W = 132;
-            const chickenX = curLane === 0 ? 48 : (SIDEWALK_W + (curLane - 1) * LANE_W + (LANE_W - 88) / 2);
+            // Update pedestrian traffic signal (green when safe, red when crashed)
+            const sigTop = document.getElementById('pc-sig-top');
+            const sigBot = document.getElementById('pc-sig-bot');
+            if (sigTop && sigBot) {
+                sigTop.className = crashed ? 'pc-signal-lamp' : 'pc-signal-lamp is-green';
+                sigBot.className = crashed ? 'pc-signal-lamp is-red' : 'pc-signal-lamp';
+            }
+
+            // Position chicken cleanly on sidewalk crosswalk (lane 0) or center of lane 1..11
+            const SIDEWALK_W = 192;
+            const LANE_W = 142;
+            const chickenX = curLane === 0 ? 78 : (SIDEWALK_W + (curLane - 1) * LANE_W + (LANE_W - 86) / 2);
             chicken.style.left = `${chickenX}px`;
             chicken.classList.toggle('is-crashed', crashed);
 
@@ -5014,11 +5400,11 @@
             const realBtn = document.getElementById('pc-mode-real');
             const funBtn = document.getElementById('pc-mode-fun');
             if (realBtn) realBtn.className = !isFun
-                ? 'py-1.5 px-2.5 rounded bg-[#222634] text-white text-xs font-semibold transition-colors'
-                : 'py-1.5 px-2.5 rounded text-[#7E859B] hover:text-white text-xs font-semibold transition-colors';
+                ? 'py-2 px-2 rounded bg-[#222634] text-white text-xs font-semibold transition-colors'
+                : 'py-2 px-2 rounded text-[#7E859B] hover:text-white text-xs font-semibold transition-colors';
             if (funBtn) funBtn.className = isFun
-                ? 'py-1.5 px-2.5 rounded bg-[#222634] text-emerald-400 text-xs font-semibold transition-colors'
-                : 'py-1.5 px-2.5 rounded text-[#7E859B] hover:text-white text-xs font-semibold transition-colors';
+                ? 'py-2 px-2 rounded bg-[#222634] text-emerald-400 text-xs font-semibold transition-colors'
+                : 'py-2 px-2 rounded text-[#7E859B] hover:text-white text-xs font-semibold transition-colors';
 
             const heading = document.getElementById('pc-wallet-heading');
             if (heading) heading.textContent = isFun ? 'Demo Balance (No Anacondas)' : 'Balance (No Anacondas)';
@@ -5055,6 +5441,8 @@
                 if (!active) {
                     if (!isFun && avail === 0) betInput.value = '0';
                     else if (parseInt(betInput.value || '0', 10) === 0 && avail > 0) betInput.value = '1';
+                } else if (parseInt(betInput.value || '0', 10) === 0) {
+                    betInput.value = String(crossGame.bet || 1);
                 }
             }
 
@@ -5311,14 +5699,22 @@
             }
         }
 
-        // 60fps Feather & Spark VFX Canvas for Pavo Cross
+        // 60fps Night Rain + Feather & Spark VFX Canvas for Pavo Cross
         (function initCrossFX() {
             const canvas = document.getElementById('pc-fx-canvas');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
             if (!ctx) return;
-            let w = 0, h = 0, raf = 0;
+            let w = 0, h = 0, raf = 0, visible = false;
             const parts = [];
+            const rain = Array.from({ length: 42 }, () => ({
+                x: Math.random() * 900,
+                y: Math.random() * 520,
+                len: 10 + Math.random() * 14,
+                vy: 9 + Math.random() * 6,
+                vx: -1.4,
+                alpha: 0.08 + Math.random() * 0.14
+            }));
 
             function resize() {
                 const r = canvas.getBoundingClientRect();
@@ -5330,6 +5726,14 @@
                 canvas.height = h * dpr;
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             }
+
+            if ('IntersectionObserver' in window) {
+                new IntersectionObserver((entries) => {
+                    visible = entries[0]?.isIntersecting ?? false;
+                    if (visible) { resize(); if (!raf) tick(); }
+                }, { threshold: 0.05 }).observe(canvas);
+            }
+            window.addEventListener('resize', resize, { passive: true });
 
             window.spawnCrossParticles = function(type) {
                 resize();
@@ -5343,7 +5747,7 @@
                 }
                 const isCrash = type === 'crash';
                 const isWin = type === 'cashout';
-                const n = isCrash ? 44 : (isWin ? 54 : 18);
+                const n = isCrash ? 48 : (isWin ? 54 : 20);
                 for (let i = 0; i < n; i++) {
                     const a = Math.random() * Math.PI * 2;
                     const sp = (isCrash ? 2.5 : 1.5) + Math.random() * (isCrash ? 5.2 : 3.4);
@@ -5366,12 +5770,31 @@
             };
 
             function tick() {
-                if (!parts.length) {
+                if (!visible && !parts.length) {
                     ctx.clearRect(0, 0, w, h);
                     raf = 0;
                     return;
                 }
+                if (!w || !h) resize();
                 ctx.clearRect(0, 0, w, h);
+
+                // Subtle night rain streaks
+                if (visible && w > 0) {
+                    ctx.lineWidth = 1;
+                    for (let i = 0; i < rain.length; i++) {
+                        const d = rain[i];
+                        d.x += d.vx;
+                        d.y += d.vy;
+                        if (d.y > h + 20) { d.y = -20; d.x = Math.random() * (w + 60); }
+                        if (d.x < -20) d.x = w + 20;
+                        ctx.strokeStyle = `rgba(186, 214, 255, ${d.alpha})`;
+                        ctx.beginPath();
+                        ctx.moveTo(d.x, d.y);
+                        ctx.lineTo(d.x + d.vx * 1.4, d.y + d.len);
+                        ctx.stroke();
+                    }
+                }
+
                 for (let i = parts.length - 1; i >= 0; i--) {
                     const p = parts[i];
                     p.life++;

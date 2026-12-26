@@ -11,6 +11,7 @@ const config = require('./config.json');
 const ticketCmd = require('./commands/ticket');
 const topupCmd = require('./commands/topup');
 const pvpDuelCmd = require('./commands/pvpDuel');
+const inviteTracker = require('./services/inviteTracker');
 const staffCmd = require('./commands/staff');
 const salesCmd = require('./commands/sales');
 const paymentCmd = require('./commands/payment');
@@ -57,6 +58,7 @@ const client = new Client({
     GatewayIntentBits.GuildModeration,       // Required for guildBanAdd / guildBanRemove critical security logs
     GatewayIntentBits.GuildWebhooks,         // Required for webhooksUpdate critical security logs
     GatewayIntentBits.GuildEmojisAndStickers,// Detect newly uploaded animated emojis for ticket buttons
+    GatewayIntentBits.GuildInvites,          // Required for real-time Invite Tracker (inviteCreate / inviteDelete)
     GatewayIntentBits.GuildVoiceStates,      // Required for Pavo Voice 24/7, Temp VC, Voice XP & Listeners
     GatewayIntentBits.GuildMessages,         // Required to fetch ticket messages
     GatewayIntentBits.MessageContent         // Required to read message content for transcripts & voice commands
@@ -88,6 +90,7 @@ registerCommand(ticketCmd);
 registerCommand(ticketCmd.vouchCommand);
 registerCommand(topupCmd);
 registerCommand(pvpDuelCmd);
+registerCommand(inviteTracker.invitesCommand);
 registerCommand(staffCmd);
 registerCommand(salesCmd);
 registerCommand(paymentCmd);
@@ -227,6 +230,16 @@ client.once('ready', async () => {
     console.error('❌ Failed to initialize support ticket panel:', panelErr);
   }
 
+  // Initialize Real-Time Invite Tracker & Invite Rewards panel
+  try {
+    for (const guild of client.guilds.cache.values()) {
+      await inviteTracker.initGuildInvites(guild);
+    }
+    await inviteTracker.sendInviteRewardsPanel(client);
+  } catch (invErr) {
+    console.error('❌ Failed to initialize Invite Tracker:', invErr);
+  }
+
   // Send or update applications panel if configured
   try {
     await applicationsCmd.sendOrUpdateApplicationPanel(client, config);
@@ -342,17 +355,31 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
   }
 });
 
+// Real-time Invite Cache Sync
+client.on('inviteCreate', async invite => {
+  try { await inviteTracker.handleInviteCreate(invite); } catch (e) { console.error('[INVITE_CREATE ERROR]', e.message); }
+});
+client.on('inviteDelete', async invite => {
+  try { await inviteTracker.handleInviteDelete(invite); } catch (e) { console.error('[INVITE_DELETE ERROR]', e.message); }
+});
+
 // Real-time Event: Member left the server
 client.on('guildMemberRemove', async member => {
   try {
     console.log(`⚡ [EVENT] Member left server: ${member.user.tag} (${member.id})`);
+    await inviteTracker.handleMemberLeave(member);
   } catch (err) {
     console.error('[GUILD_MEMBER_REMOVE ERROR]', err);
   }
 });
 
-// Real-time Event: Member joined the server (Welcome system)
+// Real-time Event: Member joined the server (Welcome system + Invite Tracker)
 client.on('guildMemberAdd', async member => {
+  try {
+    await inviteTracker.handleMemberJoin(member);
+  } catch (invJoinErr) {
+    console.error('[INVITE_JOIN ERROR]', invJoinErr);
+  }
   try {
     const welcomeChannelId = config.welcomeChannelId;
     if (!welcomeChannelId) return;
@@ -556,6 +583,15 @@ client.on('interactionCreate', async interaction => {
           await interaction.reply(errMsg).catch(() => { });
         }
       }
+    } else if (customId.startsWith('invrew_')) {
+      try {
+        await inviteTracker.handleButton(interaction, config);
+      } catch (err) {
+        console.error(`Error handling Invite Rewards button interaction:`, err);
+        const errMsg = { content: `❌ Error: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
+      }
     } else if (customId.startsWith('pvpduel_')) {
       try {
         await pvpDuelCmd.handleButton(interaction);
@@ -716,6 +752,15 @@ client.on('interactionCreate', async interaction => {
         } else {
           await interaction.reply(errMsg).catch(() => { });
         }
+      }
+    } else if (interaction.customId.startsWith('invrew_')) {
+      try {
+        await inviteTracker.handleSelectMenu(interaction, config);
+      } catch (err) {
+        console.error(`Error handling Invite Rewards select interaction:`, err);
+        const errMsg = { content: `❌ Error: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
       }
     } else if (interaction.customId.startsWith('pvpduel_')) {
       try {

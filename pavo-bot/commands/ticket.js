@@ -1131,7 +1131,11 @@ module.exports = {
       );
 
       const firstOld = oldPanels.first();
-      const hasCurrentBanner = firstOld && Array.from(firstOld.attachments?.values() || []).some(a => a.name === 'pavo_tower_banner.gif');
+      const rawOldComponents = firstOld ? JSON.stringify((firstOld.components || []).map(c => (c.toJSON ? c.toJSON() : c))) : '';
+      const hasCurrentBanner = Boolean(firstOld) && (
+        Array.from(firstOld.attachments?.values() || []).some(a => a.name === 'pavo_tower_banner.gif') ||
+        rawOldComponents.includes('pavo_tower_banner.gif')
+      );
       if (!options.forceRefresh && oldPanels.size > 0 && hasCurrentBanner) {
         console.log(`✅ Website Top-Up panel already exists in #${channel.name} — skipping repost.`);
         return firstOld;

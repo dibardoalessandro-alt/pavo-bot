@@ -649,6 +649,93 @@ function buildPavoScriptPanelPayload(config) {
   return payload;
 }
 
+function buildTopupPanelPayload(config) {
+  const accent = 0x7c3aed;
+  const bannerPath = path.join(__dirname, '..', 'assets', 'pavo_script_banner_v2.gif');
+  const hasBanner = fs.existsSync(bannerPath);
+
+  const anaEm = textEmoji('pavo_anaconda', '🔫');
+  const rpgEm = textEmoji('pavo_rpg', '🚀');
+  const anaBtnEmoji = btnEmoji('pavo_anaconda', '🔫');
+  const rpgBtnEmoji = btnEmoji('pavo_rpg', '🚀');
+  const withdrawBtnEmoji = btnEmojiKeywords(['pavo_claim', 'claim', 'vouch', 'money'], '📤');
+
+  const container = new ContainerBuilder().setAccentColor(accent);
+
+  if (hasBanner) {
+    container.addMediaGalleryComponents(
+      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://pavo_script_banner_v2.gif'))
+    );
+  }
+
+  container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent(
+      `### Top Up on Website — Pavo Tower\n` +
+      `-# Deposit Anacondas or RPGs in-game to play Pavo Tower on https://pavoservice.xyz/`
+    )
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const btnAna = new ButtonBuilder()
+    .setCustomId('ticket_topup_btn:anaconda')
+    .setLabel('Top Up Anaconda')
+    .setStyle(ButtonStyle.Primary);
+  if (anaBtnEmoji) btnAna.setEmoji(anaBtnEmoji);
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          `**${anaEm} Top Up Anaconda**  \`DEPOSIT\`\n` +
+          `> Open a ticket, choose how many Anacondas to deposit, and hand them to staff in-game to credit your website balance.`
+        )
+      )
+      .setButtonAccessory(btnAna)
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const btnRpg = new ButtonBuilder()
+    .setCustomId('ticket_topup_btn:rpg')
+    .setLabel('Top Up RPG')
+    .setStyle(ButtonStyle.Secondary);
+  if (rpgBtnEmoji) btnRpg.setEmoji(rpgBtnEmoji);
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          `**${rpgEm} Top Up RPG**  \`DEPOSIT\`\n` +
+          `> Open a ticket, choose how many RPGs to deposit, and hand them to staff in-game to credit your website balance.`
+        )
+      )
+      .setButtonAccessory(btnRpg)
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const btnWithdraw = new ButtonBuilder()
+    .setCustomId('ticket_topup_btn:withdraw')
+    .setLabel('Withdraw Winnings')
+    .setStyle(ButtonStyle.Success);
+  if (withdrawBtnEmoji) btnWithdraw.setEmoji(withdrawBtnEmoji);
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          `**Withdraw Winnings**  \`CASHOUT\`\n` +
+          `> Won Anacondas or RPGs on **Pavo Tower**? Open a ticket to receive your weapons in-game.`
+        )
+      )
+      .setButtonAccessory(btnWithdraw)
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(false).setSpacing(SeparatorSpacingSize.Small));
+  container.addTextDisplayComponents(
+    new TextDisplayBuilder().setContent('-# Pavo Service • Log in with Discord on pavoservice.xyz after staff credits your balance')
+  );
+
+  const payload = { components: [container], flags: MessageFlags.IsComponentsV2 };
+  if (hasBanner) payload.files = [new AttachmentBuilder(bannerPath, { name: 'pavo_script_banner_v2.gif' })];
+  return payload;
+}
+
 // Lazy-loaded to avoid a circular require between ticket.js and applications.js
 function getApplications() {
   return require('./applications');
@@ -1026,6 +1113,40 @@ module.exports = {
     }
   },
 
+  // Setup the Website Top-Up panel in channel 1586199437485805690 (idempotent)
+  async sendTopupPanel(client, config, options = {}) {
+    const channelId = config.topupPanel?.channelId || '1586199437485805690';
+    const channel = await client.channels.fetch(channelId).catch(() => null);
+    if (!channel) {
+      console.warn(`⚠️ Top-Up panel channel ${channelId} not found.`);
+      return;
+    }
+
+    try {
+      await ensureCustomPanelEmojis(channel.guild);
+      const messages = await channel.messages.fetch({ limit: 30 });
+      const oldPanels = messages.filter(msg =>
+        msg.author.id === client.user.id &&
+        (msg.components || []).some(c => JSON.stringify(c.toJSON ? c.toJSON() : c).includes('ticket_topup_btn:'))
+      );
+
+      if (!options.forceRefresh && oldPanels.size > 0) {
+        console.log(`✅ Website Top-Up panel already exists in #${channel.name} — skipping repost.`);
+        return oldPanels.first();
+      }
+
+      for (const old of oldPanels.values()) {
+        await old.delete().catch(() => {});
+      }
+
+      const payload = buildTopupPanelPayload(config);
+      await channel.send(payload);
+      console.log('🆕 Created Website Top-Up panel in channel: ' + channel.name);
+    } catch (err) {
+      console.error('Error during Top-Up panel initialization:', err);
+    }
+  },
+
   // Ensure every existing ticket channel (any category/type) has the Vouch button on its welcome message
   async ensureVouchButtonInExistingTickets(client, config) {
     try {
@@ -1042,6 +1163,7 @@ module.exports = {
         '1571585376815030272',
         '1571585519270498429',
         '1584209726525280286',
+        '1586199178831339571',
         '1571586158452932729',
         '1571944513335857283',
         '1571597907537297499',
@@ -1245,6 +1367,68 @@ module.exports = {
 
     const staffRoleName = getStaffRoleName(member, config);
     const isStaff = staffRoleName !== null;
+
+    // BUTTON: Website Top-Up (Anaconda / RPG / Withdraw) -> Modal
+    if (customId.startsWith('ticket_topup_btn:')) {
+      if (await hasActiveTicket(interaction.guild, interaction.user.id)) {
+        return interaction.reply({
+          content: '❌ You already have an open ticket. Please use your existing ticket before opening another one.',
+          ephemeral: true
+        });
+      }
+      const mode = customId.slice('ticket_topup_btn:'.length);
+      if (mode === 'anaconda' || mode === 'rpg') {
+        const label = mode === 'anaconda' ? 'Anacondas' : 'RPGs';
+        const modal = new ModalBuilder()
+          .setCustomId(`ticket_topup_modal:${mode}`)
+          .setTitle(`Top Up ${label} on Website`);
+
+        const qtyInput = new TextInputBuilder()
+          .setCustomId('topup_qty')
+          .setLabel(`How many ${label} do you want to deposit?`)
+          .setStyle(TextInputStyle.Short)
+          .setPlaceholder(mode === 'anaconda' ? 'e.g. 2' : 'e.g. 5')
+          .setRequired(true);
+
+        const rbxInput = new TextInputBuilder()
+          .setCustomId('topup_roblox')
+          .setLabel('Your Roblox Username')
+          .setStyle(TextInputStyle.Short)
+          .setPlaceholder('Enter your Roblox username for in-game drop')
+          .setRequired(true);
+
+        modal.addComponents(
+          new ActionRowBuilder().addComponents(qtyInput),
+          new ActionRowBuilder().addComponents(rbxInput)
+        );
+        return interaction.showModal(modal);
+      }
+      if (mode === 'withdraw') {
+        const modal = new ModalBuilder()
+          .setCustomId('ticket_topup_modal:withdraw')
+          .setTitle('Withdraw Website Winnings');
+
+        const detailInput = new TextInputBuilder()
+          .setCustomId('topup_qty')
+          .setLabel('Weapon & Quantity to Withdraw')
+          .setStyle(TextInputStyle.Short)
+          .setPlaceholder('e.g. 2 Anacondas or 5 RPGs')
+          .setRequired(true);
+
+        const rbxInput = new TextInputBuilder()
+          .setCustomId('topup_roblox')
+          .setLabel('Your Roblox Username')
+          .setStyle(TextInputStyle.Short)
+          .setPlaceholder('Enter your Roblox username')
+          .setRequired(true);
+
+        modal.addComponents(
+          new ActionRowBuilder().addComponents(detailInput),
+          new ActionRowBuilder().addComponents(rbxInput)
+        );
+        return interaction.showModal(modal);
+      }
+    }
 
     // BUTTON: Money Drop — Buy Money Drop -> Modal
     if (customId === 'ticket_md_buy') {
@@ -1840,8 +2024,75 @@ module.exports = {
   async handleModal(interaction, config) {
     const customId = interaction.customId;
 
+    // -1. WEBSITE TOP-UP / WITHDRAW MODALS
+    if (customId.startsWith('ticket_topup_modal:')) {
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        const mode = customId.slice('ticket_topup_modal:'.length);
+        const rawQty = interaction.fields.getTextInputValue('topup_qty').trim();
+        const rbxUser = interaction.fields.getTextInputValue('topup_roblox').trim();
+        const categoryId = config.topupPanel?.categoryId || '1586199178831339571';
+
+        if (mode === 'anaconda' || mode === 'rpg') {
+          const qtyNum = parseInt(rawQty.replace(/[^0-9]/g, ''), 10);
+          if (!Number.isFinite(qtyNum) || qtyNum < 1 || qtyNum > 10000) {
+            return interaction.editReply({ content: '❌ Please enter a valid positive number (e.g. 1, 2, 5).' });
+          }
+          const wName = mode === 'anaconda' ? 'Anaconda' : 'RPG';
+          const wPlural = qtyNum === 1 ? wName : `${wName}s`;
+          const fields = [
+            { name: '🔫 Weapon', value: wName, inline: true },
+            { name: '📦 Quantity', value: `**${qtyNum}x ${wPlural}**`, inline: true },
+            { name: '🎮 Roblox Username', value: rbxUser, inline: true },
+            { name: '⚡ Staff Command', value: `\`/topup add user:@${interaction.user.username} weapon:${wName} amount:${qtyNum}\``, inline: false }
+          ];
+          const ticketChannel = await createTicketChannel(
+            interaction,
+            config,
+            `Website Top-Up (${qtyNum}x ${wPlural})`,
+            `topup-${qtyNum}-${mode}`,
+            fields,
+            {
+              kind: 'purchase',
+              categoryId,
+              customChannelName: `topup-${qtyNum}-${mode}-${interaction.user.username}`,
+              customTitle: `🎰 Website Top-Up — ${qtyNum}x ${wPlural}`,
+              customDescription: `Welcome <@${interaction.user.id}>!\n\nA staff member will meet you in-game to collect **${qtyNum}x ${wPlural}** and credit your balance on **pavoservice.xyz** using \`/topup add\`.`,
+              footerText: 'Pavo Service • Pavo Tower Top-Up'
+            }
+          );
+          return interaction.editReply({ content: `✅ Top-Up ticket created: <#${ticketChannel.id}>` });
+        } else {
+          const fields = [
+            { name: '📤 Withdraw Request', value: rawQty, inline: true },
+            { name: '🎮 Roblox Username', value: rbxUser, inline: true },
+            { name: '⚡ Staff Command', value: `Use \`/topup balance\` & \`/topup remove\` after delivering in-game.`, inline: false }
+          ];
+          const ticketChannel = await createTicketChannel(
+            interaction,
+            config,
+            `Website Withdraw (${rawQty})`,
+            'withdraw',
+            fields,
+            {
+              kind: 'purchase',
+              categoryId,
+              customChannelName: `withdraw-${interaction.user.username}`,
+              customTitle: `📤 Pavo Tower — Withdraw Winnings`,
+              customDescription: `Welcome <@${interaction.user.id}>!\n\nStaff will verify your website balance and deliver **${rawQty}** to **${rbxUser}** in-game.`,
+              footerText: 'Pavo Service • Pavo Tower Withdraw'
+            }
+          );
+          return interaction.editReply({ content: `✅ Withdraw ticket created: <#${ticketChannel.id}>` });
+        }
+      } catch (err) {
+        console.error('Error creating Top-Up ticket:', err);
+        return interaction.editReply({ content: `❌ Failed to create ticket: ${err.message}` });
+      }
+    }
+
     // 0. MONEY DROP MODALS (Buy Money Drop & Claim Website Money Drop)
-    if (customId === 'ticket_md_buy_modal') {
+    else if (customId === 'ticket_md_buy_modal') {
       await interaction.deferReply({ ephemeral: true });
       try {
         const rawAmount = interaction.fields.getTextInputValue('md_amount').trim();

@@ -76,6 +76,10 @@
     "channelId": "1586121853318074519",
     "categoryId": "1571585519270498429"
   },
+  "topupPanel": {
+    "channelId": "1586199437485805690",
+    "categoryId": "1586199178831339571"
+  },
   "purchaseTickets": {
     "panelChannelId": "1532385731513815170",
     "showSupportCategories": true,

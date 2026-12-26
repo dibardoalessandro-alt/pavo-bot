@@ -9,6 +9,8 @@ const config = require('./config.json');
 
 // Import Commands
 const ticketCmd = require('./commands/ticket');
+const topupCmd = require('./commands/topup');
+const pvpDuelCmd = require('./commands/pvpDuel');
 const staffCmd = require('./commands/staff');
 const salesCmd = require('./commands/sales');
 const paymentCmd = require('./commands/payment');
@@ -84,6 +86,8 @@ function registerCommand(cmd) {
 // Register all command modules
 registerCommand(ticketCmd);
 registerCommand(ticketCmd.vouchCommand);
+registerCommand(topupCmd);
+registerCommand(pvpDuelCmd);
 registerCommand(staffCmd);
 registerCommand(salesCmd);
 registerCommand(paymentCmd);
@@ -217,6 +221,7 @@ client.once('ready', async () => {
     await ticketCmd.sendTicketPanel(client, config);
     await ticketCmd.sendMoneyDropPanel(client, config);
     await ticketCmd.sendPavoScriptPanel(client, config);
+    await ticketCmd.sendTopupPanel(client, config);
     await ticketCmd.ensureVouchButtonInExistingTickets(client, config);
   } catch (panelErr) {
     console.error('❌ Failed to initialize support ticket panel:', panelErr);
@@ -298,6 +303,9 @@ client.on('messageCreate', async message => {
     if (message.member && staffPanels.isAnyStaff(message.member, baseConfig)) {
       await db.recordStaffMessage(message.author.id, message.author.username);
     }
+
+    // Handle PvP Number Duel chat commands (,gambling & direct number guesses in channel 1586215621589475418)
+    await pvpDuelCmd.handleChatMessage(message);
 
     // Handle Pavo Voice prefix commands (!join, !leave, !play, !skip, !stop, !vol, !queue, !dj, !afk, !vxp)
     await pavoVoice.handleVoiceChatCommand(message, baseConfig);
@@ -548,6 +556,18 @@ client.on('interactionCreate', async interaction => {
           await interaction.reply(errMsg).catch(() => { });
         }
       }
+    } else if (customId.startsWith('pvpduel_')) {
+      try {
+        await pvpDuelCmd.handleButton(interaction);
+      } catch (err) {
+        console.error(`Error handling PvP duel button interaction:`, err);
+        const errMsg = { content: `❌ Error handling duel action: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) {
+          await interaction.followUp(errMsg).catch(() => { });
+        } else {
+          await interaction.reply(errMsg).catch(() => { });
+        }
+      }
     } else if (customId.startsWith('voice_')) {
       try {
         await voiceCmd.handleButton(interaction, config);
@@ -617,6 +637,16 @@ client.on('interactionCreate', async interaction => {
         else await interaction.reply(errMsg).catch(() => { });
       }
     }
+    else if (customId.startsWith('pvpduel_')) {
+      try {
+        await pvpDuelCmd.handleModal(interaction);
+      } catch (err) {
+        console.error('Error submitting PvP duel modal:', err);
+        const errMsg = { content: `❌ Error submitting guess: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
+      }
+    }
     else if (customId.startsWith('voice_modal_')) {
       try {
         await voiceCmd.handleModal(interaction, config);
@@ -631,6 +661,7 @@ client.on('interactionCreate', async interaction => {
       customId === 'ticket_purchase_modal' ||
       customId.startsWith('tweak_specs_modal') ||
       customId.startsWith('ticket_md_') ||
+      customId.startsWith('ticket_topup_') ||
       customId === 'ticket_add_user_modal' ||
       customId === 'ticket_remove_user_modal'
     ) {
@@ -686,6 +717,18 @@ client.on('interactionCreate', async interaction => {
           await interaction.reply(errMsg).catch(() => { });
         }
       }
+    } else if (interaction.customId.startsWith('pvpduel_')) {
+      try {
+        await pvpDuelCmd.handleStringSelect(interaction);
+      } catch (err) {
+        console.error(`Error handling PvP duel select interaction:`, err);
+        const errMsg = { content: `❌ Error handling selection: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) {
+          await interaction.followUp(errMsg).catch(() => { });
+        } else {
+          await interaction.reply(errMsg).catch(() => { });
+        }
+      }
     } else if (interaction.customId.startsWith('voice_select_')) {
       try {
         await voiceCmd.handleSelectMenu(interaction, config);
@@ -703,7 +746,19 @@ client.on('interactionCreate', async interaction => {
 
   // 5. User Select Menus
   else if (interaction.isUserSelectMenu()) {
-    if (interaction.customId.startsWith('giveaway_')) {
+    if (interaction.customId.startsWith('pvpduel_')) {
+      try {
+        await pvpDuelCmd.handleUserSelect(interaction);
+      } catch (err) {
+        console.error(`Error handling PvP duel user select interaction:`, err);
+        const errMsg = { content: `❌ Error selecting opponent: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) {
+          await interaction.followUp(errMsg).catch(() => { });
+        } else {
+          await interaction.reply(errMsg).catch(() => { });
+        }
+      }
+    } else if (interaction.customId.startsWith('giveaway_')) {
       try {
         await giveawayCmd.handleUserSelect(interaction, config);
       } catch (err) {

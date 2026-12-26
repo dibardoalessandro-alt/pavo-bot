@@ -2,6 +2,13 @@ const http = require('http');
 const crypto = require('crypto');
 const db = require('./database');
 const pavoTweakKey = require('./commands/pavoTweakKey');
+const weaponWallet = require('./services/weaponWallet');
+
+const TOWER_ROWS = 9;
+const TOWER_COLS = 4;
+const TOWER_MIN_CASHOUT_ROW = 4;
+// Multiplier by cleared rows (1..9). Rows 1-3 are locked (must reach Row 4 to cash out and win!).
+const TOWER_MULTIPLIERS = [0, 0, 0, 0, 2, 3, 4, 5, 7, 10];
 
 /**
  * Pavo OAuth2 & Verification Web Server
@@ -14,6 +21,33 @@ class OAuthServer {
     this.giveawayHandler = null; // Will be attached by giveaway module
     this.botStatus = { loginState: 'init', loginError: null, lastError: null, readyAt: null };
     this.tweakDiscordSessions = new Map(); // state -> { hwid, status, result, createdAt }
+    this.towerGames = new Map(); // discordId -> active server-side tower game
+  }
+
+  sanitizeTowerGame(game, revealAll = false) {
+    if (!game) return null;
+    const canCashout = game.status === 'active' && game.currentRow >= TOWER_MIN_CASHOUT_ROW;
+    const curMult = TOWER_MULTIPLIERS[game.currentRow] || 0;
+    const nextRow = Math.min(TOWER_ROWS, game.currentRow + 1);
+    const nextMult = TOWER_MULTIPLIERS[nextRow] || 0;
+    return {
+      id: game.id,
+      weapon: game.weapon,
+      bet: game.bet,
+      rows: TOWER_ROWS,
+      cols: TOWER_COLS,
+      minCashoutRow: TOWER_MIN_CASHOUT_ROW,
+      currentRow: game.currentRow,
+      status: game.status,
+      picks: game.picks, // array of { row, col, safe }
+      canCashout,
+      multiplier: curMult,
+      payout: canCashout ? game.bet * curMult : (game.payout || 0),
+      nextMultiplier: nextMult,
+      nextPayout: game.bet * nextMult,
+      // Only reveal bomb positions once the game is finished (won or lost)
+      bombs: (revealAll || game.status !== 'active') ? game.bombs : null
+    };
   }
 
   signTweakResponse(valid, keyOrUser, hwid, expires, ts) {
@@ -353,6 +387,183 @@ class OAuthServer {
       }
 
       // 5.25 Store Session Verification & Logout (HttpOnly cookie — never stored in localStorage)
+      if (pathname === '/api/tower/state' || pathname === '/api/tower/start' || pathname === '/api/tower/pick' || pathname === '/api/tower/cashout') {
+        const allowedOrigin = this.applyStoreCors(req, res, 'GET, POST, OPTIONS');
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204);
+          return res.end();
+        }
+        const cookies = this.parseCookies(req);
+        const session = this.verifyStoreSessionToken(cookies.pavo_store_session);
+
+        if (pathname === '/api/tower/state' && req.method === 'GET') {
+          if (!session) {
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            return res.end(JSON.stringify({
+              ok: true,
+              authenticated: false,
+              wallet: { anaconda: 0, rpg: 0 },
+              minCashoutRow: TOWER_MIN_CASHOUT_ROW,
+              multipliers: TOWER_MULTIPLIERS,
+              game: null
+            }));
+          }
+          const wallet = await weaponWallet.getBalance(session.id);
+          const active = this.towerGames.get(session.id) || null;
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({
+            ok: true,
+            authenticated: true,
+            discordId: session.id,
+            username: session.username,
+            wallet,
+            minCashoutRow: TOWER_MIN_CASHOUT_ROW,
+            multipliers: TOWER_MULTIPLIERS,
+            game: this.sanitizeTowerGame(active, false)
+          }));
+        }
+
+        if (req.method === 'POST') {
+          if (!allowedOrigin) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: 'Forbidden origin' }));
+          }
+          if (!session) {
+            res.writeHead(401, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: 'Please log in with Discord first.' }));
+          }
+          let raw = '';
+          let aborted = false;
+          req.on('data', chunk => {
+            if (aborted) return;
+            raw += chunk;
+            if (raw.length > 2048) {
+              aborted = true;
+              res.writeHead(413, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ ok: false, error: 'Payload too large' }));
+              req.destroy();
+            }
+          });
+          req.on('end', async () => {
+            if (aborted) return;
+            try {
+              const body = JSON.parse(raw || '{}');
+
+              if (pathname === '/api/tower/start') {
+                const existing = this.towerGames.get(session.id);
+                if (existing && existing.status === 'active') {
+                  const wallet = await weaponWallet.getBalance(session.id);
+                  res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                  return res.end(JSON.stringify({ ok: true, wallet, game: this.sanitizeTowerGame(existing, false) }));
+                }
+                const weapon = weaponWallet.normalizeWeapon(body.weapon);
+                const bet = Math.floor(Number(body.bet));
+                if (!weapon) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Choose Anaconda or RPG.' }));
+                }
+                if (!Number.isFinite(bet) || bet < 1 || bet > 1000) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Bet must be a whole number (min 1).' }));
+                }
+                let wallet;
+                try {
+                  wallet = await weaponWallet.adjustBalance(session.id, weapon, -bet);
+                } catch (balErr) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: balErr.message }));
+                }
+                // Generate 9 server-side cryptographically random bomb columns (1 bomb, 3 safe tiles per row)
+                const bombs = [];
+                for (let r = 0; r < TOWER_ROWS; r++) {
+                  bombs.push(crypto.randomInt(0, TOWER_COLS));
+                }
+                const game = {
+                  id: crypto.randomBytes(8).toString('hex'),
+                  weapon,
+                  bet,
+                  bombs,
+                  currentRow: 0,
+                  picks: [],
+                  status: 'active',
+                  payout: 0,
+                  createdAt: Date.now()
+                };
+                this.towerGames.set(session.id, game);
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                return res.end(JSON.stringify({ ok: true, wallet, game: this.sanitizeTowerGame(game, false) }));
+              }
+
+              if (pathname === '/api/tower/pick') {
+                const game = this.towerGames.get(session.id);
+                if (!game || game.status !== 'active') {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'No active game. Start a new game first.' }));
+                }
+                const col = body.random === true ? crypto.randomInt(0, TOWER_COLS) : Math.floor(Number(body.col));
+                if (!Number.isFinite(col) || col < 0 || col >= TOWER_COLS) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Invalid tile selection.' }));
+                }
+                const rowIdx = game.currentRow;
+                const isBomb = (col === game.bombs[rowIdx]);
+                game.picks.push({ row: rowIdx, col, safe: !isBomb });
+
+                if (isBomb) {
+                  game.status = 'lost';
+                  game.payout = 0;
+                  this.towerGames.delete(session.id);
+                  const wallet = await weaponWallet.getBalance(session.id);
+                  res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                  return res.end(JSON.stringify({ ok: true, outcome: 'bomb', col, wallet, game: this.sanitizeTowerGame(game, true) }));
+                }
+
+                game.currentRow = rowIdx + 1;
+                if (game.currentRow >= TOWER_ROWS) {
+                  // Reached the top row (Row 9) -> auto cashout!
+                  const payout = game.bet * (TOWER_MULTIPLIERS[TOWER_ROWS] || 10);
+                  game.status = 'won';
+                  game.payout = payout;
+                  this.towerGames.delete(session.id);
+                  const wallet = await weaponWallet.adjustBalance(session.id, game.weapon, payout);
+                  res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                  return res.end(JSON.stringify({ ok: true, outcome: 'jackpot', col, payout, wallet, game: this.sanitizeTowerGame(game, true) }));
+                }
+
+                const wallet = await weaponWallet.getBalance(session.id);
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                return res.end(JSON.stringify({ ok: true, outcome: 'safe', col, wallet, game: this.sanitizeTowerGame(game, false) }));
+              }
+
+              if (pathname === '/api/tower/cashout') {
+                const game = this.towerGames.get(session.id);
+                if (!game || game.status !== 'active') {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'No active game to cash out.' }));
+                }
+                if (game.currentRow < TOWER_MIN_CASHOUT_ROW) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: `You must reach at least Row ${TOWER_MIN_CASHOUT_ROW} to cash out and win!` }));
+                }
+                const mult = TOWER_MULTIPLIERS[game.currentRow] || 2;
+                const payout = game.bet * mult;
+                game.status = 'won';
+                game.payout = payout;
+                this.towerGames.delete(session.id);
+                const wallet = await weaponWallet.adjustBalance(session.id, game.weapon, payout);
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                return res.end(JSON.stringify({ ok: true, payout, wallet, game: this.sanitizeTowerGame(game, true) }));
+              }
+            } catch {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              return res.end(JSON.stringify({ ok: false, error: 'Invalid JSON body' }));
+            }
+          });
+          return;
+        }
+      }
+
+      // 5.25 Store Session Verification & Logout (HttpOnly cookie — never stored in localStorage)
       if (pathname === '/api/store/session') {
         this.applyStoreCors(req, res, 'GET, OPTIONS');
         if (req.method === 'OPTIONS') {
@@ -387,7 +598,7 @@ class OAuthServer {
             res.writeHead(403, { 'Content-Type': 'application/json' });
             return res.end(JSON.stringify({ ok: false, error: 'Forbidden origin' }));
           }
-          res.setHeader('Set-Cookie', 'pavo_store_session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0');
+          res.setHeader('Set-Cookie', 'pavo_store_session=; Domain=.pavoservice.xyz; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0');
           res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
           return res.end(JSON.stringify({ ok: true }));
         }
@@ -629,7 +840,8 @@ class OAuthServer {
           delete safeResult.ownerToken;
           if (isWeb && safeResult.discordId) {
             const sessionCookie = this.signStoreSessionToken(safeResult.discordId, safeResult.username || 'DiscordUser');
-            res.setHeader('Set-Cookie', `pavo_store_session=${encodeURIComponent(sessionCookie)}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=604800`);
+            const cookieDomain = String(req.headers.host || '').toLowerCase().endsWith('pavoservice.xyz') ? ' Domain=.pavoservice.xyz;' : '';
+            res.setHeader('Set-Cookie', `pavo_store_session=${encodeURIComponent(sessionCookie)};${cookieDomain} HttpOnly; Secure; SameSite=None; Path=/; Max-Age=604800`);
           }
           res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
           return res.end(JSON.stringify({ status: 'done', ...safeResult }));

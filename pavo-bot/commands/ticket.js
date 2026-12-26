@@ -645,13 +645,13 @@ function buildPavoScriptPanelPayload(config) {
   );
 
   const payload = { components: [container], flags: MessageFlags.IsComponentsV2 };
-  if (hasBanner) payload.files = [new AttachmentBuilder(bannerPath, { name: 'pavo_script_banner_v2.gif' })];
+  if (hasBanner) payload.files = [new AttachmentBuilder(bannerPath, { name: 'pavo_tower_banner.gif' })];
   return payload;
 }
 
 function buildTopupPanelPayload(config) {
   const accent = 0x7c3aed;
-  const bannerPath = path.join(__dirname, '..', 'assets', 'pavo_script_banner_v2.gif');
+  const bannerPath = path.join(__dirname, '..', 'assets', 'pavo_tower_banner.gif');
   const hasBanner = fs.existsSync(bannerPath);
 
   const anaEm = textEmoji('pavo_anaconda', '🔫');
@@ -664,7 +664,7 @@ function buildTopupPanelPayload(config) {
 
   if (hasBanner) {
     container.addMediaGalleryComponents(
-      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://pavo_script_banner_v2.gif'))
+      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://pavo_tower_banner.gif'))
     );
   }
 
@@ -732,7 +732,7 @@ function buildTopupPanelPayload(config) {
   );
 
   const payload = { components: [container], flags: MessageFlags.IsComponentsV2 };
-  if (hasBanner) payload.files = [new AttachmentBuilder(bannerPath, { name: 'pavo_script_banner_v2.gif' })];
+  if (hasBanner) payload.files = [new AttachmentBuilder(bannerPath, { name: 'pavo_tower_banner.gif' })];
   return payload;
 }
 

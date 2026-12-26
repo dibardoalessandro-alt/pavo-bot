@@ -31,12 +31,14 @@ const REWARD_TIERS = [
   { id: 'tier_10', cost: 10, name: '2 RPGs',                  emojiKey: 'pavo_rpg',      fallback: '🚀' },
   { id: 'tier_20', cost: 20, name: '1M Money Drop',           emojiKey: 'pavo_money',    fallback: '💵' },
   { id: 'tier_25', cost: 25, name: '1 Anaconda',              emojiKey: 'pavo_anaconda', fallback: '🔫' },
+  { id: 'tier_30', cost: 30, name: 'Mystery Surprise',        emojiKey: 'pavo_surprise', fallback: '❓' },
 ];
 
 const CUSTOM_REWARD_EMOJIS = [
-  { name: 'pavo_gift',  file: 'pavo_gift.gif' },
-  { name: 'pavo_gun',   file: 'pavo_gun.gif' },
-  { name: 'pavo_money', file: 'pavo_money.gif' },
+  { name: 'pavo_gift',     file: 'pavo_gift.gif' },
+  { name: 'pavo_gun',      file: 'pavo_gun.gif' },
+  { name: 'pavo_money',    file: 'pavo_money.gif' },
+  { name: 'pavo_surprise', file: 'pavo_surprise.gif' },
 ];
 
 // Live guild invite cache: guildId -> Map(code -> { uses, inviterId })
@@ -218,9 +220,13 @@ async function sendInviteRewardsPanel(client, options = {}) {
       (m.components || []).some(c => JSON.stringify(c.toJSON ? c.toJSON() : c).includes('invrew_check'))
     );
 
-    if (!options.forceRefresh && existing.size > 0) {
+    const firstExisting = existing.first();
+    const existingRaw = firstExisting ? JSON.stringify((firstExisting.components || []).map(c => (c.toJSON ? c.toJSON() : c))) : '';
+    const has30Tier = existingRaw.includes('30 Invites');
+
+    if (!options.forceRefresh && existing.size > 0 && has30Tier) {
       console.log(`✅ Invite Rewards panel already exists in #${channel.name}`);
-      return existing.first();
+      return firstExisting;
     }
 
     for (const old of existing.values()) {

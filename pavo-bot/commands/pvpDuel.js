@@ -16,10 +16,13 @@ const GAMBLING_CHANNEL_ID = '1586215621589475418';
 const MAX_DOUBLES = 2;
 const SETUP_TTL_MS = 5 * 60 * 1000;
 const MATCH_TTL_MS = 20 * 60 * 1000;
+const REMINDER_EVERY_N_MESSAGES = 15;
 
 // In-memory state (auto-pruned by TTL)
 const pendingSetups = new Map(); // setupId -> { challengerId, opponentId, rounds, createdAt }
 const activeMatches = new Map(); // matchId -> match state
+let gamblingMsgCounter = 0;
+let lastReminderMsgId = null;
 
 function pruneExpired() {
   const now = Date.now();
@@ -322,6 +325,29 @@ module.exports = {
 
     pruneExpired();
     const content = (message.content || '').trim();
+
+    // Auto-guide reminder every 15 messages in Gambling General
+    gamblingMsgCounter += 1;
+    if (gamblingMsgCounter >= REMINDER_EVERY_N_MESSAGES) {
+      gamblingMsgCounter = 0;
+      if (lastReminderMsgId) {
+        const prev = await message.channel.messages.fetch(lastReminderMsgId).catch(() => null);
+        if (prev) await prev.delete().catch(() => {});
+        lastReminderMsgId = null;
+      }
+      const guideEmbed = new EmbedBuilder()
+        .setColor(0x8B5CF6)
+        .setTitle('How to Play — Pavo PvP Duel')
+        .setDescription(
+          'Want to duel someone right here? Type **`,gambling`** (or **`/gambling`**) in this channel!\n\n' +
+          '• **Private Setup** — Pick your opponent & rounds (`1`, `Best of 3`, or `Best of 5`) privately.\n' +
+          '• **1–50 Higher / Lower** — Take turns guessing the secret number until someone hits it.\n' +
+          '• **Double or Nothing** — The winner can push stakes up to **2x** or **4x**!'
+        )
+        .setFooter({ text: 'Pavo Service • Also play Pavo Tower at pavoservice.xyz' });
+      const sentGuide = await message.channel.send({ embeds: [guideEmbed] }).catch(() => null);
+      if (sentGuide) lastReminderMsgId = sentGuide.id;
+    }
 
     // 1. Trigger `,gambling`
     if (content.toLowerCase() === ',gambling') {

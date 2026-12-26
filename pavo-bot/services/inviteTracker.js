@@ -17,7 +17,7 @@ const {
   PermissionFlagsBits,
 } = require('discord.js');
 const db = require('../database');
-const { getEmojiForText, getEmojiForButton } = require('../utils/buttonEmoji');
+const { textEmoji, btnEmoji, btnEmojiKeywords } = require('../utils/buttonEmoji');
 
 const INVITE_REWARDS_CHANNEL_ID = '1586168326776951127';
 const INVITE_LOG_CHANNEL_ID = '1586168406070272151';
@@ -122,12 +122,12 @@ async function ensureRewardEmojis(guild) {
 }
 
 function buildInviteRewardsPayload() {
-  const giftEm = getEmojiForText(['pavo_gift', 'gift'], '🎁');
-  const giftBtn = getEmojiForButton(['pavo_gift', 'gift']);
-  const checkBtn = getEmojiForButton(['pavo_logo_spin', 'pavo_verify', 'pavo']);
+  const giftEm = textEmoji('pavo_gift', '🎁');
+  const giftBtn = btnEmoji('pavo_gift', '🎁');
+  const checkBtn = btnEmojiKeywords(['pavo_logo_spin', 'pavo_verify', 'pavo'], '📨');
 
   const tierLines = REWARD_TIERS.map(t => {
-    const em = getEmojiForText([t.emojiKey], t.fallback);
+    const em = textEmoji(t.emojiKey, t.fallback);
     return `**${t.cost} Invites**  ➜  ${em} **${t.name}**`;
   }).join('\n');
 

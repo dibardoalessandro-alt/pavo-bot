@@ -252,6 +252,7 @@ const TICKET_MENU_ORDER = [
 
 // Money Drop weapon trade packages (English)
 const MONEY_DROP_WEAPON_TIERS = {
+  '2.5M': { amount: '2.5M', label: '2.5M Money Drop', price: '5 RPGs or 1 Anaconda' },
   '5M': { amount: '5M', label: '5M Money Drop', price: '11 RPGs or 2 Anacondas' },
   '10M': { amount: '10M', label: '10M Money Drop', price: '20 RPGs or 4 Anacondas' },
   '20M': { amount: '20M', label: '20M Money Drop', price: '35 RPGs or 7 Anacondas' },
@@ -522,6 +523,7 @@ function buildMoneyDropPanelPayload(config) {
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
           `**Buy with RPG or Anaconda**  \`TRADE\`\n` +
+          `> **2.5M**  —  **5** ${rpgLabel}  or  **1** ${anaLabel}\n` +
           `> **5M**  —  **11** ${rpgLabel}  or  **2** ${anaLabel}\n` +
           `> **10M**  —  **20** ${rpgLabel}  or  **4** ${anaLabel}\n` +
           `> **20M**  —  **35** ${rpgLabel}  or  **7** ${anaLabel}\n` +
@@ -1091,7 +1093,7 @@ module.exports = {
 
       const alreadyUpgraded = oldPanels.some(msg => {
         const s = JSON.stringify((msg.components || []).map(c => c.toJSON ? c.toJSON() : c));
-        return s.includes('https://pavoservice.xyz/') && s.includes('**11**') && s.includes('**20**') && (
+        return s.includes('https://pavoservice.xyz/') && s.includes('**2.5M**') && s.includes('**11**') && s.includes('**20**') && (
           s.includes('pavo_moneydrop_banner_v2.gif') ||
           (msg.attachments && msg.attachments.some(a => a.name === 'pavo_moneydrop_banner_v2.gif'))
         );
@@ -1246,9 +1248,21 @@ module.exports = {
           };
           const before = JSON.stringify((welcomeMsg.components || []).map(r => r.toJSON()));
 
+          const isApplication =
+            topic.includes('Pavo Application |') ||
+            (config.applications?.categoryId && channel.parentId === config.applications.categoryId) ||
+            (channel.name && channel.name.startsWith('apply-'));
+
           let rows = (welcomeMsg.components || []).map(r => ActionRowBuilder.from(r));
           for (const r of rows) {
-            r.setComponents(r.components.filter(c => c.data?.custom_id !== 'ticket_purchase'));
+            r.setComponents(
+              r.components.filter(c => {
+                const cid = c.data?.custom_id;
+                if (cid === 'ticket_purchase') return false;
+                if (isApplication && cid === 'ticket_confirm_purchase') return false;
+                return true;
+              })
+            );
             for (const c of r.components) {
               const cid = c.data?.custom_id;
               const spec = emojiByButton[cid];
@@ -1259,7 +1273,7 @@ module.exports = {
           rows = rows.filter(r => r.components.length > 0);
 
           const hasVouchBtn = rows.some(r => r.components.some(c => c.data?.custom_id === 'ticket_vouch'));
-          if (!hasVouchBtn && ticketInfo?.status !== 'CLOSED') {
+          if (!isApplication && !hasVouchBtn && ticketInfo?.status !== 'CLOSED') {
             const vouchBtn = new ButtonBuilder()
               .setCustomId('ticket_vouch')
               .setLabel('Vouch')
@@ -1273,7 +1287,7 @@ module.exports = {
           }
 
           const hasConfirmPurchaseBtn = rows.some(r => r.components.some(c => c.data?.custom_id === 'ticket_confirm_purchase'));
-          if (!hasConfirmPurchaseBtn) {
+          if (!isApplication && !hasConfirmPurchaseBtn) {
             const cpBtn = staffPanels.buildTicketConfirmPurchaseButton();
             if (rows.length > 0 && rows[rows.length - 1].components.length < 5) {
               rows[rows.length - 1].addComponents(cpBtn);
@@ -1521,6 +1535,7 @@ module.exports = {
         .setCustomId('ticket_md_weapons_select')
         .setPlaceholder('Select your Money Drop package...')
         .addOptions(
+          new StringSelectMenuOptionBuilder().setLabel('2.5M Money Drop').setValue('2.5M').setDescription('5 RPGs or 1 Anaconda').setEmoji('💵'),
           new StringSelectMenuOptionBuilder().setLabel('5M Money Drop').setValue('5M').setDescription('11 RPGs or 2 Anacondas').setEmoji('💵'),
           new StringSelectMenuOptionBuilder().setLabel('10M Money Drop').setValue('10M').setDescription('20 RPGs or 4 Anacondas').setEmoji('💵'),
           new StringSelectMenuOptionBuilder().setLabel('20M Money Drop').setValue('20M').setDescription('35 RPGs or 7 Anacondas').setEmoji('💵'),

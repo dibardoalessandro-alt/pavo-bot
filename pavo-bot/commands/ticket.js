@@ -1130,9 +1130,11 @@ module.exports = {
         (msg.components || []).some(c => JSON.stringify(c.toJSON ? c.toJSON() : c).includes('ticket_topup_btn:'))
       );
 
-      if (!options.forceRefresh && oldPanels.size > 0) {
+      const firstOld = oldPanels.first();
+      const hasCurrentBanner = firstOld && Array.from(firstOld.attachments?.values() || []).some(a => a.name === 'pavo_tower_banner.gif');
+      if (!options.forceRefresh && oldPanels.size > 0 && hasCurrentBanner) {
         console.log(`✅ Website Top-Up panel already exists in #${channel.name} — skipping repost.`);
-        return oldPanels.first();
+        return firstOld;
       }
 
       for (const old of oldPanels.values()) {

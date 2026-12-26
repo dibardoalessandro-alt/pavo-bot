@@ -26,10 +26,10 @@ function isAuthorizedForTopup(interaction, config) {
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('topup')
-    .setDescription('Manage website weapon balances (Anaconda & RPG) for Pavo Tower')
+    .setDescription('Manage website weapon balances (Anaconda, RPG, MP5, Remington) for Pavo Gambling')
     .addSubcommand(sub =>
       sub.setName('add')
-        .setDescription('Add Anacondas or RPGs to a user website balance after collecting in-game')
+        .setDescription('Add weapons to a user website balance after collecting in-game')
         .addUserOption(opt => opt.setName('user').setDescription('Discord user to credit').setRequired(true))
         .addStringOption(opt =>
           opt.setName('weapon')
@@ -37,7 +37,9 @@ module.exports = {
             .setRequired(true)
             .addChoices(
               { name: 'Anaconda', value: 'anaconda' },
-              { name: 'RPG', value: 'rpg' }
+              { name: 'RPG', value: 'rpg' },
+              { name: 'MP5', value: 'mp5' },
+              { name: 'Remington (Remi)', value: 'remi' }
             )
         )
         .addIntegerOption(opt =>
@@ -50,7 +52,7 @@ module.exports = {
     )
     .addSubcommand(sub =>
       sub.setName('remove')
-        .setDescription('Remove Anacondas or RPGs from a user website balance (e.g. after withdrawal)')
+        .setDescription('Remove weapons from a user website balance (e.g. after withdrawal)')
         .addUserOption(opt => opt.setName('user').setDescription('Discord user to deduct from').setRequired(true))
         .addStringOption(opt =>
           opt.setName('weapon')
@@ -58,7 +60,9 @@ module.exports = {
             .setRequired(true)
             .addChoices(
               { name: 'Anaconda', value: 'anaconda' },
-              { name: 'RPG', value: 'rpg' }
+              { name: 'RPG', value: 'rpg' },
+              { name: 'MP5', value: 'mp5' },
+              { name: 'Remington (Remi)', value: 'remi' }
             )
         )
         .addIntegerOption(opt =>
@@ -79,6 +83,8 @@ module.exports = {
     const sub = interaction.options.getSubcommand();
     const anaEm = textEmoji('pavo_anaconda', '🔫');
     const rpgEm = textEmoji('pavo_rpg', '🚀');
+    const mp5Em = textEmoji('pavo_mp5', '🔫');
+    const remiEm = textEmoji('pavo_remi', '🔫');
 
     if (sub === 'balance') {
       const target = interaction.options.getUser('user') || interaction.user;
@@ -87,12 +93,14 @@ module.exports = {
       }
       const bal = await weaponWallet.getBalance(target.id);
       const emb = new EmbedBuilder()
-        .setTitle('🎰 Pavo Tower — Website Weapon Balance')
+        .setTitle('🎰 Pavo Service — Website Weapon Balance')
         .setColor(config.embedColor || '#7c3aed')
         .addFields(
           { name: '👤 User', value: `<@${target.id}> (${target.username})`, inline: false },
           { name: `${anaEm} Anacondas`, value: `**${bal.anaconda}**`, inline: true },
-          { name: `${rpgEm} RPGs`, value: `**${bal.rpg}**`, inline: true }
+          { name: `${rpgEm} RPGs`, value: `**${bal.rpg}**`, inline: true },
+          { name: `${mp5Em} MP5s`, value: `**${bal.mp5}**`, inline: true },
+          { name: `${remiEm} Remingtons`, value: `**${bal.remi}**`, inline: true }
         )
         .setFooter({ text: 'Pavo Service • pavoservice.xyz' })
         .setTimestamp();
@@ -110,7 +118,13 @@ module.exports = {
 
     try {
       const updated = await weaponWallet.adjustBalance(target.id, weapon, delta);
-      const wLabel = weapon === 'anaconda' ? `${anaEm} Anaconda` : `${rpgEm} RPG`;
+      const labelMap = {
+        anaconda: `${anaEm} Anaconda`,
+        rpg: `${rpgEm} RPG`,
+        mp5: `${mp5Em} MP5`,
+        remi: `${remiEm} Remington`
+      };
+      const wLabel = labelMap[weapon] || weapon;
       const actionTitle = sub === 'add' ? '✅ Website Top-Up Credited' : '📤 Website Balance Deducted';
       const actionColor = sub === 'add' ? '#10b981' : '#f59e0b';
 
@@ -118,13 +132,15 @@ module.exports = {
         .setTitle(actionTitle)
         .setDescription(
           sub === 'add'
-            ? `<@${target.id}> has received **+${amount}x ${wLabel}** on **pavoservice.xyz**!\nLog in with Discord on **https://pavoservice.xyz/** to play **Pavo Tower**.`
+            ? `<@${target.id}> has received **+${amount}x ${wLabel}** on **pavoservice.xyz**!\nLog in with Discord on **https://pavoservice.xyz/** to play **Pavo Tower** & **Pavo Cross**.`
             : `Removed **-${amount}x ${wLabel}** from <@${target.id}>'s website balance.`
         )
         .setColor(actionColor)
         .addFields(
           { name: `${anaEm} Anacondas`, value: `**${updated.anaconda}**`, inline: true },
           { name: `${rpgEm} RPGs`, value: `**${updated.rpg}**`, inline: true },
+          { name: `${mp5Em} MP5s`, value: `**${updated.mp5}**`, inline: true },
+          { name: `${remiEm} Remingtons`, value: `**${updated.remi}**`, inline: true },
           { name: '👮 Staff', value: `<@${interaction.user.id}>`, inline: true }
         )
         .setFooter({ text: 'Pavo Service • Website Weapon Wallet' })

@@ -435,6 +435,8 @@ async function ensureCustomPanelEmojis(guild) {
     const wanted = [
       { name: 'pavo_rpg', file: path.join(assetsDir, 'pavo_rpg.gif') },
       { name: 'pavo_anaconda', file: path.join(assetsDir, 'pavo_anaconda.gif') },
+      { name: 'pavo_mp5', file: path.join(assetsDir, 'pavo_mp5.gif') },
+      { name: 'pavo_remi', file: path.join(assetsDir, 'pavo_remi.gif') },
       { name: 'pavo_logo_spin', file: path.join(assetsDir, 'pavo_logo_spin.gif') },
       { name: 'pavo_card', file: path.join(assetsDir, 'pavo_card.gif') },
       { name: 'pavo_applepay', file: path.join(assetsDir, 'pavo_applepay.gif') },
@@ -656,8 +658,12 @@ function buildTopupPanelPayload(config) {
 
   const anaEm = textEmoji('pavo_anaconda', '🔫');
   const rpgEm = textEmoji('pavo_rpg', '🚀');
+  const mp5Em = textEmoji('pavo_mp5', '🔫');
+  const remiEm = textEmoji('pavo_remi', '🔫');
   const anaBtnEmoji = btnEmoji('pavo_anaconda', '🔫');
   const rpgBtnEmoji = btnEmoji('pavo_rpg', '🚀');
+  const mp5BtnEmoji = btnEmoji('pavo_mp5', '🔫');
+  const remiBtnEmoji = btnEmoji('pavo_remi', '🔫');
   const withdrawBtnEmoji = btnEmojiKeywords(['pavo_claim', 'claim', 'vouch', 'money'], '📤');
 
   const container = new ContainerBuilder().setAccentColor(accent);
@@ -670,8 +676,8 @@ function buildTopupPanelPayload(config) {
 
   container.addTextDisplayComponents(
     new TextDisplayBuilder().setContent(
-      `### Top Up on Website — Pavo Tower\n` +
-      `-# Deposit Anacondas or RPGs in-game to play Pavo Tower on https://pavoservice.xyz/`
+      `### Top Up on Website — Pavo Tower & Pavo Cross\n` +
+      `-# Deposit Anacondas, RPGs, MP5s, or Remingtons in-game to play on https://pavoservice.xyz/`
     )
   );
 
@@ -685,8 +691,8 @@ function buildTopupPanelPayload(config) {
     new SectionBuilder()
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
-          `**${anaEm} Top Up Anaconda**  \`DEPOSIT\`\n` +
-          `> Open a ticket, choose how many Anacondas to deposit, and hand them to staff in-game to credit your website balance.`
+          `**${anaEm} Top Up Anaconda**  \`PAVO TOWER\`\n` +
+          `> Deposit Anacondas in-game to play **Pavo Tower** on the website.`
         )
       )
       .setButtonAccessory(btnAna)
@@ -702,11 +708,45 @@ function buildTopupPanelPayload(config) {
     new SectionBuilder()
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
-          `**${rpgEm} Top Up RPG**  \`DEPOSIT\`\n` +
-          `> Open a ticket, choose how many RPGs to deposit, and hand them to staff in-game to credit your website balance.`
+          `**${rpgEm} Top Up RPG**  \`TOWER & CROSS\`\n` +
+          `> Deposit RPGs in-game to play both **Pavo Tower** and **Pavo Cross**.`
         )
       )
       .setButtonAccessory(btnRpg)
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const btnMp5 = new ButtonBuilder()
+    .setCustomId('ticket_topup_btn:mp5')
+    .setLabel('Top Up MP5')
+    .setStyle(ButtonStyle.Secondary);
+  if (mp5BtnEmoji) btnMp5.setEmoji(mp5BtnEmoji);
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          `**${mp5Em} Top Up MP5**  \`PAVO CROSS\`\n` +
+          `> Deposit MP5s in-game to play **Pavo Cross** on the website.`
+        )
+      )
+      .setButtonAccessory(btnMp5)
+  );
+
+  container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
+  const btnRemi = new ButtonBuilder()
+    .setCustomId('ticket_topup_btn:remi')
+    .setLabel('Top Up Remington')
+    .setStyle(ButtonStyle.Secondary);
+  if (remiBtnEmoji) btnRemi.setEmoji(remiBtnEmoji);
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(
+          `**${remiEm} Top Up Remington**  \`PAVO CROSS\`\n` +
+          `> Deposit Remingtons in-game to play **Pavo Cross** on the website.`
+        )
+      )
+      .setButtonAccessory(btnRemi)
   );
 
   container.addSeparatorComponents(new SeparatorBuilder().setDivider(true).setSpacing(SeparatorSpacingSize.Small));
@@ -1132,11 +1172,10 @@ module.exports = {
 
       const firstOld = oldPanels.first();
       const rawOldComponents = firstOld ? JSON.stringify((firstOld.components || []).map(c => (c.toJSON ? c.toJSON() : c))) : '';
-      const hasCurrentBanner = Boolean(firstOld) && (
-        Array.from(firstOld.attachments?.values() || []).some(a => a.name === 'pavo_tower_banner.gif') ||
-        rawOldComponents.includes('pavo_tower_banner.gif')
-      );
-      if (!options.forceRefresh && oldPanels.size > 0 && hasCurrentBanner) {
+      const hasCurrentPanel = Boolean(firstOld) &&
+        rawOldComponents.includes('ticket_topup_btn:mp5') &&
+        (Array.from(firstOld.attachments?.values() || []).some(a => a.name === 'pavo_tower_banner.gif') || rawOldComponents.includes('pavo_tower_banner.gif'));
+      if (!options.forceRefresh && oldPanels.size > 0 && hasCurrentPanel) {
         console.log(`✅ Website Top-Up panel already exists in #${channel.name} — skipping repost.`);
         return firstOld;
       }
@@ -1383,8 +1422,9 @@ module.exports = {
         });
       }
       const mode = customId.slice('ticket_topup_btn:'.length);
-      if (mode === 'anaconda' || mode === 'rpg') {
-        const label = mode === 'anaconda' ? 'Anacondas' : 'RPGs';
+      if (['anaconda', 'rpg', 'mp5', 'remi'].includes(mode)) {
+        const labelMap = { anaconda: 'Anacondas', rpg: 'RPGs', mp5: 'MP5s', remi: 'Remingtons' };
+        const label = labelMap[mode] || mode;
         const modal = new ModalBuilder()
           .setCustomId(`ticket_topup_modal:${mode}`)
           .setTitle(`Top Up ${label} on Website`);
@@ -2039,12 +2079,13 @@ module.exports = {
         const rbxUser = interaction.fields.getTextInputValue('topup_roblox').trim();
         const categoryId = config.topupPanel?.categoryId || '1586199178831339571';
 
-        if (mode === 'anaconda' || mode === 'rpg') {
+        if (['anaconda', 'rpg', 'mp5', 'remi'].includes(mode)) {
           const qtyNum = parseInt(rawQty.replace(/[^0-9]/g, ''), 10);
           if (!Number.isFinite(qtyNum) || qtyNum < 1 || qtyNum > 10000) {
             return interaction.editReply({ content: '❌ Please enter a valid positive number (e.g. 1, 2, 5).' });
           }
-          const wName = mode === 'anaconda' ? 'Anaconda' : 'RPG';
+          const nameMap = { anaconda: 'Anaconda', rpg: 'RPG', mp5: 'MP5', remi: 'Remington' };
+          const wName = nameMap[mode] || mode;
           const wPlural = qtyNum === 1 ? wName : `${wName}s`;
           const fields = [
             { name: '🔫 Weapon', value: wName, inline: true },

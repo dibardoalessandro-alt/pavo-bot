@@ -1471,6 +1471,302 @@
             box-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
             pointer-events: none;
         }
+
+        /* =============================================================== */
+        /* PAVO CROSS — REALISTIC CHICKEN NIGHT HIGHWAY ARENA              */
+        /* =============================================================== */
+        @keyframes pcChickenIdle {
+            0%, 100% { transform: translateY(0) scaleY(1); }
+            50%      { transform: translateY(-3px) scaleY(1.03); }
+        }
+        @keyframes pcChickenHop {
+            0%   { transform: translateY(0) rotate(0deg) scale(1); }
+            45%  { transform: translateY(-28px) rotate(-10deg) scale(1.08); }
+            85%  { transform: translateY(3px) rotate(4deg) scale(0.95); }
+            100% { transform: translateY(0) rotate(0deg) scale(1); }
+        }
+        @keyframes pcChickenHit {
+            0%   { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+            40%  { transform: translateY(-20px) rotate(130deg) scale(1.1); opacity: 0.9; }
+            100% { transform: translateY(30px) rotate(260deg) scale(0.5); opacity: 0; }
+        }
+        @keyframes pcCarZoom {
+            0%   { transform: translateY(-190px); opacity: 0; }
+            8%   { opacity: 1; }
+            92%  { opacity: 1; }
+            100% { transform: translateY(580px); opacity: 0; }
+        }
+        @keyframes pcCarCrash {
+            0%   { transform: translateY(-220px); opacity: 1; }
+            48%  { transform: translateY(155px); opacity: 1; }
+            100% { transform: translateY(560px); opacity: 0.9; }
+        }
+        @keyframes pcBarrierDrop {
+            0%   { transform: translateY(-24px) scaleY(0.4); opacity: 0; }
+            70%  { transform: translateY(2px) scaleY(1.05); opacity: 1; }
+            100% { transform: translateY(0) scaleY(1); opacity: 1; }
+        }
+        .pc-game-tab {
+            background: transparent;
+            color: #8B92A7;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .pc-game-tab:hover { color: #FFFFFF; }
+        .pc-game-tab.is-active {
+            background: #222634;
+            color: #FFFFFF;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        .pc-road-stage {
+            position: relative;
+            height: 520px;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #10131C;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), inset 0 0 60px rgba(0, 0, 0, 0.65);
+            user-select: none;
+        }
+        .pc-road-stage.is-shaking {
+            animation: ptFortressShake 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+        }
+        .pc-track-viewport {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        .pc-track-world {
+            position: relative;
+            display: flex;
+            height: 100%;
+            width: max-content;
+            transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+        /* Left Safe Sidewalk Curb */
+        .pc-sidewalk {
+            position: relative;
+            width: 168px;
+            flex-shrink: 0;
+            height: 100%;
+            background:
+                repeating-linear-gradient(180deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 64px, rgba(0,0,0,0.35) 64px, rgba(0,0,0,0.35) 66px),
+                linear-gradient(90deg, #161A24 0%, #242938 82%, #333A4D 92%, #191D29 100%);
+            border-right: 4px solid #3B4256;
+            box-shadow: 12px 0 30px rgba(0, 0, 0, 0.6);
+            z-index: 2;
+        }
+        .pc-grass-strip {
+            position: absolute;
+            left: 0; top: 0; bottom: 0; width: 32px;
+            background:
+                radial-gradient(circle at 60% 25%, rgba(34, 197, 94, 0.25), transparent 60%),
+                radial-gradient(circle at 40% 75%, rgba(16, 185, 129, 0.22), transparent 60%),
+                linear-gradient(90deg, #0B2618 0%, #123824 80%, #1E2534 100%);
+            border-right: 2px solid #2A3244;
+        }
+        .pc-crosswalk-stripes {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 44px;
+            height: 132px;
+            background: repeating-linear-gradient(180deg, rgba(226, 232, 240, 0.16) 0px, rgba(226, 232, 240, 0.16) 14px, transparent 14px, transparent 28px);
+            border-radius: 2px;
+        }
+        /* Realistic Wet Asphalt Highway Lane */
+        .pc-lane {
+            position: relative;
+            width: 132px;
+            flex-shrink: 0;
+            height: 100%;
+            background:
+                radial-gradient(ellipse 90% 40% at 50% 50%, rgba(255, 255, 255, 0.03), transparent 70%),
+                repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 2px, transparent 2px, transparent 6px),
+                linear-gradient(90deg, #11141D 0%, #151924 50%, #11141D 100%);
+            border-right: 2px dashed rgba(148, 163, 184, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: background 0.2s ease;
+        }
+        .pc-lane.is-unlock-boundary {
+            border-left: 3px solid rgba(16, 185, 129, 0.7);
+            box-shadow: inset 12px 0 24px -10px rgba(16, 185, 129, 0.28);
+        }
+        .pc-lane.is-next {
+            cursor: pointer;
+            background:
+                radial-gradient(ellipse 80% 45% at 50% 52%, rgba(139, 92, 246, 0.18), transparent 72%),
+                linear-gradient(90deg, #131624 0%, #1A1F33 50%, #131624 100%);
+        }
+        .pc-lane.is-next:hover {
+            background:
+                radial-gradient(ellipse 85% 48% at 50% 52%, rgba(167, 139, 250, 0.28), transparent 72%),
+                linear-gradient(90deg, #161A2B 0%, #212740 50%, #161A2B 100%);
+        }
+        .pc-lane.is-cleared {
+            background:
+                radial-gradient(ellipse 80% 45% at 50% 52%, rgba(16, 185, 129, 0.14), transparent 70%),
+                linear-gradient(90deg, #0E1618 0%, #111E20 50%, #0E1618 100%);
+        }
+        .pc-lane.is-crashed {
+            background:
+                radial-gradient(ellipse 80% 45% at 50% 52%, rgba(239, 68, 68, 0.3), transparent 72%),
+                linear-gradient(90deg, #1E1014 0%, #2B1318 50%, #1E1014 100%);
+        }
+        /* Realistic Cast-Iron Manhole Cover */
+        .pc-manhole {
+            position: relative;
+            z-index: 3;
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background:
+                repeating-linear-gradient(90deg, rgba(0,0,0,0.5) 0px, rgba(0,0,0,0.5) 4px, rgba(255,255,255,0.06) 4px, rgba(255,255,255,0.06) 9px),
+                radial-gradient(circle at 35% 30%, #333A4D 0%, #1B1F2C 62%, #0E1017 100%);
+            border: 3px solid #2A3142;
+            box-shadow:
+                0 6px 14px rgba(0, 0, 0, 0.75),
+                inset 0 2px 4px rgba(255, 255, 255, 0.14),
+                inset 0 -4px 8px rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .pc-lane.is-next .pc-manhole {
+            border-color: rgba(196, 181, 253, 0.85);
+            box-shadow: 0 0 22px rgba(139, 92, 246, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.22);
+        }
+        .pc-lane.is-next:hover .pc-manhole {
+            transform: scale(1.06);
+        }
+        .pc-lane.is-cleared .pc-manhole {
+            border-color: #10B981;
+            background: radial-gradient(circle at 40% 35%, #065F46 0%, #052E23 70%, #031A14 100%);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.45);
+        }
+        .pc-lane.is-crashed .pc-manhole {
+            border-color: #EF4444;
+            background: radial-gradient(circle at 40% 35%, #7F1D1D 0%, #450A0A 70%, #1F0505 100%);
+            box-shadow: 0 0 24px rgba(239, 68, 68, 0.6);
+        }
+        /* Traffic Barrier on Safe Cleared Lanes */
+        .pc-barrier {
+            position: absolute;
+            top: 96px;
+            left: 16px;
+            right: 16px;
+            height: 16px;
+            border-radius: 3px;
+            background: repeating-linear-gradient(-45deg, #F59E0B 0px, #F59E0B 10px, #11131A 10px, #11131A 20px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.85);
+            z-index: 4;
+            animation: pcBarrierDrop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* Photorealistic Supercar Sprite */
+        .pc-car-wrap {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 84px;
+            margin-left: -42px;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .pc-car-wrap.is-ambient {
+            animation: pcCarZoom var(--dur, 2.2s) linear var(--delay, 0s) infinite;
+        }
+        .pc-car-wrap.is-crash-car {
+            animation: pcCarCrash 0.72s cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
+        }
+        .pc-car-wrap.is-stopped {
+            top: -28px;
+            opacity: 0.95;
+            transition: top 0.28s ease-out;
+        }
+        .pc-car-headlights {
+            position: absolute;
+            bottom: -48px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 96px;
+            height: 66px;
+            background: linear-gradient(180deg, rgba(226, 242, 255, 0.55) 0%, rgba(191, 219, 254, 0.14) 55%, transparent 100%);
+            clip-path: polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%);
+            pointer-events: none;
+        }
+        .pc-car-img {
+            width: 84px;
+            height: 112px;
+            object-fit: contain;
+            filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.88));
+        }
+        /* Photorealistic Chicken Actor */
+        .pc-chicken-actor {
+            position: absolute;
+            top: 50%;
+            left: 52px;
+            width: 88px;
+            height: 88px;
+            margin-top: -54px;
+            z-index: 8;
+            transition: left 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+        }
+        .pc-chicken-shadow {
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 54px;
+            height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(0, 0, 0, 0.72) 0%, transparent 72%);
+        }
+        .pc-chicken-img {
+            position: relative;
+            width: 88px;
+            height: 88px;
+            object-fit: contain;
+            filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.75));
+            animation: pcChickenIdle 1.6s ease-in-out infinite;
+        }
+        .pc-chicken-actor.is-hopping .pc-chicken-img {
+            animation: pcChickenHop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .pc-chicken-actor.is-crashed .pc-chicken-img {
+            animation: pcChickenHit 0.55s ease-out forwards;
+        }
+        #pc-fx-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 9;
+            pointer-events: none;
+        }
+        .pc-finish-curb {
+            width: 130px;
+            flex-shrink: 0;
+            height: 100%;
+            background:
+                repeating-linear-gradient(180deg, rgba(251,191,36,0.12) 0px, rgba(251,191,36,0.12) 20px, transparent 20px, transparent 40px),
+                linear-gradient(90deg, #272013 0%, #17140D 100%);
+            border-left: 4px solid #F59E0B;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 12px;
+        }
     </style>
 </head>
 
@@ -1875,30 +2171,44 @@
         <!-- ================================================================= -->
         <section id="tower" class="relative py-16 sm:py-24 px-5 sm:px-8 border-t border-white/[0.06]">
             <div class="max-w-[1140px] mx-auto">
-                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
                     <div class="flex items-center gap-4">
-                        <img src="pavo_tweak_logo.png" alt="Pavo Tower"
+                        <img src="pavo_tweak_logo.png" alt="Pavo Arena"
                             class="w-12 h-12 object-contain pt-logo-fluid shrink-0">
                         <div>
-                            <h2 class="font-display font-bold text-3xl sm:text-4xl tracking-tight text-white">
+                            <h2 id="arena-title" class="font-display font-bold text-3xl sm:text-4xl tracking-tight text-white">
                                 Pavo <span class="text-lavender">Tower</span>
                             </h2>
-                            <p class="mt-1 text-sm text-[#9EA2B5]">
+                            <p id="arena-subtitle" class="mt-1 text-sm text-[#9EA2B5]">
                                 3 safe keys, 1 bomb per floor — climb to <strong class="text-mint">Row 4 (2x)</strong>
                                 to cash out Anacondas or RPGs.
                             </p>
                         </div>
                     </div>
-                    <a href="https://discord.com/channels/1532173407158800464/1586199437485805690" target="_blank"
-                        rel="noopener"
-                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-white transition-colors shrink-0">
-                        <img src="pavo_anaconda.gif" alt="" class="w-5 h-5 object-contain pt-weapon-icon">
-                        <span>Top Up / Withdraw in Discord</span>
-                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-lavender"></i>
-                    </a>
+                    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <!-- Game Switcher: Pavo Tower | Pavo Cross -->
+                        <div class="inline-flex items-center p-1 rounded-lg bg-[#0A0C11] border border-[#222634]">
+                            <button type="button" id="arena-tab-tower" onclick="switchArenaGame('tower')"
+                                class="pc-game-tab is-active px-3.5 py-2 rounded-md text-xs font-display font-bold flex items-center gap-2">
+                                <span>Pavo Tower</span>
+                            </button>
+                            <button type="button" id="arena-tab-cross" onclick="switchArenaGame('cross')"
+                                class="pc-game-tab px-3.5 py-2 rounded-md text-xs font-display font-bold flex items-center gap-2">
+                                <img src="pavo_chicken.png" alt="" class="w-4 h-4 object-contain">
+                                <span>Pavo Cross</span>
+                                <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[9px] font-bold uppercase tracking-wider">NEW</span>
+                            </button>
+                        </div>
+                        <a href="https://discord.com/channels/1532173407158800464/1586199437485805690" target="_blank"
+                            rel="noopener"
+                            class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-white transition-colors">
+                            <span>Top Up / Withdraw</span>
+                            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-lavender"></i>
+                        </a>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div id="arena-tower-wrap" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <!-- LEFT: Clean Pro Betting Sidebar (Stake/Rollbit Style) -->
                     <div class="lg:col-span-4 pt-console rounded-lg p-4 space-y-4">
                         <!-- Mode Tabs + Audio -->
@@ -2133,6 +2443,203 @@
                             </div>
                             <div class="pt-fortress-plinth" aria-hidden="true"></div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- =============================================================== -->
+                <!-- PAVO CROSS — REALISTIC CHICKEN HIGHWAY (MP5, REMI & RPG ONLY)   -->
+                <!-- =============================================================== -->
+                <div id="arena-cross-wrap" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- LEFT: Clean Stake/Shuffle Style Sidebar (MP5, Remi, RPG only) -->
+                    <div class="lg:col-span-4 pt-console rounded-lg p-4 space-y-4">
+                        <!-- Mode Tabs + Audio -->
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 grid grid-cols-2 gap-1 p-1 rounded-md bg-[#0A0C11] border border-[#1E2230]">
+                                <button type="button" id="pc-mode-real" onclick="setCrossMode('real')"
+                                    class="py-1.5 px-2.5 rounded bg-[#222634] text-white text-xs font-semibold transition-colors">
+                                    Real
+                                </button>
+                                <button type="button" id="pc-mode-fun" onclick="setCrossMode('fun')"
+                                    class="py-1.5 px-2.5 rounded text-[#7E859B] hover:text-white text-xs font-semibold transition-colors">
+                                    Demo
+                                </button>
+                            </div>
+                            <button type="button" onclick="toggleTowerSound()" title="Toggle Sound"
+                                class="w-8 h-8 rounded-md bg-[#0A0C11] hover:bg-[#1B1F2B] border border-[#1E2230] flex items-center justify-center text-[#94A3B8] hover:text-white transition-colors shrink-0">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                            </button>
+                        </div>
+
+                        <!-- Weapon Vault (ONLY MP5, Remi, RPG — NO Anacondas) -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span id="pc-wallet-heading" class="text-xs font-medium text-[#8B92A7]">Balance (No Anacondas)</span>
+                                <button type="button" onclick="openAccountModal()" id="pc-login-pill"
+                                    class="text-xs font-medium text-[#CBD5E1] hover:text-white transition-colors">
+                                    Sign in
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button type="button" id="pc-w-mp5" onclick="selectCrossWeapon('mp5')"
+                                    class="pt-vault-card is-active px-2 py-2.5 rounded-md flex flex-col items-center text-center gap-1">
+                                    <img src="pavo_mp5.gif" alt="MP5" class="w-8 h-8 object-contain">
+                                    <div class="text-[10px] text-[#7E859B] leading-none">MP5</div>
+                                    <div id="pc-bal-mp5" class="font-display font-bold text-base text-white tabular-nums leading-none">0</div>
+                                </button>
+                                <button type="button" id="pc-w-remi" onclick="selectCrossWeapon('remi')"
+                                    class="pt-vault-card px-2 py-2.5 rounded-md flex flex-col items-center text-center gap-1">
+                                    <img src="pavo_remi.gif" alt="Remington" class="w-8 h-8 object-contain">
+                                    <div class="text-[10px] text-[#7E859B] leading-none">Remi</div>
+                                    <div id="pc-bal-remi" class="font-display font-bold text-base text-white tabular-nums leading-none">0</div>
+                                </button>
+                                <button type="button" id="pc-w-rpg" onclick="selectCrossWeapon('rpg')"
+                                    class="pt-vault-card px-2 py-2.5 rounded-md flex flex-col items-center text-center gap-1">
+                                    <img src="pavo_rpg.gif" alt="RPG" class="w-8 h-8 object-contain">
+                                    <div class="text-[10px] text-[#7E859B] leading-none">RPG</div>
+                                    <div id="pc-bal-rpg" class="font-display font-bold text-base text-white tabular-nums leading-none">0</div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Bet Amount -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-medium text-[#8B92A7]">Bet Amount</span>
+                                <span id="pc-bet-hint" class="text-[11px] text-[#64748B] tabular-nums">0 available</span>
+                            </div>
+                            <div class="pt-wager-shell rounded-md p-1 flex items-center gap-1">
+                                <img id="pc-bet-weapon-icon" src="pavo_mp5.gif" alt="" class="w-6 h-6 object-contain ml-1.5 shrink-0">
+                                <input type="number" id="pc-bet-input" min="0" step="1" value="1"
+                                    class="flex-1 min-w-0 w-full bg-transparent px-1.5 py-1.5 text-sm font-display font-bold text-white tabular-nums border-0 outline-none">
+                                <button type="button" onclick="scaleCrossBet(0.5)" class="pt-inline-btn px-2.5 py-1.5 rounded text-xs font-semibold shrink-0">½</button>
+                                <button type="button" onclick="scaleCrossBet(2)" class="pt-inline-btn px-2.5 py-1.5 rounded text-xs font-semibold shrink-0">2×</button>
+                                <button type="button" onclick="setCrossBet('max')" class="pt-inline-btn px-2.5 py-1.5 rounded text-xs font-semibold shrink-0">MAX</button>
+                            </div>
+                        </div>
+
+                        <!-- Primary Action Buttons -->
+                        <div class="space-y-2">
+                            <button type="button" id="pc-start-btn" onclick="startCrossGame()"
+                                class="pt-cta-primary w-full py-3 px-4 rounded-md font-display font-bold text-sm">
+                                Play Demo
+                            </button>
+                            <button type="button" id="pc-step-btn" onclick="stepCrossLane()"
+                                class="hidden pt-cta-primary w-full py-3 px-4 rounded-md font-display font-bold text-sm">
+                                Cross Next Lane →
+                            </button>
+                            <button type="button" id="pc-cashout-btn" onclick="cashoutCrossGame()" disabled
+                                class="hidden pt-cta-cashout w-full py-3 px-4 rounded-md font-display font-bold text-sm">
+                                Reach 2.00x to Cashout
+                            </button>
+                        </div>
+
+                        <!-- Status Banner -->
+                        <div id="pc-status-msg" class="hidden px-3 py-2 rounded-md text-xs font-medium text-center border"></div>
+
+                        <!-- Profit & Live Odds Breakdown -->
+                        <div class="rounded-lg bg-[#090B10] border border-white/[0.07] p-3.5 shadow-[inset_0_1px_3px_rgba(0,0,0,0.6)]">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <div class="text-[11px] text-[#7E859B]">Current Profit</div>
+                                    <div class="mt-0.5 flex items-center gap-1.5">
+                                        <img id="pc-cur-weapon-icon" src="pavo_mp5.gif" alt="" class="w-4 h-4 object-contain shrink-0">
+                                        <span id="pc-cur-payout" class="font-display font-bold text-sm text-white tabular-nums">0 MP5s</span>
+                                    </div>
+                                </div>
+                                <span id="pc-cur-mult" class="text-xs font-display font-bold text-[#64748B] tabular-nums">Locked (&lt; 2x)</span>
+                            </div>
+
+                            <div class="relative my-3 flex items-center justify-center">
+                                <div class="w-full h-px bg-white/[0.07]"></div>
+                                <span class="absolute w-5 h-5 rounded-full bg-[#151824] border border-white/[0.1] flex items-center justify-center text-[#7E859B]">
+                                    <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                                </span>
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <div id="pc-next-label" class="text-[11px] text-[#7E859B]">Next Lane • 77.6% Step</div>
+                                    <div class="mt-0.5 flex items-center gap-1.5">
+                                        <img id="pc-next-weapon-icon" src="pavo_mp5.gif" alt="" class="w-4 h-4 object-contain shrink-0">
+                                        <span id="pc-next-payout" class="font-display font-bold text-sm text-white tabular-nums">2 MP5s (at 2x)</span>
+                                    </div>
+                                </div>
+                                <span id="pc-next-mult" class="text-xs font-display font-bold text-emerald-400 tabular-nums">1.25x</span>
+                            </div>
+                        </div>
+
+                        <!-- Exact Cumulative Odds Strip -->
+                        <div class="grid grid-cols-5 gap-1 text-center">
+                            <div class="py-1.5 rounded bg-[#090B10] border border-emerald-500/30">
+                                <div class="text-[10px] font-display font-bold text-emerald-400">2x</div>
+                                <div class="text-[9px] text-[#7E859B] tabular-nums">48.5%</div>
+                            </div>
+                            <div class="py-1.5 rounded bg-[#090B10] border border-white/[0.06]">
+                                <div class="text-[10px] font-display font-bold text-[#E2E8F0]">3x</div>
+                                <div class="text-[9px] text-[#7E859B] tabular-nums">32.3%</div>
+                            </div>
+                            <div class="py-1.5 rounded bg-[#090B10] border border-white/[0.06]">
+                                <div class="text-[10px] font-display font-bold text-[#E2E8F0]">4x</div>
+                                <div class="text-[9px] text-[#7E859B] tabular-nums">24.3%</div>
+                            </div>
+                            <div class="py-1.5 rounded bg-[#090B10] border border-white/[0.06]">
+                                <div class="text-[10px] font-display font-bold text-[#E2E8F0]">5x</div>
+                                <div class="text-[9px] text-[#7E859B] tabular-nums">19.4%</div>
+                            </div>
+                            <div class="py-1.5 rounded bg-[#090B10] border border-amber-400/30">
+                                <div class="text-[10px] font-display font-bold text-amber-300">10x</div>
+                                <div class="text-[9px] text-[#7E859B] tabular-nums">9.7%</div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-[11px] text-[#64748B] pt-1 border-t border-[#1E2230]">
+                            <span>Cashout @ 2x · True Fair Odds</span>
+                            <a href="https://discord.com/channels/1532173407158800464/1586199437485805690" target="_blank" rel="noopener"
+                                class="font-medium text-[#CBD5E1] hover:text-white shrink-0 transition-colors">
+                                Deposit / Withdraw ↗
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: Realistic Night Highway Stage -->
+                    <div id="pc-road-stage" class="lg:col-span-8 pc-road-stage">
+                        <!-- Top HUD Bar -->
+                        <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
+                            <div class="px-3 py-1.5 rounded-md bg-black/70 backdrop-blur border border-white/10 flex items-center gap-2">
+                                <img src="pavo_chicken.png" alt="" class="w-5 h-5 object-contain">
+                                <span class="font-display font-bold text-xs text-white tracking-wide">PAVO CROSS</span>
+                                <span class="text-[10px] text-[#8B92A7]">• 2x Min Cashout → 10x</span>
+                            </div>
+                            <span id="pc-mode-badge" class="px-2.5 py-1 rounded-md bg-black/75 border border-white/15 text-[10px] font-display font-bold text-lavender tracking-wider">REAL MODE</span>
+                        </div>
+
+                        <div class="pc-track-viewport">
+                            <div id="pc-track-world" class="pc-track-world">
+                                <!-- Sidewalk Start Zone -->
+                                <div class="pc-sidewalk">
+                                    <div class="pc-grass-strip"></div>
+                                    <div class="pc-crosswalk-stripes"></div>
+                                    <div class="absolute bottom-4 left-10 right-3 text-center">
+                                        <span class="px-2 py-0.5 rounded bg-black/60 border border-white/10 text-[9px] font-mono uppercase tracking-widest text-[#94A3B8]">START</span>
+                                    </div>
+                                </div>
+                                <!-- 11 Highway Lanes injected by JS -->
+                                <div id="pc-lanes-mount" class="flex h-full"></div>
+                                <!-- Finish Curb (10x Jackpot) -->
+                                <div class="pc-finish-curb">
+                                    <span class="text-xs font-display font-bold text-amber-300 tracking-wider">JACKPOT</span>
+                                    <span class="text-xl font-display font-bold text-white mt-0.5">10x</span>
+                                    <span class="text-[10px] text-amber-200/75 mt-1">9.7% Odds</span>
+                                </div>
+                                <!-- Photorealistic Chicken Actor -->
+                                <div id="pc-chicken-actor" class="pc-chicken-actor">
+                                    <div class="pc-chicken-shadow"></div>
+                                    <img src="pavo_chicken.png" alt="Chicken" class="pc-chicken-img">
+                                </div>
+                            </div>
+                        </div>
+
+                        <canvas id="pc-fx-canvas" aria-hidden="true"></canvas>
                     </div>
                 </div>
             </div>
@@ -3378,6 +3885,7 @@
                         };
                         renderAccountState();
                         if (typeof fetchTowerState === 'function') fetchTowerState();
+                        if (typeof fetchCrossState === 'function') fetchCrossState();
                         await refreshStoreSession();
                     }
                 } catch { }
@@ -3497,7 +4005,10 @@
 
         applyStoreStockUI();
         renderAccountState();
-        refreshStoreSession().then(() => { if (typeof fetchTowerState === 'function') fetchTowerState(); });
+        refreshStoreSession().then(() => {
+            if (typeof fetchTowerState === 'function') fetchTowerState();
+            if (typeof fetchCrossState === 'function') fetchCrossState();
+        });
         fetchGlobalStoreStock();
 
         // =====================================================================
@@ -4278,6 +4789,621 @@
             }
             tick();
         })();
+
+        // =====================================================================
+        // ARENA GAME SWITCHER + PAVO CROSS (CHICKEN HIGHWAY — MP5/REMI/RPG)
+        // =====================================================================
+        let activeArenaGame = 'tower';
+        function switchArenaGame(game) {
+            activeArenaGame = game === 'cross' ? 'cross' : 'tower';
+            const isCross = activeArenaGame === 'cross';
+            document.getElementById('arena-tower-wrap')?.classList.toggle('hidden', isCross);
+            document.getElementById('arena-cross-wrap')?.classList.toggle('hidden', !isCross);
+            document.getElementById('arena-tab-tower')?.classList.toggle('is-active', !isCross);
+            document.getElementById('arena-tab-cross')?.classList.toggle('is-active', isCross);
+
+            const titleEl = document.getElementById('arena-title');
+            const subEl = document.getElementById('arena-subtitle');
+            if (titleEl) {
+                titleEl.innerHTML = isCross
+                    ? 'Pavo <span class="text-emerald-400">Cross</span>'
+                    : 'Pavo <span class="text-lavender">Tower</span>';
+            }
+            if (subEl) {
+                subEl.innerHTML = isCross
+                    ? 'Cross the highway with <strong class="text-white">MP5, Remington, or RPG</strong> — reach <strong class="text-mint">2.00x</strong> to unlock Cashout up to <strong class="text-amber-300">10.00x</strong>.'
+                    : '3 safe keys, 1 bomb per floor — climb to <strong class="text-mint">Row 4 (2x)</strong> to cash out Anacondas or RPGs.';
+            }
+            if (isCross) renderCrossUI();
+        }
+
+        const CROSS_LANES = [
+            { lane: 1,  mult: 1.25, stepChance: 77.60, cumChance: 77.60, cashoutUnlocked: false },
+            { lane: 2,  mult: 1.60, stepChance: 78.13, cumChance: 60.63, cashoutUnlocked: false },
+            { lane: 3,  mult: 2.00, stepChance: 80.00, cumChance: 48.50, cashoutUnlocked: true  },
+            { lane: 4,  mult: 3.00, stepChance: 66.67, cumChance: 32.33, cashoutUnlocked: true  },
+            { lane: 5,  mult: 4.00, stepChance: 75.00, cumChance: 24.25, cashoutUnlocked: true  },
+            { lane: 6,  mult: 5.00, stepChance: 80.00, cumChance: 19.40, cashoutUnlocked: true  },
+            { lane: 7,  mult: 6.00, stepChance: 83.33, cumChance: 16.17, cashoutUnlocked: true  },
+            { lane: 8,  mult: 7.00, stepChance: 85.71, cumChance: 13.86, cashoutUnlocked: true  },
+            { lane: 9,  mult: 8.00, stepChance: 87.50, cumChance: 12.13, cashoutUnlocked: true  },
+            { lane: 10, mult: 9.00, stepChance: 88.89, cumChance: 10.78, cashoutUnlocked: true  },
+            { lane: 11, mult: 10.00, stepChance: 90.00, cumChance: 9.70, cashoutUnlocked: true  }
+        ];
+
+        let crossMode = 'real';
+        let crossWallet = { mp5: 0, remi: 0, rpg: 0 };
+        let crossFunWallet = { mp5: 25, remi: 20, rpg: 15 };
+        let crossWeapon = 'mp5';
+        let crossGame = null;
+        let crossBusy = false;
+
+        function crossWeaponLabel(w, qty) {
+            const base = w === 'rpg' ? 'RPG' : (w === 'remi' ? 'Remington' : 'MP5');
+            return qty === 1 ? base : `${base}s`;
+        }
+        function crossWeaponImg(w) {
+            if (w === 'rpg') return 'pavo_rpg.gif';
+            if (w === 'remi') return 'pavo_remi.gif';
+            return 'pavo_mp5.gif';
+        }
+
+        function setCrossStatus(text, tone) {
+            const el = document.getElementById('pc-status-msg');
+            if (!el) return;
+            if (!text) { el.classList.add('hidden'); return; }
+            el.textContent = text;
+            el.className = 'px-3 py-2 rounded-md text-xs font-medium text-center border ' + (
+                tone === 'win' ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300' :
+                tone === 'lose' ? 'bg-red-500/15 border-red-400/40 text-red-300' :
+                'bg-lavender/10 border-lavender/30 text-lavender'
+            );
+            el.classList.remove('hidden');
+        }
+
+        function setCrossMode(mode) {
+            if (crossGame && crossGame.status === 'active') return;
+            crossMode = mode === 'fun' ? 'fun' : 'real';
+            crossGame = null;
+            setCrossStatus(crossMode === 'fun' ? 'Demo mode active — practice crossing with virtual MP5, Remington, or RPG.' : '', 'info');
+            renderCrossUI();
+        }
+
+        function selectCrossWeapon(w) {
+            if (crossGame && crossGame.status === 'active') return;
+            crossWeapon = (w === 'rpg' || w === 'remi') ? w : 'mp5';
+            ['mp5', 'remi', 'rpg'].forEach(k => {
+                document.getElementById(`pc-w-${k}`)?.classList.toggle('is-active', crossWeapon === k);
+            });
+            const src = crossWeaponImg(crossWeapon);
+            ['pc-bet-weapon-icon', 'pc-cur-weapon-icon', 'pc-next-weapon-icon'].forEach(id => {
+                const img = document.getElementById(id);
+                if (img) img.src = src;
+            });
+            renderCrossUI();
+        }
+
+        function setCrossBet(val) {
+            if (crossGame && crossGame.status === 'active') return;
+            const input = document.getElementById('pc-bet-input');
+            if (!input) return;
+            const w = crossMode === 'fun' ? crossFunWallet : crossWallet;
+            const avail = w[crossWeapon] || 0;
+            input.value = String(val === 'max' ? Math.max(1, avail) : Math.max(1, Number(val) || 1));
+            renderCrossUI();
+        }
+
+        function scaleCrossBet(factor) {
+            if (crossGame && crossGame.status === 'active') return;
+            const input = document.getElementById('pc-bet-input');
+            if (!input) return;
+            const cur = Math.max(1, parseInt(input.value || '1', 10) || 1);
+            const w = crossMode === 'fun' ? crossFunWallet : crossWallet;
+            const avail = w[crossWeapon] || 0;
+            const cap = avail > 0 ? avail : 999;
+            input.value = String(Math.min(cap, Math.max(1, Math.floor(cur * factor))));
+            renderCrossUI();
+        }
+
+        async function fetchCrossState() {
+            try {
+                const res = await fetch(`${STORE_API_BASE}/api/cross/state?t=${Date.now()}`, {
+                    credentials: 'include',
+                    cache: 'no-store'
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.ok) {
+                    const w = data.wallet || {};
+                    crossWallet = { mp5: w.mp5 || 0, remi: w.remi || 0, rpg: w.rpg || 0 };
+                    if (data.game && crossMode === 'real') {
+                        crossGame = data.game;
+                        if (['mp5', 'remi', 'rpg'].includes(data.game.weapon)) crossWeapon = data.game.weapon;
+                    }
+                    renderCrossUI();
+                }
+            } catch { }
+        }
+
+        function renderCrossRoad() {
+            const mount = document.getElementById('pc-lanes-mount');
+            const world = document.getElementById('pc-track-world');
+            const chicken = document.getElementById('pc-chicken-actor');
+            if (!mount || !world || !chicken) return;
+
+            const active = Boolean(crossGame && crossGame.status === 'active');
+            const curLane = crossGame ? (crossGame.laneIndex || 0) : 0;
+            const crashed = Boolean(crossGame && crossGame.status === 'lost');
+
+            let html = '';
+            for (let i = 0; i < CROSS_LANES.length; i++) {
+                const L = CROSS_LANES[i];
+                const isCleared = curLane >= L.lane && !(crashed && curLane === L.lane);
+                const isCrashedHere = crashed && curLane === L.lane;
+                const isNext = active && (curLane + 1 === L.lane);
+                const isUnlockStart = L.lane === 3; // 2.00x cashout unlock!
+
+                let laneCls = 'pc-lane';
+                if (isUnlockStart) laneCls += ' is-unlock-boundary';
+                if (isCleared) laneCls += ' is-cleared';
+                if (isCrashedHere) laneCls += ' is-crashed';
+                if (isNext) laneCls += ' is-next';
+
+                const clickAttr = isNext ? 'onclick="stepCrossLane()"' : '';
+
+                // Traffic car visual: ambient speeding cars on upcoming lanes, stopped car behind barrier on cleared, crash car on bust!
+                let carHtml = '';
+                if (isCrashedHere) {
+                    carHtml = `<div class="pc-car-wrap is-crash-car"><img src="pavo_car.png" alt="" class="pc-car-img"><div class="pc-car-headlights"></div></div>`;
+                } else if (isCleared) {
+                    carHtml = `<div class="pc-barrier"></div><div class="pc-car-wrap is-stopped"><img src="pavo_car.png" alt="" class="pc-car-img"><div class="pc-car-headlights" style="opacity:0.45"></div></div>`;
+                } else {
+                    const dur = (1.65 + ((i * 0.43) % 1.45)).toFixed(2);
+                    const delay = (-((i * 0.71) % 2.1)).toFixed(2);
+                    carHtml = `<div class="pc-car-wrap is-ambient" style="--dur:${dur}s;--delay:${delay}s"><img src="pavo_car.png" alt="" class="pc-car-img"><div class="pc-car-headlights"></div></div>`;
+                }
+
+                const manholeInner = isCleared
+                    ? `<svg class="w-7 h-7 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+                    : (isCrashedHere
+                        ? `<svg class="w-7 h-7 text-red-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+                        : `<span class="font-display font-bold text-xs ${L.lane === 11 ? 'text-amber-300' : (L.cashoutUnlocked ? 'text-white' : 'text-[#94A3B8]')}">${L.mult.toFixed(2)}x</span>`);
+
+                const badgeBg = L.lane === 11
+                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
+                    : (isCleared
+                        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                        : (L.cashoutUnlocked ? 'bg-black/75 border-emerald-400/35 text-white' : 'bg-black/70 border-white/10 text-[#94A3B8]'));
+
+                const unlockPill = isUnlockStart
+                    ? `<div class="absolute top-14 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-[9px] font-display font-bold text-emerald-300 tracking-wider z-10">CASHOUT 2X</div>`
+                    : '';
+
+                html += `<div class="${laneCls}" ${clickAttr}>
+                    ${unlockPill}
+                    ${carHtml}
+                    <div class="pc-manhole">${manholeInner}</div>
+                    <div class="relative z-10 mt-3 px-2.5 py-1 rounded border text-center ${badgeBg}">
+                        <div class="font-display font-bold text-xs leading-none tabular-nums">${L.mult.toFixed(2)}x</div>
+                        <div class="text-[9px] text-[#94A3B8] mt-1 leading-none tabular-nums" title="Step survival: ${L.stepChance}% | Total chance to reach: ${L.cumChance}%">${L.cumChance.toFixed(1)}% odds</div>
+                    </div>
+                    <div class="relative z-10 mt-1 text-[9px] font-mono text-[#64748B] tabular-nums">step ${L.stepChance.toFixed(0)}%</div>
+                </div>`;
+            }
+            mount.innerHTML = html;
+
+            // Position chicken cleanly on sidewalk (lane 0) or center of lane 1..11
+            const SIDEWALK_W = 168;
+            const LANE_W = 132;
+            const chickenX = curLane === 0 ? 48 : (SIDEWALK_W + (curLane - 1) * LANE_W + (LANE_W - 88) / 2);
+            chicken.style.left = `${chickenX}px`;
+            chicken.classList.toggle('is-crashed', crashed);
+
+            // Smooth horizontal camera pan so chicken stays centered in viewport
+            const stageW = document.getElementById('pc-road-stage')?.clientWidth || 680;
+            const totalW = SIDEWALK_W + CROSS_LANES.length * LANE_W + 130;
+            const desiredOffset = Math.max(0, Math.min(totalW - stageW, chickenX - stageW * 0.36));
+            world.style.transform = `translate3d(${-desiredOffset}px, 0, 0)`;
+        }
+
+        function renderCrossUI() {
+            const isFun = crossMode === 'fun';
+            const w = isFun ? crossFunWallet : crossWallet;
+            const active = Boolean(crossGame && crossGame.status === 'active');
+
+            const realBtn = document.getElementById('pc-mode-real');
+            const funBtn = document.getElementById('pc-mode-fun');
+            if (realBtn) realBtn.className = !isFun
+                ? 'py-1.5 px-2.5 rounded bg-[#222634] text-white text-xs font-semibold transition-colors'
+                : 'py-1.5 px-2.5 rounded text-[#7E859B] hover:text-white text-xs font-semibold transition-colors';
+            if (funBtn) funBtn.className = isFun
+                ? 'py-1.5 px-2.5 rounded bg-[#222634] text-emerald-400 text-xs font-semibold transition-colors'
+                : 'py-1.5 px-2.5 rounded text-[#7E859B] hover:text-white text-xs font-semibold transition-colors';
+
+            const heading = document.getElementById('pc-wallet-heading');
+            if (heading) heading.textContent = isFun ? 'Demo Balance (No Anacondas)' : 'Balance (No Anacondas)';
+
+            const badge = document.getElementById('pc-mode-badge');
+            if (badge) {
+                badge.textContent = isFun ? 'DEMO MODE' : 'REAL MODE';
+                badge.className = isFun
+                    ? 'px-2.5 py-1 rounded-md bg-black/75 border border-emerald-400/40 text-[10px] font-display font-bold text-emerald-400 tracking-wider'
+                    : 'px-2.5 py-1 rounded-md bg-black/75 border border-lavender/35 text-[10px] font-display font-bold text-lavender tracking-wider';
+            }
+
+            const mp5El = document.getElementById('pc-bal-mp5');
+            const remiEl = document.getElementById('pc-bal-remi');
+            const rpgEl = document.getElementById('pc-bal-rpg');
+            if (mp5El) mp5El.textContent = String(w.mp5 || 0);
+            if (remiEl) remiEl.textContent = String(w.remi || 0);
+            if (rpgEl) rpgEl.textContent = String(w.rpg || 0);
+
+            const loginPill = document.getElementById('pc-login-pill');
+            if (loginPill) {
+                loginPill.textContent = (currentStoreSession && currentStoreSession.authenticated)
+                    ? currentStoreSession.username
+                    : 'Sign in';
+            }
+
+            const avail = w[crossWeapon] || 0;
+            const betHint = document.getElementById('pc-bet-hint');
+            if (betHint) betHint.textContent = `${avail} available`;
+
+            const betInput = document.getElementById('pc-bet-input');
+            if (betInput) {
+                betInput.disabled = active;
+                if (!active) {
+                    if (!isFun && avail === 0) betInput.value = '0';
+                    else if (parseInt(betInput.value || '0', 10) === 0 && avail > 0) betInput.value = '1';
+                }
+            }
+
+            const startBtn = document.getElementById('pc-start-btn');
+            const stepBtn = document.getElementById('pc-step-btn');
+            const cashBtn = document.getElementById('pc-cashout-btn');
+
+            const curIdx = active ? crossGame.laneIndex : 0;
+            const curLaneObj = curIdx > 0 ? CROSS_LANES[curIdx - 1] : null;
+            const nextLaneObj = CROSS_LANES[curIdx] || CROSS_LANES[CROSS_LANES.length - 1];
+
+            if (startBtn) {
+                startBtn.classList.toggle('hidden', active);
+                if (!isFun && (!currentStoreSession?.authenticated || avail <= 0)) {
+                    startBtn.textContent = 'Play Demo';
+                } else {
+                    startBtn.textContent = isFun ? 'Play Demo' : 'Start Cross';
+                }
+            }
+            if (stepBtn) {
+                stepBtn.classList.toggle('hidden', !active);
+                if (active && nextLaneObj) {
+                    stepBtn.disabled = crossBusy;
+                    stepBtn.textContent = `Cross to ${nextLaneObj.mult.toFixed(2)}x (${nextLaneObj.stepChance.toFixed(1)}% Safe) →`;
+                }
+            }
+            if (cashBtn) {
+                cashBtn.classList.toggle('hidden', !active);
+                if (active) {
+                    const canCash = Boolean(curLaneObj && curLaneObj.cashoutUnlocked);
+                    cashBtn.disabled = !canCash || crossBusy;
+                    cashBtn.textContent = canCash
+                        ? `Cashout ${crossGame.payout} ${crossWeaponLabel(crossGame.weapon, crossGame.payout)} (${curLaneObj.mult.toFixed(2)}x)`
+                        : `Reach 2.00x to Cashout (${curLaneObj ? curLaneObj.mult.toFixed(2) + 'x' : '0.00x'} / 2.00x)`;
+                }
+            }
+
+            const betVal = active ? crossGame.bet : Math.max(1, parseInt(betInput?.value || '1', 10) || 1);
+            const curWeapon = active ? crossGame.weapon : crossWeapon;
+            const curPay = (curLaneObj && curLaneObj.cashoutUnlocked) ? Math.round(betVal * curLaneObj.mult) : 0;
+
+            const curPayEl = document.getElementById('pc-cur-payout');
+            const curMultEl = document.getElementById('pc-cur-mult');
+            const nextLblEl = document.getElementById('pc-next-label');
+            const nextPayEl = document.getElementById('pc-next-payout');
+            const nextMultEl = document.getElementById('pc-next-mult');
+
+            if (curPayEl) curPayEl.textContent = `${curPay} ${crossWeaponLabel(curWeapon, curPay)}`;
+            if (curMultEl) {
+                curMultEl.textContent = (curLaneObj && curLaneObj.cashoutUnlocked)
+                    ? `${curLaneObj.mult.toFixed(2)}x`
+                    : (curLaneObj ? `${curLaneObj.mult.toFixed(2)}x (Locked)` : 'Locked (< 2x)');
+                curMultEl.className = (curLaneObj && curLaneObj.cashoutUnlocked)
+                    ? 'text-xs font-display font-bold text-emerald-400 tabular-nums'
+                    : 'text-xs font-display font-bold text-[#64748B] tabular-nums';
+            }
+            if (nextLaneObj) {
+                const targetObj = nextLaneObj.cashoutUnlocked ? nextLaneObj : CROSS_LANES[2];
+                const targetPay = Math.round(betVal * targetObj.mult);
+                if (nextLblEl) nextLblEl.textContent = `Next Lane • ${nextLaneObj.stepChance.toFixed(1)}% Step (${nextLaneObj.cumChance.toFixed(1)}% Total)`;
+                if (nextPayEl) nextPayEl.textContent = `${targetPay} ${crossWeaponLabel(curWeapon, targetPay)}`;
+                if (nextMultEl) nextMultEl.textContent = `${nextLaneObj.mult.toFixed(2)}x`;
+            }
+
+            renderCrossRoad();
+        }
+
+        function triggerCrossHop() {
+            const chicken = document.getElementById('pc-chicken-actor');
+            if (!chicken) return;
+            chicken.classList.remove('is-hopping');
+            void chicken.offsetWidth;
+            chicken.classList.add('is-hopping');
+        }
+
+        function triggerCrossFX(type) {
+            playTowerSFX(type === 'crash' ? 'bomb' : (type === 'cashout' ? 'cashout' : 'safe'));
+            const stage = document.getElementById('pc-road-stage');
+            if (type === 'crash' && stage) {
+                stage.classList.remove('is-shaking');
+                void stage.offsetWidth;
+                stage.classList.add('is-shaking');
+            }
+            if (typeof window.spawnCrossParticles === 'function') {
+                window.spawnCrossParticles(type);
+            }
+        }
+
+        async function startCrossGame() {
+            if (crossBusy) return;
+            const bet = Math.floor(Number(document.getElementById('pc-bet-input')?.value || 0));
+            if (crossMode === 'fun' || !currentStoreSession?.authenticated || (crossWallet[crossWeapon] || 0) <= 0) {
+                crossMode = 'fun';
+                const b = Math.max(1, Number.isFinite(bet) ? bet : 1);
+                if (crossFunWallet[crossWeapon] < b) crossFunWallet[crossWeapon] = Math.max(20, b * 5);
+                crossFunWallet[crossWeapon] -= b;
+                crossGame = { id: 'fun_' + Date.now(), weapon: crossWeapon, bet: b, laneIndex: 0, multiplier: 0, payout: 0, status: 'active' };
+                setCrossStatus('Demo run started! Reach 2.00x (Lane 3) to unlock Cashout.', 'info');
+                renderCrossUI();
+                return;
+            }
+            if (!Number.isFinite(bet) || bet < 1) {
+                setCrossStatus('Enter a valid bet quantity (min 1).', 'lose');
+                return;
+            }
+            crossBusy = true;
+            setCrossStatus('', 'info');
+            try {
+                const res = await fetch(`${STORE_API_BASE}/api/cross/start`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ weapon: crossWeapon, bet })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    setCrossStatus(data.error || 'Could not start Pavo Cross.', 'lose');
+                } else {
+                    if (data.wallet) crossWallet = { mp5: data.wallet.mp5 || 0, remi: data.wallet.remi || 0, rpg: data.wallet.rpg || 0 };
+                    crossGame = data.game;
+                    setCrossStatus('Run started! Reach 2.00x (Lane 3) to unlock Cashout.', 'info');
+                }
+            } catch {
+                setCrossStatus('Network error starting run.', 'lose');
+            } finally {
+                crossBusy = false;
+                renderCrossUI();
+            }
+        }
+
+        async function stepCrossLane() {
+            if (crossBusy || !crossGame || crossGame.status !== 'active') return;
+            const nextLane = CROSS_LANES[crossGame.laneIndex];
+            if (!nextLane) return;
+
+            if (crossMode === 'fun') {
+                const survived = (Math.random() * 100) < nextLane.stepChance;
+                crossGame.laneIndex = nextLane.lane;
+                if (!survived) {
+                    crossGame.status = 'lost';
+                    crossGame.multiplier = 0;
+                    crossGame.payout = 0;
+                    setCrossStatus(`Splat! Hit by a car on Lane ${nextLane.lane} (${nextLane.mult.toFixed(2)}x) — Demo mode.`, 'lose');
+                    renderCrossUI();
+                    triggerCrossFX('crash');
+                    return;
+                }
+                crossGame.multiplier = nextLane.mult;
+                crossGame.payout = nextLane.cashoutUnlocked ? Math.round(crossGame.bet * nextLane.mult) : 0;
+                if (crossGame.laneIndex >= CROSS_LANES.length) {
+                    crossGame.status = 'won';
+                    crossFunWallet[crossGame.weapon] += crossGame.payout;
+                    setCrossStatus(`10.00x JACKPOT (Demo)! Won ${crossGame.payout} ${crossWeaponLabel(crossGame.weapon, crossGame.payout)}!`, 'win');
+                    renderCrossUI();
+                    triggerCrossHop();
+                    triggerCrossFX('cashout');
+                    return;
+                }
+                setCrossStatus(
+                    nextLane.cashoutUnlocked
+                        ? `Safe! ${nextLane.mult.toFixed(2)}x reached — Cashout unlocked (${crossGame.payout} ${crossWeaponLabel(crossGame.weapon, crossGame.payout)}).`
+                        : `Safe on ${nextLane.mult.toFixed(2)}x! Reach 2.00x to unlock Cashout.`,
+                    nextLane.cashoutUnlocked ? 'win' : 'info'
+                );
+                renderCrossUI();
+                triggerCrossHop();
+                triggerCrossFX('safe');
+                return;
+            }
+
+            crossBusy = true;
+            try {
+                const res = await fetch(`${STORE_API_BASE}/api/cross/step`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    setCrossStatus(data.error || 'Move failed.', 'lose');
+                } else {
+                    if (data.wallet) crossWallet = { mp5: data.wallet.mp5 || 0, remi: data.wallet.remi || 0, rpg: data.wallet.rpg || 0 };
+                    crossGame = data.game;
+                    if (data.outcome === 'crash') {
+                        setCrossStatus(`Splat! Hit by a car on Lane ${data.lane}.`, 'lose');
+                        renderCrossUI();
+                        triggerCrossFX('crash');
+                        return;
+                    }
+                    if (data.outcome === 'jackpot') {
+                        setCrossStatus(`10.00x JACKPOT! Won ${data.payout} ${crossWeaponLabel(crossGame.weapon, data.payout)}!`, 'win');
+                        renderCrossUI();
+                        triggerCrossHop();
+                        triggerCrossFX('cashout');
+                        return;
+                    }
+                    setCrossStatus(
+                        crossGame.multiplier >= 2
+                            ? `Safe! ${crossGame.multiplier.toFixed(2)}x reached — Cashout unlocked (${crossGame.payout} ${crossWeaponLabel(crossGame.weapon, crossGame.payout)}).`
+                            : `Safe on ${crossGame.multiplier.toFixed(2)}x! Reach 2.00x to unlock Cashout.`,
+                        crossGame.multiplier >= 2 ? 'win' : 'info'
+                    );
+                    renderCrossUI();
+                    triggerCrossHop();
+                    triggerCrossFX('safe');
+                    return;
+                }
+            } catch {
+                setCrossStatus('Network error crossing lane.', 'lose');
+            } finally {
+                crossBusy = false;
+                renderCrossUI();
+            }
+        }
+
+        async function cashoutCrossGame() {
+            if (crossBusy || !crossGame || crossGame.status !== 'active') return;
+            const curLaneObj = CROSS_LANES[crossGame.laneIndex - 1];
+            if (!curLaneObj || !curLaneObj.cashoutUnlocked) return;
+
+            if (crossMode === 'fun') {
+                crossGame.status = 'won';
+                crossFunWallet[crossGame.weapon] += crossGame.payout;
+                setCrossStatus(`Cashed out ${crossGame.payout} ${crossWeaponLabel(crossGame.weapon, crossGame.payout)} at ${curLaneObj.mult.toFixed(2)}x (Demo)!`, 'win');
+                renderCrossUI();
+                triggerCrossFX('cashout');
+                return;
+            }
+            crossBusy = true;
+            try {
+                const res = await fetch(`${STORE_API_BASE}/api/cross/cashout`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    setCrossStatus(data.error || 'Cashout failed.', 'lose');
+                } else {
+                    if (data.wallet) crossWallet = { mp5: data.wallet.mp5 || 0, remi: data.wallet.remi || 0, rpg: data.wallet.rpg || 0 };
+                    crossGame = data.game;
+                    setCrossStatus(`Cashed out ${data.payout} ${crossWeaponLabel(crossGame.weapon, data.payout)}! Added to your website balance.`, 'win');
+                    renderCrossUI();
+                    triggerCrossFX('cashout');
+                    return;
+                }
+            } catch {
+                setCrossStatus('Network error cashing out.', 'lose');
+            } finally {
+                crossBusy = false;
+                renderCrossUI();
+            }
+        }
+
+        // 60fps Feather & Spark VFX Canvas for Pavo Cross
+        (function initCrossFX() {
+            const canvas = document.getElementById('pc-fx-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            let w = 0, h = 0, raf = 0;
+            const parts = [];
+
+            function resize() {
+                const r = canvas.getBoundingClientRect();
+                if (!r.width || !r.height) return;
+                w = Math.floor(r.width);
+                h = Math.floor(r.height);
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = w * dpr;
+                canvas.height = h * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            window.spawnCrossParticles = function(type) {
+                resize();
+                const chicken = document.getElementById('pc-chicken-actor');
+                const cRect = canvas.getBoundingClientRect();
+                let cx = w * 0.4, cy = h * 0.5;
+                if (chicken && cRect.width) {
+                    const chRect = chicken.getBoundingClientRect();
+                    cx = (chRect.left + chRect.width * 0.5) - cRect.left;
+                    cy = (chRect.top + chRect.height * 0.5) - cRect.top;
+                }
+                const isCrash = type === 'crash';
+                const isWin = type === 'cashout';
+                const n = isCrash ? 44 : (isWin ? 54 : 18);
+                for (let i = 0; i < n; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const sp = (isCrash ? 2.5 : 1.5) + Math.random() * (isCrash ? 5.2 : 3.4);
+                    parts.push({
+                        x: cx, y: cy,
+                        vx: Math.cos(a) * sp,
+                        vy: Math.sin(a) * sp - (isCrash ? 2.6 : 1.2),
+                        rot: Math.random() * Math.PI * 2,
+                        vrot: (Math.random() - 0.5) * 0.25,
+                        feather: isCrash && Math.random() < 0.72,
+                        r: isCrash ? (3 + Math.random() * 4) : (1.8 + Math.random() * 2.2),
+                        life: 0,
+                        maxLife: 38 + Math.random() * 28,
+                        color: isCrash
+                            ? (Math.random() < 0.75 ? '#F8FAFC' : '#EF4444')
+                            : (isWin ? (Math.random() < 0.5 ? '#34D399' : '#FBBF24') : '#34D399')
+                    });
+                }
+                if (!raf) tick();
+            };
+
+            function tick() {
+                if (!parts.length) {
+                    ctx.clearRect(0, 0, w, h);
+                    raf = 0;
+                    return;
+                }
+                ctx.clearRect(0, 0, w, h);
+                for (let i = parts.length - 1; i >= 0; i--) {
+                    const p = parts[i];
+                    p.life++;
+                    p.vx *= 0.96;
+                    p.vy = p.vy * 0.96 + (p.feather ? 0.045 : 0.08);
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vrot;
+                    const a = Math.max(0, 1 - p.life / p.maxLife);
+                    if (p.life >= p.maxLife) { parts.splice(i, 1); continue; }
+                    ctx.save();
+                    ctx.globalAlpha = a;
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    if (p.feather) {
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, p.r * 1.9, p.r * 0.65, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+                raf = requestAnimationFrame(tick);
+            }
+        })();
+
+        document.getElementById('pc-bet-input')?.addEventListener('input', renderCrossUI);
+        renderCrossUI();
 
         // BlockSpin Product Variant Selectors
         let selectedBsDrop = { label: '5M DROP', price: '$7.50' };

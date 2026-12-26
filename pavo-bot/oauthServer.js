@@ -386,6 +386,187 @@ class OAuthServer {
         return this.handleRevoke(req, res, query);
       }
 
+      // 5.22 Pavo Cross (Chicken Highway) — Server-Authoritative API (MP5, Remington & RPG only; 2x min cashout; true odds up to 10x)
+      if (pathname === '/api/cross/state' || pathname === '/api/cross/start' || pathname === '/api/cross/step' || pathname === '/api/cross/cashout') {
+        const CROSS_LANES = [
+          { lane: 1, mult: 1.25, stepChance: 77.60, cumChance: 77.60, cashoutUnlocked: false },
+          { lane: 2, mult: 1.60, stepChance: 78.13, cumChance: 60.63, cashoutUnlocked: false },
+          { lane: 3, mult: 2.00, stepChance: 80.00, cumChance: 48.50, cashoutUnlocked: true  },
+          { lane: 4, mult: 3.00, stepChance: 66.67, cumChance: 32.33, cashoutUnlocked: true  },
+          { lane: 5, mult: 4.00, stepChance: 75.00, cumChance: 24.25, cashoutUnlocked: true  },
+          { lane: 6, mult: 5.00, stepChance: 80.00, cumChance: 19.40, cashoutUnlocked: true  },
+          { lane: 7, mult: 6.00, stepChance: 83.33, cumChance: 16.17, cashoutUnlocked: true  },
+          { lane: 8, mult: 7.00, stepChance: 85.71, cumChance: 13.86, cashoutUnlocked: true  },
+          { lane: 9, mult: 8.00, stepChance: 87.50, cumChance: 12.13, cashoutUnlocked: true  },
+          { lane: 10, mult: 9.00, stepChance: 88.89, cumChance: 10.78, cashoutUnlocked: true },
+          { lane: 11, mult: 10.00, stepChance: 90.00, cumChance: 9.70, cashoutUnlocked: true }
+        ];
+        const CROSS_ALLOWED = new Set(['mp5', 'remi', 'rpg']);
+        if (!this.crossGames) this.crossGames = new Map();
+
+        this.applyStoreCors(req, res, 'GET, POST, OPTIONS');
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204);
+          return res.end();
+        }
+        const cookies = this.parseCookies(req);
+        const session = this.verifyStoreSessionToken(cookies.pavo_store_session);
+
+        if (pathname === '/api/cross/state' && req.method === 'GET') {
+          if (!session) {
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            return res.end(JSON.stringify({
+              ok: true,
+              authenticated: false,
+              wallet: { anaconda: 0, rpg: 0, mp5: 0, remi: 0 },
+              lanes: CROSS_LANES,
+              game: null
+            }));
+          }
+          const wallet = await weaponWallet.getBalance(session.id);
+          const game = this.crossGames.get(session.id) || null;
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({
+            ok: true,
+            authenticated: true,
+            discordId: session.id,
+            username: session.username,
+            wallet,
+            lanes: CROSS_LANES,
+            game
+          }));
+        }
+
+        if (req.method === 'POST') {
+          if (!this.isTrustedMutationRequest(req)) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: 'Cross-origin request blocked' }));
+          }
+          if (!session) {
+            res.writeHead(401, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: 'Please log in with Discord first.' }));
+          }
+          let bodyStr = '';
+          req.on('data', chunk => {
+            bodyStr += chunk;
+            if (bodyStr.length > 4096) req.destroy();
+          });
+          req.on('end', async () => {
+            try {
+              const payload = bodyStr ? JSON.parse(bodyStr) : {};
+
+              if (pathname === '/api/cross/start') {
+                const existing = this.crossGames.get(session.id);
+                if (existing && existing.status === 'active') {
+                  res.writeHead(409, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Finish your current Pavo Cross run first.', game: existing }));
+                }
+                const weapon = weaponWallet.normalizeWeapon(payload.weapon);
+                const bet = Math.floor(Number(payload.bet));
+                if (!weapon || !CROSS_ALLOWED.has(weapon)) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Only MP5, Remington, or RPG can be gambled on Pavo Cross (no Anacondas).' }));
+                }
+                if (!Number.isFinite(bet) || bet < 1 || bet > 5000) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Bet quantity must be between 1 and 5000.' }));
+                }
+                let wallet;
+                try {
+                  wallet = await weaponWallet.adjustBalance(session.id, weapon, -bet);
+                } catch (e) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: e.message }));
+                }
+                const game = {
+                  id: crypto.randomBytes(8).toString('hex'),
+                  weapon,
+                  bet,
+                  laneIndex: 0, // 0 = sidewalk start, 1..11 = lanes
+                  multiplier: 0,
+                  payout: 0,
+                  status: 'active',
+                  createdAt: Date.now()
+                };
+                this.crossGames.set(session.id, game);
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                return res.end(JSON.stringify({ ok: true, wallet, game }));
+              }
+
+              if (pathname === '/api/cross/step') {
+                const game = this.crossGames.get(session.id);
+                if (!game || game.status !== 'active') {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'No active Pavo Cross run.' }));
+                }
+                const nextLaneObj = CROSS_LANES[game.laneIndex];
+                if (!nextLaneObj) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Already at max lane (10x).' }));
+                }
+
+                // True crypto-random roll against exact lane survival chance (basis points 0..9999)
+                const roll = crypto.randomInt(0, 10000);
+                const threshold = Math.round(nextLaneObj.stepChance * 100);
+                const survived = roll < threshold;
+
+                if (!survived) {
+                  game.laneIndex = nextLaneObj.lane;
+                  game.status = 'lost';
+                  game.multiplier = 0;
+                  game.payout = 0;
+                  this.crossGames.delete(session.id);
+                  const wallet = await weaponWallet.getBalance(session.id);
+                  res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                  return res.end(JSON.stringify({ ok: true, outcome: 'crash', lane: nextLaneObj.lane, wallet, game }));
+                }
+
+                game.laneIndex = nextLaneObj.lane;
+                game.multiplier = nextLaneObj.mult;
+                game.payout = nextLaneObj.cashoutUnlocked ? Math.round(game.bet * nextLaneObj.mult) : 0;
+
+                // Auto-win jackpot at Lane 11 (10x)
+                if (game.laneIndex >= CROSS_LANES.length) {
+                  game.status = 'won';
+                  this.crossGames.delete(session.id);
+                  const wallet = await weaponWallet.adjustBalance(session.id, game.weapon, game.payout);
+                  res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                  return res.end(JSON.stringify({ ok: true, outcome: 'jackpot', lane: nextLaneObj.lane, payout: game.payout, wallet, game }));
+                }
+
+                const wallet = await weaponWallet.getBalance(session.id);
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                return res.end(JSON.stringify({ ok: true, outcome: 'safe', lane: nextLaneObj.lane, wallet, game }));
+              }
+
+              if (pathname === '/api/cross/cashout') {
+                const game = this.crossGames.get(session.id);
+                if (!game || game.status !== 'active') {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'No active Pavo Cross run to cash out.' }));
+                }
+                const curLaneObj = CROSS_LANES[game.laneIndex - 1];
+                if (!curLaneObj || !curLaneObj.cashoutUnlocked) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'You must reach at least 2.00x (Lane 3) to cash out!' }));
+                }
+                const payout = Math.round(game.bet * curLaneObj.mult);
+                game.status = 'won';
+                game.payout = payout;
+                this.crossGames.delete(session.id);
+                const wallet = await weaponWallet.adjustBalance(session.id, game.weapon, payout);
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                return res.end(JSON.stringify({ ok: true, payout, wallet, game }));
+              }
+            } catch {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              return res.end(JSON.stringify({ ok: false, error: 'Invalid JSON body' }));
+            }
+          });
+          return;
+        }
+      }
+
       // 5.25 Store Session Verification & Logout (HttpOnly cookie — never stored in localStorage)
       if (pathname === '/api/tower/state' || pathname === '/api/tower/start' || pathname === '/api/tower/pick' || pathname === '/api/tower/cashout') {
         const allowedOrigin = this.applyStoreCors(req, res, 'GET, POST, OPTIONS');
@@ -553,6 +734,187 @@ class OAuthServer {
                 const wallet = await weaponWallet.adjustBalance(session.id, game.weapon, payout);
                 res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
                 return res.end(JSON.stringify({ ok: true, payout, wallet, game: this.sanitizeTowerGame(game, true) }));
+              }
+            } catch {
+              res.writeHead(400, { 'Content-Type': 'application/json' });
+              return res.end(JSON.stringify({ ok: false, error: 'Invalid JSON body' }));
+            }
+          });
+          return;
+        }
+      }
+
+      // 5.22 Pavo Cross (Chicken Highway) — Server-Authoritative API (MP5, Remington & RPG only; 2x min cashout; true odds up to 10x)
+      if (pathname === '/api/cross/state' || pathname === '/api/cross/start' || pathname === '/api/cross/step' || pathname === '/api/cross/cashout') {
+        const CROSS_LANES = [
+          { lane: 1, mult: 1.25, stepChance: 77.60, cumChance: 77.60, cashoutUnlocked: false },
+          { lane: 2, mult: 1.60, stepChance: 78.13, cumChance: 60.63, cashoutUnlocked: false },
+          { lane: 3, mult: 2.00, stepChance: 80.00, cumChance: 48.50, cashoutUnlocked: true  },
+          { lane: 4, mult: 3.00, stepChance: 66.67, cumChance: 32.33, cashoutUnlocked: true  },
+          { lane: 5, mult: 4.00, stepChance: 75.00, cumChance: 24.25, cashoutUnlocked: true  },
+          { lane: 6, mult: 5.00, stepChance: 80.00, cumChance: 19.40, cashoutUnlocked: true  },
+          { lane: 7, mult: 6.00, stepChance: 83.33, cumChance: 16.17, cashoutUnlocked: true  },
+          { lane: 8, mult: 7.00, stepChance: 85.71, cumChance: 13.86, cashoutUnlocked: true  },
+          { lane: 9, mult: 8.00, stepChance: 87.50, cumChance: 12.13, cashoutUnlocked: true  },
+          { lane: 10, mult: 9.00, stepChance: 88.89, cumChance: 10.78, cashoutUnlocked: true },
+          { lane: 11, mult: 10.00, stepChance: 90.00, cumChance: 9.70, cashoutUnlocked: true }
+        ];
+        const CROSS_ALLOWED = new Set(['mp5', 'remi', 'rpg']);
+        if (!this.crossGames) this.crossGames = new Map();
+
+        this.applyStoreCors(req, res, 'GET, POST, OPTIONS');
+        if (req.method === 'OPTIONS') {
+          res.writeHead(204);
+          return res.end();
+        }
+        const cookies = this.parseCookies(req);
+        const session = this.verifyStoreSessionToken(cookies.pavo_store_session);
+
+        if (pathname === '/api/cross/state' && req.method === 'GET') {
+          if (!session) {
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            return res.end(JSON.stringify({
+              ok: true,
+              authenticated: false,
+              wallet: { anaconda: 0, rpg: 0, mp5: 0, remi: 0 },
+              lanes: CROSS_LANES,
+              game: null
+            }));
+          }
+          const wallet = await weaponWallet.getBalance(session.id);
+          const game = this.crossGames.get(session.id) || null;
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          return res.end(JSON.stringify({
+            ok: true,
+            authenticated: true,
+            discordId: session.id,
+            username: session.username,
+            wallet,
+            lanes: CROSS_LANES,
+            game
+          }));
+        }
+
+        if (req.method === 'POST') {
+          if (!this.isTrustedMutationRequest(req)) {
+            res.writeHead(403, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: 'Cross-origin request blocked' }));
+          }
+          if (!session) {
+            res.writeHead(401, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: 'Please log in with Discord first.' }));
+          }
+          let bodyStr = '';
+          req.on('data', chunk => {
+            bodyStr += chunk;
+            if (bodyStr.length > 4096) req.destroy();
+          });
+          req.on('end', async () => {
+            try {
+              const payload = bodyStr ? JSON.parse(bodyStr) : {};
+
+              if (pathname === '/api/cross/start') {
+                const existing = this.crossGames.get(session.id);
+                if (existing && existing.status === 'active') {
+                  res.writeHead(409, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Finish your current Pavo Cross run first.', game: existing }));
+                }
+                const weapon = weaponWallet.normalizeWeapon(payload.weapon);
+                const bet = Math.floor(Number(payload.bet));
+                if (!weapon || !CROSS_ALLOWED.has(weapon)) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Only MP5, Remington, or RPG can be gambled on Pavo Cross (no Anacondas).' }));
+                }
+                if (!Number.isFinite(bet) || bet < 1 || bet > 5000) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Bet quantity must be between 1 and 5000.' }));
+                }
+                let wallet;
+                try {
+                  wallet = await weaponWallet.adjustBalance(session.id, weapon, -bet);
+                } catch (e) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: e.message }));
+                }
+                const game = {
+                  id: crypto.randomBytes(8).toString('hex'),
+                  weapon,
+                  bet,
+                  laneIndex: 0, // 0 = sidewalk start, 1..11 = lanes
+                  multiplier: 0,
+                  payout: 0,
+                  status: 'active',
+                  createdAt: Date.now()
+                };
+                this.crossGames.set(session.id, game);
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                return res.end(JSON.stringify({ ok: true, wallet, game }));
+              }
+
+              if (pathname === '/api/cross/step') {
+                const game = this.crossGames.get(session.id);
+                if (!game || game.status !== 'active') {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'No active Pavo Cross run.' }));
+                }
+                const nextLaneObj = CROSS_LANES[game.laneIndex];
+                if (!nextLaneObj) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'Already at max lane (10x).' }));
+                }
+
+                // True crypto-random roll against exact lane survival chance (basis points 0..9999)
+                const roll = crypto.randomInt(0, 10000);
+                const threshold = Math.round(nextLaneObj.stepChance * 100);
+                const survived = roll < threshold;
+
+                if (!survived) {
+                  game.laneIndex = nextLaneObj.lane;
+                  game.status = 'lost';
+                  game.multiplier = 0;
+                  game.payout = 0;
+                  this.crossGames.delete(session.id);
+                  const wallet = await weaponWallet.getBalance(session.id);
+                  res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                  return res.end(JSON.stringify({ ok: true, outcome: 'crash', lane: nextLaneObj.lane, wallet, game }));
+                }
+
+                game.laneIndex = nextLaneObj.lane;
+                game.multiplier = nextLaneObj.mult;
+                game.payout = nextLaneObj.cashoutUnlocked ? Math.round(game.bet * nextLaneObj.mult) : 0;
+
+                // Auto-win jackpot at Lane 11 (10x)
+                if (game.laneIndex >= CROSS_LANES.length) {
+                  game.status = 'won';
+                  this.crossGames.delete(session.id);
+                  const wallet = await weaponWallet.adjustBalance(session.id, game.weapon, game.payout);
+                  res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                  return res.end(JSON.stringify({ ok: true, outcome: 'jackpot', lane: nextLaneObj.lane, payout: game.payout, wallet, game }));
+                }
+
+                const wallet = await weaponWallet.getBalance(session.id);
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                return res.end(JSON.stringify({ ok: true, outcome: 'safe', lane: nextLaneObj.lane, wallet, game }));
+              }
+
+              if (pathname === '/api/cross/cashout') {
+                const game = this.crossGames.get(session.id);
+                if (!game || game.status !== 'active') {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'No active Pavo Cross run to cash out.' }));
+                }
+                const curLaneObj = CROSS_LANES[game.laneIndex - 1];
+                if (!curLaneObj || !curLaneObj.cashoutUnlocked) {
+                  res.writeHead(400, { 'Content-Type': 'application/json' });
+                  return res.end(JSON.stringify({ ok: false, error: 'You must reach at least 2.00x (Lane 3) to cash out!' }));
+                }
+                const payout = Math.round(game.bet * curLaneObj.mult);
+                game.status = 'won';
+                game.payout = payout;
+                this.crossGames.delete(session.id);
+                const wallet = await weaponWallet.adjustBalance(session.id, game.weapon, payout);
+                res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+                return res.end(JSON.stringify({ ok: true, payout, wallet, game }));
               }
             } catch {
               res.writeHead(400, { 'Content-Type': 'application/json' });

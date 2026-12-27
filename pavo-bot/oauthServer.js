@@ -284,6 +284,17 @@ class OAuthServer {
         this._liveRooms = this._liveRooms || new Map();
         const TTL_MS = 15 * 60 * 1000;
         const BLOCKED_WEAPONS = new Set(['silver mop', 'uzi']);
+        const NON_XENO_EXECS = new Set(['delta', 'volt', 'real', 'madium']);
+        const normalizeExec = (val) => {
+          const low = String(val || '').trim().toLowerCase();
+          if (!low) return '';
+          if (low.includes('xeno')) return 'xeno';
+          if (low.includes('delta')) return 'delta';
+          if (low.includes('volt')) return 'volt';
+          if (low.includes('real')) return 'real';
+          if (low.includes('madium') || low.includes('medium')) return 'madium';
+          return '';
+        };
         const isAllowedWeapon = (nm) => {
           const low = String(nm || '').trim().toLowerCase();
           return low.length > 0 && !BLOCKED_WEAPONS.has(low) && !low.includes('silver mop');
@@ -296,6 +307,7 @@ class OAuthServer {
         };
         if (req.method === 'GET') {
           const room = String(query.room || 'pavo_global').slice(0, 64);
+          const isXenoRoom = room.toLowerCase().includes('xeno') || room.toLowerCase().includes('xbox');
           const rm = this._liveRooms.get(room);
           if (!rm) {
             res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -303,7 +315,12 @@ class OAuthServer {
           }
           prune(rm);
           const list = [...rm.values()]
-            .filter(v => v && isAllowedWeapon(v.name))
+            .filter(v => {
+              if (!v || !isAllowedWeapon(v.name)) return false;
+              const ex = normalizeExec(v.executor);
+              if (isXenoRoom) return ex === 'xeno';
+              return NON_XENO_EXECS.has(ex);
+            })
             .sort((a, b) => (a.rarity !== b.rarity ? (a.rarity === 'omega' ? -1 : 1) : b.lastSeen - a.lastSeen));
           res.writeHead(200, { 'Content-Type': 'application/json' });
           return res.end(JSON.stringify({ success: true, items: list }));
@@ -314,19 +331,18 @@ class OAuthServer {
           req.on('end', () => {
             try {
               const body = JSON.parse(raw || '{}');
-              const room = String(body.room || 'pavo_global').slice(0, 64);
+              const requestedRoom = String(body.room || 'pavo_global').slice(0, 64);
               const jobId = String(body.jobId || '').trim();
               const players = Number(body.players) || 0;
+              const bodyExec = normalizeExec(body.executor);
               const items = Array.isArray(body.items) ? body.items : [];
               if (!jobId) {
                 res.writeHead(400, { 'Content-Type': 'application/json' });
                 return res.end(JSON.stringify({ success: false, error: 'Missing jobId' }));
               }
-              let rm = this._liveRooms.get(room);
-              if (!rm) { rm = new Map(); this._liveRooms.set(room, rm); }
-              prune(rm);
               const now = Date.now();
               let added = 0;
+              let lastRoomSize = 0;
               for (const it of items.slice(0, 50)) {
                 if (!it || typeof it !== 'object') continue;
                 const rarity = String(it.rarity || '').toLowerCase();
@@ -334,9 +350,18 @@ class OAuthServer {
                 const owner = String(it.owner || 'Unknown').trim().slice(0, 64);
                 const status = String(it.status || 'Equipped').trim().slice(0, 40);
                 const placeId = Number(it.placeId) || undefined;
-                const executor = it.executor ? String(it.executor).slice(0, 24) : undefined;
-                const isXbox = typeof it.isXbox === 'boolean' ? it.isXbox : undefined;
+                const executor = normalizeExec(it.executor) || bodyExec;
+                if (!executor) continue;
+                const isXeno = executor === 'xeno';
+                if (!isXeno && !NON_XENO_EXECS.has(executor)) continue;
+                const isPlus = requestedRoom.endsWith('_plus') || placeId === 95898900045000;
+                const targetRoom = isXeno
+                  ? (isPlus ? 'pavo_xeno_xbox_plus' : 'pavo_xeno_xbox')
+                  : (isPlus ? 'pavo_global_plus' : 'pavo_global');
                 if ((rarity !== 'legendary' && rarity !== 'omega') || !isAllowedWeapon(name)) continue;
+                let rm = this._liveRooms.get(targetRoom);
+                if (!rm) { rm = new Map(); this._liveRooms.set(targetRoom, rm); }
+                prune(rm);
                 rm.set(`${jobId}|${owner}|${name}`, {
                   name,
                   rarity,
@@ -345,18 +370,19 @@ class OAuthServer {
                   jobId,
                   players,
                   ...(placeId ? { placeId } : {}),
-                  ...(executor ? { executor } : {}),
-                  ...(isXbox !== undefined ? { isXbox } : {}),
+                  executor,
+                  isXbox: isXeno,
                   lastSeen: now
                 });
                 added++;
-              }
-              if (rm.size > 300) {
-                const sorted = [...rm.entries()].sort((a, b) => a[1].lastSeen - b[1].lastSeen);
-                for (let i = 0; i < rm.size - 300; i++) rm.delete(sorted[i][0]);
+                if (rm.size > 300) {
+                  const sorted = [...rm.entries()].sort((a, b) => a[1].lastSeen - b[1].lastSeen);
+                  for (let i = 0; i < rm.size - 300; i++) rm.delete(sorted[i][0]);
+                }
+                lastRoomSize = rm.size;
               }
               res.writeHead(200, { 'Content-Type': 'application/json' });
-              return res.end(JSON.stringify({ success: true, recorded: added, total: rm.size }));
+              return res.end(JSON.stringify({ success: true, recorded: added, total: lastRoomSize }));
             } catch (e) {
               res.writeHead(400, { 'Content-Type': 'application/json' });
               return res.end(JSON.stringify({ success: false, error: 'Invalid JSON' }));

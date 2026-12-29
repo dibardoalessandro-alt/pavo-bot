@@ -828,14 +828,15 @@ class OAuthServer {
           res.writeHead(204);
           return res.end();
         }
-        const defaultStock = { drop: 25, script: 40, rpg: 12, anaconda: 8 };
+        const defaultStock = { drop: 25, script: 40, rpg: 12, anaconda: 8, account19m: 1 };
         if (req.method === 'GET') {
           const saved = await db.getServerConfig('store_stock', null);
           const stock = {
             drop: Number.isFinite(Number(saved?.drop)) ? Math.max(0, Math.floor(Number(saved.drop))) : defaultStock.drop,
             script: Number.isFinite(Number(saved?.script)) ? Math.max(0, Math.floor(Number(saved.script))) : defaultStock.script,
             rpg: Number.isFinite(Number(saved?.rpg)) ? Math.max(0, Math.floor(Number(saved.rpg))) : defaultStock.rpg,
-            anaconda: Number.isFinite(Number(saved?.anaconda)) ? Math.max(0, Math.floor(Number(saved.anaconda))) : defaultStock.anaconda
+            anaconda: Number.isFinite(Number(saved?.anaconda)) ? Math.max(0, Math.floor(Number(saved.anaconda))) : defaultStock.anaconda,
+            account19m: Number.isFinite(Number(saved?.account19m)) ? Math.max(0, Math.floor(Number(saved.account19m))) : defaultStock.account19m
           };
           res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
           return res.end(JSON.stringify({ ok: true, stock }));
@@ -876,7 +877,8 @@ class OAuthServer {
                 drop: clamp(body.drop, cur?.drop ?? defaultStock.drop),
                 script: clamp(body.script, cur?.script ?? defaultStock.script),
                 rpg: clamp(body.rpg, cur?.rpg ?? defaultStock.rpg),
-                anaconda: clamp(body.anaconda, cur?.anaconda ?? defaultStock.anaconda)
+                anaconda: clamp(body.anaconda, cur?.anaconda ?? defaultStock.anaconda),
+                account19m: clamp(body.account19m, cur?.account19m ?? defaultStock.account19m)
               };
               await db.setServerConfig('store_stock', next);
               res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -888,6 +890,114 @@ class OAuthServer {
           });
           return;
         }
+      }
+
+      // 5.35 SellAuth Order Completed Webhook — automatically deducts purchased stock by quantity (1 per item)
+      if (pathname === '/api/sellauth/webhook' && req.method === 'POST') {
+        let raw = '';
+        let aborted = false;
+        req.on('data', chunk => {
+          if (aborted) return;
+          raw += chunk;
+          if (raw.length > 128 * 1024) {
+            aborted = true;
+            res.writeHead(413, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: false, error: 'Payload too large' }));
+            req.destroy();
+          }
+        });
+        req.on('end', async () => {
+          if (aborted) return;
+          try {
+            const secret = String(process.env.SELLAUTH_WEBHOOK_SECRET || '').trim();
+            if (secret) {
+              const sig = String(req.headers['x-signature'] || req.headers['x-sellauth-signature'] || '').trim();
+              const expected = crypto.createHmac('sha256', secret).update(raw).digest('hex');
+              if (!sig || sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+                res.writeHead(401, { 'Content-Type': 'application/json' });
+                return res.end(JSON.stringify({ ok: false, error: 'Invalid webhook signature' }));
+              }
+            }
+
+            const payload = JSON.parse(raw || '{}');
+            const eventName = String(payload.event || payload.type || '').toLowerCase();
+            const invoice = payload.data || payload.invoice || payload;
+            const status = String(invoice?.status || payload.status || '').toLowerCase();
+            const isCompleted = eventName.includes('completed') || status === 'completed' || status === 'paid';
+            if (!isCompleted) {
+              res.writeHead(200, { 'Content-Type': 'application/json' });
+              return res.end(JSON.stringify({ ok: true, ignored: true }));
+            }
+
+            const orderId = String(invoice?.id || invoice?.unique_id || payload.id || '');
+            if (!this._processedSellAuthOrders) this._processedSellAuthOrders = new Set();
+            if (orderId && this._processedSellAuthOrders.has(orderId)) {
+              res.writeHead(200, { 'Content-Type': 'application/json' });
+              return res.end(JSON.stringify({ ok: true, duplicate: true }));
+            }
+
+            const defaultStock = { drop: 25, script: 40, rpg: 12, anaconda: 8, account19m: 1 };
+            const cur = await db.getServerConfig('store_stock', defaultStock);
+            const next = {
+              drop: Number.isFinite(Number(cur?.drop)) ? Math.max(0, Math.floor(Number(cur.drop))) : defaultStock.drop,
+              script: Number.isFinite(Number(cur?.script)) ? Math.max(0, Math.floor(Number(cur.script))) : defaultStock.script,
+              rpg: Number.isFinite(Number(cur?.rpg)) ? Math.max(0, Math.floor(Number(cur.rpg))) : defaultStock.rpg,
+              anaconda: Number.isFinite(Number(cur?.anaconda)) ? Math.max(0, Math.floor(Number(cur.anaconda))) : defaultStock.anaconda,
+              account19m: Number.isFinite(Number(cur?.account19m)) ? Math.max(0, Math.floor(Number(cur.account19m))) : defaultStock.account19m
+            };
+
+            const productMap = {
+              '996486': 'drop',
+              '996852': 'script',
+              '1038275': 'rpg',
+              '1038276': 'anaconda',
+              '1046256': 'account19m'
+            };
+            const envAccPid = String(process.env.SELLAUTH_ACCOUNT19M_PRODUCT_ID || '').trim();
+            if (envAccPid) productMap[envAccPid] = 'account19m';
+
+            const items = Array.isArray(invoice?.items)
+              ? invoice.items
+              : (Array.isArray(invoice?.products) ? invoice.products : (invoice?.product ? [invoice] : []));
+
+            let changed = false;
+            for (const it of items) {
+              const pid = String(it?.product_id || it?.productId || it?.product?.id || '');
+              const pname = String(it?.product?.name || it?.name || '').toLowerCase();
+              const qty = Math.max(1, Math.floor(Number(it?.quantity || 1) || 1));
+              let key = productMap[pid] || null;
+              if (!key && (pname.includes('account') || pname.includes('19.3m') || pname.includes('turbolin'))) {
+                key = 'account19m';
+              } else if (!key && pname.includes('drop')) {
+                key = 'drop';
+              } else if (!key && pname.includes('script')) {
+                key = 'script';
+              } else if (!key && pname.includes('anaconda')) {
+                key = 'anaconda';
+              } else if (!key && pname.includes('rpg')) {
+                key = 'rpg';
+              }
+              if (key && next[key] != null) {
+                next[key] = Math.max(0, next[key] - qty);
+                changed = true;
+              }
+            }
+
+            if (orderId) {
+              this._processedSellAuthOrders.add(orderId);
+              if (this._processedSellAuthOrders.size > 2000) this._processedSellAuthOrders.clear();
+            }
+            if (changed) {
+              await db.setServerConfig('store_stock', next);
+            }
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: true, updated: changed, stock: next }));
+          } catch {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ ok: false, error: 'Invalid webhook JSON' }));
+          }
+        });
+        return;
       }
 
       // 5.4 Pavo Tweak Auto-Updater Version Endpoint

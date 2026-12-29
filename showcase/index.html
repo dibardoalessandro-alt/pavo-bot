@@ -5537,6 +5537,27 @@
             }
         }
 
+        async function postCrossApi(endpoint, bodyObj) {
+            const res = await fetch(`${STORE_API_BASE}${endpoint}`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bodyObj || {})
+            });
+            const rawText = await res.text();
+            let data = null;
+            try { data = rawText ? JSON.parse(rawText) : null; } catch { }
+            return { res, data };
+        }
+
+        function syncCrossWallet(wallet) {
+            if (!wallet) return;
+            crossWallet = { mp5: wallet.mp5 || 0, remi: wallet.remi || 0, rpg: wallet.rpg || 0 };
+            if (typeof towerWallet === 'object' && towerWallet) {
+                towerWallet = { ...towerWallet, ...wallet };
+            }
+        }
+
         async function startCrossGame() {
             if (crossBusy) return;
             const bet = Math.floor(Number(document.getElementById('pc-bet-input')?.value || 0));
@@ -5557,25 +5578,19 @@
             crossBusy = true;
             setCrossStatus('', 'info');
             try {
-                const res = await fetch(`${STORE_API_BASE}/api/cross/start`, {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ weapon: crossWeapon, bet })
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) {
-                    setCrossStatus(data.error || 'Could not start Pavo Cross.', 'lose');
+                const { res, data } = await postCrossApi('/api/cross/start', { weapon: crossWeapon, bet });
+                if (!res.ok || !data || !data.ok) {
+                    setCrossStatus(data?.error || `Server error starting run (HTTP ${res.status}).`, 'lose');
                 } else {
-                    if (data.wallet) crossWallet = { mp5: data.wallet.mp5 || 0, remi: data.wallet.remi || 0, rpg: data.wallet.rpg || 0 };
+                    syncCrossWallet(data.wallet);
                     crossGame = data.game;
                     setCrossStatus('Run started! Reach 2.00x (Lane 3) to unlock Cashout.', 'info');
                 }
             } catch {
-                setCrossStatus('Network error starting run.', 'lose');
+                setCrossStatus('Network error starting run. Please retry.', 'lose');
             } finally {
                 crossBusy = false;
-                renderCrossUI();
+                try { renderCrossUI(); } catch { }
             }
         }
 
@@ -5620,48 +5635,40 @@
             }
 
             crossBusy = true;
+            let fxOutcome = null;
             try {
-                const res = await fetch(`${STORE_API_BASE}/api/cross/step`, {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({})
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) {
-                    setCrossStatus(data.error || 'Move failed.', 'lose');
+                const { res, data } = await postCrossApi('/api/cross/step', {});
+                if (!res.ok || !data || !data.ok) {
+                    setCrossStatus(data?.error || `Server error crossing lane (HTTP ${res.status}).`, 'lose');
                 } else {
-                    if (data.wallet) crossWallet = { mp5: data.wallet.mp5 || 0, remi: data.wallet.remi || 0, rpg: data.wallet.rpg || 0 };
+                    syncCrossWallet(data.wallet);
                     crossGame = data.game;
                     if (data.outcome === 'crash') {
                         setCrossStatus(`Splat! Hit by a car on Lane ${data.lane}.`, 'lose');
-                        renderCrossUI();
-                        triggerCrossFX('crash');
-                        return;
-                    }
-                    if (data.outcome === 'jackpot') {
+                        fxOutcome = 'crash';
+                    } else if (data.outcome === 'jackpot') {
                         setCrossStatus(`10.00x JACKPOT! Won ${data.payout} ${crossWeaponLabel(crossGame.weapon, data.payout)}!`, 'win');
-                        renderCrossUI();
-                        triggerCrossHop();
-                        triggerCrossFX('cashout');
-                        return;
+                        fxOutcome = 'jackpot';
+                    } else {
+                        setCrossStatus(
+                            crossGame.multiplier >= 2
+                                ? `Safe! ${crossGame.multiplier.toFixed(2)}x reached — Cashout unlocked (${crossGame.payout} ${crossWeaponLabel(crossGame.weapon, crossGame.payout)}).`
+                                : `Safe on ${crossGame.multiplier.toFixed(2)}x! Reach 2.00x to unlock Cashout.`,
+                            crossGame.multiplier >= 2 ? 'win' : 'info'
+                        );
+                        fxOutcome = 'safe';
                     }
-                    setCrossStatus(
-                        crossGame.multiplier >= 2
-                            ? `Safe! ${crossGame.multiplier.toFixed(2)}x reached — Cashout unlocked (${crossGame.payout} ${crossWeaponLabel(crossGame.weapon, crossGame.payout)}).`
-                            : `Safe on ${crossGame.multiplier.toFixed(2)}x! Reach 2.00x to unlock Cashout.`,
-                        crossGame.multiplier >= 2 ? 'win' : 'info'
-                    );
-                    renderCrossUI();
-                    triggerCrossHop();
-                    triggerCrossFX('safe');
-                    return;
                 }
             } catch {
-                setCrossStatus('Network error crossing lane.', 'lose');
+                setCrossStatus('Network error crossing lane. Please retry.', 'lose');
             } finally {
                 crossBusy = false;
-                renderCrossUI();
+                try { renderCrossUI(); } catch { }
+                try {
+                    if (fxOutcome === 'crash') triggerCrossFX('crash');
+                    else if (fxOutcome === 'jackpot') { triggerCrossHop(); triggerCrossFX('cashout'); }
+                    else if (fxOutcome === 'safe') { triggerCrossHop(); triggerCrossFX('safe'); }
+                } catch { }
             }
         }
 
@@ -5679,29 +5686,23 @@
                 return;
             }
             crossBusy = true;
+            let didCashout = false;
             try {
-                const res = await fetch(`${STORE_API_BASE}/api/cross/cashout`, {
-                    method: 'POST',
-                    credentials: 'include',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({})
-                });
-                const data = await res.json();
-                if (!res.ok || !data.ok) {
-                    setCrossStatus(data.error || 'Cashout failed.', 'lose');
+                const { res, data } = await postCrossApi('/api/cross/cashout', {});
+                if (!res.ok || !data || !data.ok) {
+                    setCrossStatus(data?.error || `Server error cashing out (HTTP ${res.status}).`, 'lose');
                 } else {
-                    if (data.wallet) crossWallet = { mp5: data.wallet.mp5 || 0, remi: data.wallet.remi || 0, rpg: data.wallet.rpg || 0 };
+                    syncCrossWallet(data.wallet);
                     crossGame = data.game;
                     setCrossStatus(`Cashed out ${data.payout} ${crossWeaponLabel(crossGame.weapon, data.payout)}! Added to your website balance.`, 'win');
-                    renderCrossUI();
-                    triggerCrossFX('cashout');
-                    return;
+                    didCashout = true;
                 }
             } catch {
-                setCrossStatus('Network error cashing out.', 'lose');
+                setCrossStatus('Network error cashing out. Please retry.', 'lose');
             } finally {
                 crossBusy = false;
-                renderCrossUI();
+                try { renderCrossUI(); } catch { }
+                if (didCashout) { try { triggerCrossFX('cashout'); } catch { } }
             }
         }
 

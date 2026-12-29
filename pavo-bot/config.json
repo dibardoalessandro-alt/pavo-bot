@@ -80,6 +80,9 @@
     "channelId": "1586199437485805690",
     "categoryId": "1586199178831339571"
   },
+  "balanceManagerRoleIds": [
+    "1587282761683837028"
+  ],
   "purchaseTickets": {
     "panelChannelId": "1532385731513815170",
     "showSupportCategories": true,

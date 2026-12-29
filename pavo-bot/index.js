@@ -317,6 +317,9 @@ client.on('messageCreate', async message => {
       await db.recordStaffMessage(message.author.id, message.author.username);
     }
 
+    // Handle Website Balance chat commands (,addbalance, ,removebalance, ,balance)
+    if (await topupCmd.handleChatMessage(message, baseConfig)) return;
+
     // Handle PvP Number Duel chat commands (,gambling & direct number guesses in channel 1586215621589475418)
     await pvpDuelCmd.handleChatMessage(message);
 
@@ -592,6 +595,15 @@ client.on('interactionCreate', async interaction => {
         if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
         else await interaction.reply(errMsg).catch(() => { });
       }
+    } else if (customId.startsWith('topup_')) {
+      try {
+        await topupCmd.handleButton(interaction, config);
+      } catch (err) {
+        console.error(`Error handling topup button interaction:`, err);
+        const errMsg = { content: `❌ Error handling balance action: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
+      }
     } else if (customId.startsWith('pvpduel_')) {
       try {
         await pvpDuelCmd.handleButton(interaction);
@@ -669,6 +681,16 @@ client.on('interactionCreate', async interaction => {
       } catch (err) {
         console.error('Error submitting Luarmor modal:', err);
         const errMsg = { content: `❌ Error processing Luarmor request: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
+      }
+    }
+    else if (customId.startsWith('topup_')) {
+      try {
+        await topupCmd.handleModal(interaction, config);
+      } catch (err) {
+        console.error('Error submitting topup modal:', err);
+        const errMsg = { content: `❌ Error updating balance: ${err.message}`, ephemeral: true };
         if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
         else await interaction.reply(errMsg).catch(() => { });
       }
@@ -762,6 +784,15 @@ client.on('interactionCreate', async interaction => {
         if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
         else await interaction.reply(errMsg).catch(() => { });
       }
+    } else if (interaction.customId.startsWith('topup_')) {
+      try {
+        await topupCmd.handleStringSelect(interaction, config);
+      } catch (err) {
+        console.error(`Error handling topup select interaction:`, err);
+        const errMsg = { content: `❌ Error handling weapon selection: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
+      }
     } else if (interaction.customId.startsWith('pvpduel_')) {
       try {
         await pvpDuelCmd.handleStringSelect(interaction);
@@ -791,7 +822,16 @@ client.on('interactionCreate', async interaction => {
 
   // 5. User Select Menus
   else if (interaction.isUserSelectMenu()) {
-    if (interaction.customId.startsWith('pvpduel_')) {
+    if (interaction.customId.startsWith('topup_')) {
+      try {
+        await topupCmd.handleUserSelect(interaction, config);
+      } catch (err) {
+        console.error(`Error handling topup user select interaction:`, err);
+        const errMsg = { content: `❌ Error selecting user: ${err.message}`, ephemeral: true };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(errMsg).catch(() => { });
+        else await interaction.reply(errMsg).catch(() => { });
+      }
+    } else if (interaction.customId.startsWith('pvpduel_')) {
       try {
         await pvpDuelCmd.handleUserSelect(interaction);
       } catch (err) {

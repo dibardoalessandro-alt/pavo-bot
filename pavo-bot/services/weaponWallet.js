@@ -15,10 +15,10 @@ function withWalletLock(fn) {
 
 function normalizeWeapon(weapon) {
   const w = String(weapon || '').trim().toLowerCase();
-  if (w === 'anaconda' || w === 'anacondas') return 'anaconda';
+  if (w === 'anaconda' || w === 'anacondas' || w === 'ana' || w === 'anas') return 'anaconda';
   if (w === 'rpg' || w === 'rpgs') return 'rpg';
   if (w === 'mp5' || w === 'mp5s') return 'mp5';
-  if (w === 'remi' || w === 'remis' || w === 'remington' || w === 'remingtons') return 'remi';
+  if (w === 'remi' || w === 'remis' || w === 'remington' || w === 'remingtons' || w === 'remy') return 'remi';
   return null;
 }
 
